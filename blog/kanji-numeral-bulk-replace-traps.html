@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>漢数字を算用数字にそろえる一括修正の罠：正規表現の直し漏れ・直しすぎと表記統一の限界 | Meetsource</title><meta name="description" content="漢数字を算用数字に正規表現で一括置換すると、助数詞や除外語の列挙によって直し漏れと直しすぎが同時に起き、さらに表記変換だけでは元の数そのものの誤りや本文以外の適用漏れを確かめられません。連載執筆リポジトリでの一次計測ログをもとに、原因の構造と「全抽出＋例外分類」の2段階方式・工程分離の実務対策を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/kanji-numeral-bulk-replace-traps"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="AIに漢数字の一括置換を任せたら、直し漏れ5か所・直しすぎ2か所・「正しい」を2文字のまま通す罠を踏んだ"><meta property="og:description" content="助数詞を並べた正規表現は「三ページ目」「二文字」を落とし、否定先読みは仕草の「一度だけ」を「1回だけ」に変えた。表記をそろえても数は正しくならない実測記録と対策。"><meta property="og:url" content="https://www.meetsource.work/blog/kanji-numeral-bulk-replace-traps"><meta property="og:image" content="https://www.meetsource.work/blog/kanji-numeral-bulk-replace-traps-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-29T11:10:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AIに漢数字の一括置換を任せたら、直し漏れ5か所・直しすぎ2か所・「正しい」を2文字のまま通す罠を踏んだ"><meta name="twitter:description" content="助数詞を並べた正規表現は「三ページ目」「二文字」を落とし、否定先読みは仕草の「一度だけ」を「1回だけ」に変えた。表記をそろえても数は正しくならない実測記録と対策。"><meta name="twitter:image" content="https://www.meetsource.work/blog/kanji-numeral-bulk-replace-traps-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"漢数字を算用数字にそろえる一括修正の罠：正規表現の直し漏れ・直しすぎと表記統一の限界","description":"漢数字を算用数字に正規表現で一括置換すると、助数詞や除外語の列挙によって直し漏れと直しすぎが同時に起き、さらに表記変換だけでは元の数そのものの誤りや本文以外の適用漏れを確かめられません。連載執筆リポジトリでの一次計測ログをもとに、原因の構造と「全抽出＋例外分類」の2段階方式・工程分離の実務対策を解説します。","datePublished":"2026-11-29T11:10:00.000Z","image":"https://www.meetsource.work/blog/kanji-numeral-bulk-replace-traps-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/kanji-numeral-bulk-replace-traps"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"漢数字を算用数字に正規表現で一括置換すると、なぜ直し漏れと直しすぎが同時に起きるのですか？","acceptedAnswer":{"@type":"Answer","text":"助数詞を列挙する抽出正規表現はリストにない語（ページ や 文字 など）を構造的に取りこぼし、例外語を否定先読みで除外する置換正規表現は列挙外の文脈（仕草の「一度だけ」など）をすべて置換対象にしてしまうためです。リポジトリA の実測でも、初回の一括修正で直し漏れ 5 か所と直しすぎ 2 か所が同時に発生しました。既存の textlint の JTF スタイル準拠ルールも同様に助数詞列挙と除外パターンで構成されており、列挙ベースのアプローチ自体が漏れと過剰置換のトレードオフを抱えています。"}},{"@type":"Question","name":"「一度」のように文脈で意味が変わる表現の直しすぎを防ぐにはどうすればよいですか？","acceptedAnswer":{"@type":"Answer","text":"否定先読みで「直してはいけない語」を個別に列挙するのをやめ、漢数字を含む箇所を全抽出したうえで「回数（算用数字へ変換）」と「仕草・慣用表現（漢数字のまま残す）」に仕分けてから置換対象を確定させます。文脈判定を LLM に直接任せる場合でも過剰訂正や指示外編集が起きるため、置換前の候補一覧か置換後の差分を例外カテゴリごとに確認する工程を残すのが安全です。"}},{"@type":"Question","name":"表記統一の差分レビューで、文字数の数え間違いのような内容の誤りを見落とさないコツはありますか？","acceptedAnswer":{"@type":"Answer","text":"表記統一のレビューで内容の正しさまで確認しようとせず、「表記の変換（校正）」と「数や事実の照合（校閲）」を別工程として明確に分けることです。表記統一の変換ルールや変換妥当性の確認は「二文字 → 2文字」という文字種の対応しか扱わないため、元の「正しい」が 3 文字である誤りはその工程だけでは検出されません。件数・文字数・金額など事実に関わる数値は、表記統一とは別に一次情報や実物と突き合わせるチェック項目として独立させておく必要があります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-29T11:10:00.000Z" data-astro-cid-7jjqptxk> 2026.11.29 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#regex</span><span class="tag" data-astro-cid-7jjqptxk>#code-review</span><span class="tag" data-astro-cid-7jjqptxk>#表記統一</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>漢数字を算用数字にそろえる一括修正の罠：正規表現の直し漏れ・直しすぎと表記統一の限界</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/kanji-numeral-bulk-replace-traps-hero.webp" alt="漢数字を算用数字にそろえる一括修正の罠：正規表現の直し漏れ・直しすぎと表記統一の限界" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI エージェントに文章やドキュメントの表記統一（漢数字から算用数字への統一など）を一括で任せ、正規表現で対象を洗い出させて差分を流し読みして取り込む運用は、一見すると効率的に見えます。しかし、筆者が運営する連載記事の執筆リポジトリ（非公開、以下「リポジトリA」）で実際に「慣用表現以外は算用数字に統一する」一括修正を AI エージェントに任せたところ、1 つの表記統一タスクから段階を追って 4 つの問題が表面化しました。</p>
+<p>具体的には、初回の一括修正（9 ファイル、259 行追加、255 行削除）に対する 2 回のレビュー差し戻しで <strong>直し漏れ 5 か所</strong> と <strong>直しすぎ 2 か所</strong> が見つかり、さらにその後続の修正（9 ファイル、78 行追加、78 行削除）で <strong>誤った文字数の温存（「『正しい』の二文字」→「2文字」）</strong> と <strong>本文以外の 8 ファイル（図・台帳・設計メモ）での旧表記の取り残し</strong>、そして検収段階での台帳 2 行の追加漏れが明らかになりました。</p>
+<p>文章の文法的な誤りを正す <strong>校正</strong> と、内容的な誤り（事実誤認）を正す <strong>校閲</strong> は別の工程です<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。文字種や記号のルールを基準に合わせて整える <strong>表記統一</strong> は表記・形式側の作業であり、数値や事実そのものの正誤を確かめる <strong>事実検証（校閲）</strong> とは切り分けて扱う必要があります。</p>
+<p>漢数字を算用数字へそろえる一括修正では、助数詞や除外語を列挙した正規表現が直し漏れと直しすぎを同時に生み、さらに表記の変換だけでは数そのものの誤りや本文以外の適用漏れを確かめられません。</p>
+<h2 id="助数詞と除外語を列挙した正規表現で直し漏れと直しすぎが同時に起きた理由">助数詞と除外語を列挙した正規表現で、直し漏れと直しすぎが同時に起きた理由</h2>
+<p>公用文の基準では、横書きは原則として算用数字を用い、概数、熟語や成語などの語を構成する数、訓読みの数え方は漢数字とするとされています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。リポジトリA でも「慣用以外は算用数字に統一する」方針を定め、AI エージェントに一括修正を任せました。</p>
+<p>AI エージェントはまず抽出用スクリプト（<code>scan.py</code>）で助数詞を列挙した正規表現を組み、続けて置換用スクリプト（<code>conv.py</code>）で例外語を否定先読みで除外する正規表現を組みました。この 2 本の正規表現が、それぞれ「直し漏れ」と「直しすぎ」を構造的に引き起こしました。</p>
+<h3 id="助数詞リストから漏れた三ページ目と二文字">助数詞リストから漏れた「三ページ目」と「二文字」</h3>
+<p>抽出用スクリプト <code>scan.py</code> は、漢数字の後ろに特定の助数詞が続く箇所だけを拾う正規表現で対象を洗い出していました。以下が、AI エージェントが抽出に使った正規表現です。</p>
+<p>引用元: リポジトリA での一括修正セッション記録（scan.py）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#4C4F69">pat</span><span style="color:#179299">=</span><span style="color:#4C4F69">re</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">compile</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">r</span><span style="color:#EA76CB">'</span><span style="color:#7C7F93">[</span><span style="color:#40A02B">一二三四五六七八九十百〇両</span><span style="color:#7C7F93">]</span><span style="color:#179299">+</span><span style="color:#7C7F93">(?:[</span><span style="color:#40A02B">つ度回行台通本個点段枚人番字項目種組列件層歩日月年分秒時間割倍</span><span style="color:#7C7F93">]</span><span style="color:#179299">|</span><span style="color:#40A02B">か所</span><span style="color:#179299">|</span><span style="color:#40A02B">ヶ所</span><span style="color:#179299">|</span><span style="color:#40A02B">か月</span><span style="color:#179299">|</span><span style="color:#40A02B">ヵ月</span><span style="color:#7C7F93">)[</span><span style="color:#40A02B">めの目り</span><span style="color:#7C7F93">]</span><span style="color:#179299">?</span><span style="color:#EA76CB">'</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>この正規表現の文字クラスには <code>ページ</code> が含まれていません。また、<code>字</code> は含まれているものの、漢数字と <code>字</code> の間に <code>文</code> が挟まる <code>文字</code> には一致しません。そのため抽出結果に「三ページ目」も「二文字」も現れず、初回の一括修正から素通りしました。</p>
+<p>結果として、2 回目のレビュー差し戻しで「三ページ目」1 か所と「二文字」4 か所（計 5 か所）の直し漏れを修正することになりました。</p>
+<h3 id="否定先読みの個別除外が生んだ1回だけ映したの直しすぎ">否定先読みの個別除外が生んだ「1回だけ映した」の直しすぎ</h3>
+<p>一方、置換用スクリプト <code>conv.py</code> では「一度」を「1回」へ置換する際、Python の否定先読み <code>(?!...)</code> を使って「直後が <code>頷</code> ではない <code>一度だけ</code>」を置換対象にしていました<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。以下が、AI エージェントが「一度」の置換に使った正規表現です。</p>
+<p>引用元: リポジトリA での一括修正セッション記録（conv.py）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#4C4F69">once</span><span style="color:#179299">=</span><span style="color:#4C4F69">re</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">compile</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">r</span><span style="color:#EA76CB">'</span><span style="color:#40A02B">一度</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">だけ</span><span style="color:#7C7F93">(</span><span style="color:#179299">?!</span><span style="color:#40A02B">頷</span><span style="color:#7C7F93">)</span><span style="color:#179299">|</span><span style="color:#40A02B">送れば</span><span style="color:#179299">|</span><span style="color:#40A02B">、形と暦</span><span style="color:#7C7F93">)</span><span style="color:#EA76CB">'</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>Python の否定先読み <code>(?!...)</code> は、直後の文字列が <code>...</code> に一致しない場合にマッチする仕様です<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。そのため <code>(?!頷)</code> は <code>頷</code> 以外のすべての後続文字を通してしまいます。その結果、回数ではなく仕草を表す「画面の明かりを一度だけ映した」と「一度だけ上から下へ追った」の 2 か所も、「1回だけ」へ過剰置換されました。</p>
+<p>初回修正の差分は 9 ファイル・259 行追加・255 行削除に及び、本文の表記が収束するまでに 2 回のレビュー差し戻しを要しました。1 回目の差し戻しでは、シリーズのマニフェストにおける例外列挙の不足（「一言・一文・一語・一項」「一字も・一文字も」「四十代」「三者」「一章」「二人だけ」「二万三千」）を修正し、2 回目の差し戻し（本文 3 ファイル、7 行追加、7 行削除）で直し漏れ 5 か所と直しすぎ 2 か所の戻しを行いました。</p>
+<p>助数詞を広げて漏れを減らそうとすれば熟語や慣用表現まで巻き込みやすくなり、例外を否定先読みで個別に塞ごうとすれば想定外の言い回しを直しすぎます。列挙ベースの正規表現は、再現率（漏れ防止）と適合率（直しすぎ防止）の綱引きから抜け出せません。</p>
+<h2 id="表記をそろえても数は正しくならず本文の外も取り残される">表記をそろえても数は正しくならず、本文の外も取り残される</h2>
+<p>2 回の差し戻しを経て本文の表記統一が済んだ後に、さらに 2 つの問題が表面化しました。</p>
+<h3 id="正しいの二文字が2文字に直り3-文字の誤りが温存された">「『正しい』の二文字」が「2文字」に直り、3 文字の誤りが温存された</h3>
+<p>2 回目の差し戻し修正では、本文中にあった「『正しい』の二文字」「線の引かれた二文字」の 2 か所が、表記ルールどおり「2文字」へ直されました。しかし、「正しい」は「正」「し」「い」の 3 文字です。</p>
+<p>表記統一の変換ルール自体は「漢数字を算用数字へ対応づける」だけであり、元の文字列の長さ（「正しい」が 3 文字であること）を検算する仕組みを持ちません。そのため表記だけが「2文字」へ変わり、文字数の誤りは後続の修正タスクで「3文字」へ直されるまで温存されました。</p>
+<p>言語処理学会 2025 年次大会の研究でも、文法的な誤りを正す「校正」と内容的な誤り（事実誤認）を正す「校閲」は明確に区別されており、新聞の訂正記事（資本金 3000 万円→3500 万円、半導体投資 16 億円→16 兆円などの数値・桁の誤りを含む）の分析をもとに自動生成したベンチマークで、評価対象の 4 モデルによる誤り検出の最高 F1 値は 51% に留まったと報告されています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。表記を整える作業と数の中身を確かめる作業を同じ工程に混ぜて「直したから大丈夫」と見なすこと自体に無理があります。</p>
+<h3 id="範囲外の図と対象一覧外の台帳設計メモ本文以外の-8-ファイルが取り残された">範囲外の図と対象一覧外の台帳・設計メモ（本文以外の 8 ファイル）が取り残された</h3>
+<p>初回の一括修正で範囲外（Out of scope）とされた図や、対象一覧に入らなかった箇所にも旧表記がそのまま残っていました。内訳は、Mermaid 図ソース（<code>.mmd</code>）3 枚と対応する SVG 3 枚、シリーズのマニフェスト兼打ち止め台帳 1 ファイル、未刊回の設計メモ 1 ファイルの計 8 ファイルです。これらの中に「一か所」「一度だけ」「二件」「二つの顔」「二度出る」「一件の失敗」などの漢数字が取り残されていました。</p>
+<p>これら本文以外の 8 ファイルと前述の文字数誤り（本文 1 ファイル）を回収するために後続の修正（計 9 ファイル、78 行追加、78 行削除）が必要になりました。さらに、後続修正の検収段階でも、この 9 ファイル・78 行の内数として打ち止め台帳の追加 2 行（「赤は二か所」→「2か所」、「同じキーを三度送る」→「3回送る」）の漏れが見つかりました。</p>
+<p>作業対象の範囲を狭く切ったり、対象一覧から成果物種別が漏れたりすると、一覧の外側にある旧表記はどれだけ内側を丁寧にレビューしても見えません。この構造自体は、過去に連載の目次リンク漏れを扱った<a href="/blog/manual-target-list-silent-omission">対象一覧を手作業で作ると漏れが一覧の外に出る構造</a>や、照合条件の狭さを扱った<a href="/blog/quality-gate-strictness-canonical-format">検査ゲートの照合条件を狭く作ると近い書式がすり抜ける事例</a>とも共通しています。</p>
+<h2 id="実務での対処とトレードオフ適用限界">実務での対処とトレードオフ・適用限界</h2>
+<p>今回の実測を踏まえ、AI エージェントに漢数字から算用数字への表記統一を任せる際の設計方針を 3 点に整理します。</p>
+<ol>
+<li><strong>助数詞の列挙をやめ、「漢数字の全抽出 → 例外分類」の 2 段階に分ける</strong>: 抽出段階では助数詞を限定せず、漢数字を含む箇所を全件拾い上げます。置換前に「算用数字へ変換する対象」と「残す例外（熟語・慣用句・仕草・概数・固有名詞）」へ仕分けることで、助数詞の列挙漏れを構造的に減らします。</li>
+<li><strong>表記統一のレビューと事実・数値の照合を別工程として扱う</strong>: 変換差分のレビューでは「表記ルールどおりに変わったか」と「元の数・事実が正しいか」を同じ確認と見なしません。特に文字数・件数・金額など本文中の事実に関わる数字は、表記統一とは独立した検証対象として切り出します。</li>
+<li><strong>適用対象を「本文」ではなく成果物種別（図・生成物・台帳・設計書）まで先に列挙する</strong>: Markdown 本文だけでなく、図のソース（<code>.mmd</code>）・レンダリング済み画像（<code>.svg</code>）・台帳・設計ドキュメントなど、リポジトリ内で同じ用語や数値を共有するファイル拡張子を抽出スクリプトの入力に最初から含めます。機械的に列挙できる範囲はスクリプトに任せ、人間の目視に頼らない設計にします。</li>
+</ol>
+<p>漢数字の洗い出しと置換には大きく 3 つの方式があり、漏れと過剰置換のどちらをどの段階で制御するかによって運用コストが変わります。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>方式</th><th>洗い出しの仕組み</th><th>直し漏れ（再現率）</th><th>直しすぎ（適合率）</th><th>運用上の主なコスト</th></tr></thead><tbody><tr><td>助数詞列挙＋個別除外の正規表現</td><td>想定した助数詞と否定先読みを列挙</td><td>列挙外の助数詞（<code>ページ</code>・<code>文字</code> 等）が漏れる</td><td>否定先読み外の文脈（仕草の「一度だけ」等）を誤置換</td><td>例外が増えるほど正規表現が肥大化</td></tr><tr><td>漢数字の全抽出＋例外分類（2 段階）</td><td>漢数字を全件抽出し、置換前に変換／例外へ仕分け</td><td>抽出段階の助数詞漏れは起きにくい</td><td>仕分けを経るため機械的な誤置換を抑えやすい</td><td>全抽出リストの確認・分類工数が増える</td></tr><tr><td>LLM による文脈判定・一括修正</td><td>文脈を読んで変換要否を直接判断</td><td>助数詞の列挙漏れは起きにくい</td><td>過剰訂正や指示外編集が一定割合で発生する</td><td>差分全体の再確認と差し戻しコスト</td></tr></tbody></table>
+<p>中規模以下のドキュメント群や連載リポジトリでは、抽出を広く取ってから例外を仕分ける 2 段階方式が、直し漏れと直しすぎの双方を可視化しやすい構成になります。</p>
+<h3 id="2-段階方式の最小抽出スクリプト">2 段階方式の最小抽出スクリプト</h3>
+<p>本文（<code>.md</code>）だけでなく図ソース（<code>.mmd</code>）なども含めて漢数字を全抽出し、仕分け用の候補一覧を作る最小スクリプトの例を示します。Python の標準ライブラリのみを使用するため、追加パッケージのインストールは不要です。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> re</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> sys</span></span>
+<span class="line"><span style="color:#8839EF">from</span><span style="color:#4C4F69"> pathlib </span><span style="color:#8839EF">import</span><span style="color:#4C4F69"> Path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">KANJI_NUMERAL </span><span style="color:#179299">=</span><span style="color:#4C4F69"> re</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">compile</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">r</span><span style="color:#EA76CB">"</span><span style="color:#7C7F93">[</span><span style="color:#40A02B">〇一二三四五六七八九十百千万億兆両</span><span style="color:#7C7F93">]</span><span style="color:#179299">+</span><span style="color:#EA76CB">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">TARGET_SUFFIXES </span><span style="color:#179299">=</span><span style="color:#7C7F93"> {</span><span style="color:#40A02B">".md"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> ".mmd"</span><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> main</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> -></span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">argv</span><span style="color:#7C7F93">)</span><span style="color:#179299"> &#x3C;</span><span style="color:#FE640B"> 2</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">        print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"Usage: python3 extract_kanji_numerals.py &#x3C;target_dir>"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> file</span><span style="color:#179299">=</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">stderr</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">        sys</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">exit</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">1</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">    root </span><span style="color:#179299">=</span><span style="color:#1E66F5"> Path</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">argv</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">1</span><span style="color:#7C7F93">])</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> path </span><span style="color:#8839EF">in</span><span style="color:#FE640B;font-style:italic"> sorted</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">root</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">rglob</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"*"</span><span style="color:#7C7F93">)):</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#8839EF"> not</span><span style="color:#4C4F69"> path</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">is_file</span><span style="color:#7C7F93">()</span><span style="color:#8839EF"> or</span><span style="color:#4C4F69"> path</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">suffix </span><span style="color:#8839EF">not</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> TARGET_SUFFIXES</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">            continue</span></span>
+<span class="line"><span style="color:#8839EF">        for</span><span style="color:#4C4F69"> lineno</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> line </span><span style="color:#8839EF">in</span><span style="color:#FE640B;font-style:italic"> enumerate</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">read_text</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">).</span><span style="color:#1E66F5">splitlines</span><span style="color:#7C7F93">(),</span><span style="color:#E64553;font-style:italic"> start</span><span style="color:#179299">=</span><span style="color:#FE640B">1</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#4C4F69">            matches </span><span style="color:#179299">=</span><span style="color:#4C4F69"> KANJI_NUMERAL</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">findall</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">line</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">            if</span><span style="color:#4C4F69"> matches</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">                joined </span><span style="color:#179299">=</span><span style="color:#40A02B"> ","</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">join</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">matches</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">                print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"</span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">path</span><span style="color:#EA76CB">}\t{</span><span style="color:#4C4F69">lineno</span><span style="color:#EA76CB">}\t{</span><span style="color:#4C4F69">joined</span><span style="color:#EA76CB">}\t{</span><span style="color:#4C4F69">line</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">strip</span><span style="color:#7C7F93">()</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#1E66F5">    main</span><span style="color:#7C7F93">()</span></span>
+<span class="line"></span></code></pre>
+<p>対象ディレクトリを指定して以下のように実行します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> extract_kanji_numerals.py</span><span style="color:#40A02B"> docs/</span></span>
+<span class="line"></span></code></pre>
+<p>このスクリプトは助数詞を限定しないため、「三ページ目」や「二文字」も取りこぼさず候補一覧に出力されます。出力された一覧は自動置換の入力ではなく、変換対象と例外（熟語・仕草・概数）を分類するための作業リストとして使います。また、SVG のような生成物は直接書き換えるのではなく、ソースとなる <code>.mmd</code> を修正したうえで再生成します。</p>
+<h3 id="トレードオフと適用限界">トレードオフと適用限界</h3>
+<p>2 段階方式にも、LLM による文脈判定にも、それぞれ限界があります。</p>
+<ul>
+<li><strong>全抽出のノイズ問題</strong>: 漢数字を全抽出すると、「一般」「統一」「十分」「一定」のような熟語もすべてヒットします。大規模なコーパスでは人手での全件分類が負担になりやすいため、既知の熟語を除外辞書として蓄積しつつ、初回は自動置換せず「検出リスト化＋重点レビュー」やディレクトリ単位の段階適用にする運用が現実的です。</li>
+<li><strong>LLM による文脈判定の過剰訂正</strong>: 「LLM に文脈判定させればよいのでは」という見方もありますが、LLM は助数詞列挙の漏れを補える一方、過剰訂正（overcorrection）や指示外編集を起こしうることが外部検証で示されています。EMNLP 2025 の研究では、小規模な教師ありモデルが修正不足（高 Precision・低 Recall）になりやすいのに対し、LLM は過剰訂正で低 Precision になりやすいトレードオフが報告されています（CoNLL-14 テストセットで GPT4 は Precision 59.0 / Recall 55.4、過剰訂正を誘発する設定の GPT3.5 では Recall が 53.9 から 57.9 へ上がる一方、Precision が 59.2 から 55.0 へ低下）<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。また、朝日新聞社メディア研究開発センターの日本語タイポ修正ベンチマーク（1,123 件評価）でも、一部モデルで入力の箇条書き記号が削除されたり、本文中の語句が Markdown の強調へ勝手に書き換えられたりする指示外編集の事例が報告されています<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。LLM を使う場合でも、過剰訂正を後段で検査・フィルタリングする設計が必要です。</li>
+<li><strong>漢数字から算用数字への変換自体の難しさ</strong>: 朝日新聞社メディア研究開発センターの漢数字・洋数字変換の実験によると、60,000 文で学習した BERT 単体では「十中八九」「一番大事」「七回忌」のような誤検出が起き、諺・四字熟語 880 個の例外辞書を併用しても、500 件の評価データにおける F1 値は 0.66 から 0.68 への改善に留まりました<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。文脈に依存する例外の完全自動化は依然として難しい領域です。</li>
+</ul>
+<h2 id="前提が変われば結論はどう変わるか">前提が変われば結論はどう変わるか</h2>
+<p>ここまでの議論は「自然言語のテキストに対して、後から正規表現で表記をそろえる」という前提に立っています。以下の前提が変われば、打ち手も変わります。</p>
+<ul>
+<li><strong>既存のリンター（textlint）を導入すれば解決するか</strong>: 技術文書向けの代表的なプリセット <code>textlint-rule-preset-ja-technical-writing</code> に含まれる <code>arabic-kanji-numbers</code> ルールは、実体として <code>textlint-rule-preset-JTF-style</code> の <code>2.2.2</code> ルールを読み込んでいます<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。その実装は形態素解析ではなく助数詞パターンの正規表現列挙と <code>ignoreWhenMatched</code> による個別除外で構成されており、変換対象は <code>つ</code>・<code>回</code>・<code>か月</code>・<code>番目</code>・<code>章</code>・<code>節</code> などに限られ、<code>ページ</code> や <code>文字</code> は含まれていません<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。つまり、既存の標準ルールを導入するだけでは、助数詞列挙の制約自体は解消されません。</li>
+<li><strong>形態素解析（品詞情報）を使えばどう変わるか</strong>: 形態素解析器 Sudachi の標準設定には、<code>名詞-数詞</code> に該当する連続した数字や漢数字を連結して数値表現へ正規化する <code>JoinNumericPlugin</code>（<code>enableNormalize: true</code>）が組み込まれています<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup><sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>。文字の並びではなく品詞情報で数詞を識別できれば、助数詞の列挙漏れは大きく減らせる見通しがあります。ただし、前述の BERT と 880 語辞書の実験結果（F1 値 0.66→0.68）が示すとおり<sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>、慣用表現や仕草の「一度だけ」のような文脈依存の例外判定を完全自動化するのは難しく、誤判定は残りやすいと考えられます。</li>
+<li><strong>数値や参照文字列を本文へ直書きしない構造にできればどう変わるか</strong>: 件数や文字数、図のラベルをデータやスキーマからテンプレート生成する仕組みになっていれば、本文と図・台帳の表記ズレや文字数の数え間違いそのものが起きにくくなります。</li>
+</ul>
+<p>それでも、ツールが正規表現から形態素解析や LLM に変わっても、「表記のルールをそろえる工程（校正）」と「書かれている数や事実が正しいかを検証する工程（校閲）」が別物であるという境界は変わりません。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-漢数字を算用数字に正規表現で一括置換するとなぜ直し漏れと直しすぎが同時に起きるのですか">Q. 漢数字を算用数字に正規表現で一括置換すると、なぜ直し漏れと直しすぎが同時に起きるのですか？</h3>
+<p><strong>A.</strong> 助数詞を列挙する抽出正規表現はリストにない語（<code>ページ</code> や <code>文字</code> など）を構造的に取りこぼし、例外語を否定先読みで除外する置換正規表現は列挙外の文脈（仕草の「一度だけ」など）をすべて置換対象にしてしまうためです。リポジトリA の実測でも、初回の一括修正で直し漏れ 5 か所と直しすぎ 2 か所が同時に発生しました。既存の textlint の JTF スタイル準拠ルールも同様に助数詞列挙と除外パターンで構成されており、列挙ベースのアプローチ自体が漏れと過剰置換のトレードオフを抱えています。</p>
+<h3 id="q-一度のように文脈で意味が変わる表現の直しすぎを防ぐにはどうすればよいですか">Q. 「一度」のように文脈で意味が変わる表現の直しすぎを防ぐにはどうすればよいですか？</h3>
+<p><strong>A.</strong> 否定先読みで「直してはいけない語」を個別に列挙するのをやめ、漢数字を含む箇所を全抽出したうえで「回数（算用数字へ変換）」と「仕草・慣用表現（漢数字のまま残す）」に仕分けてから置換対象を確定させます。文脈判定を LLM に直接任せる場合でも過剰訂正や指示外編集が起きるため、置換前の候補一覧か置換後の差分を例外カテゴリごとに確認する工程を残すのが安全です。</p>
+<h3 id="q-表記統一の差分レビューで文字数の数え間違いのような内容の誤りを見落とさないコツはありますか">Q. 表記統一の差分レビューで、文字数の数え間違いのような内容の誤りを見落とさないコツはありますか？</h3>
+<p><strong>A.</strong> 表記統一のレビューで内容の正しさまで確認しようとせず、「表記の変換（校正）」と「数や事実の照合（校閲）」を別工程として明確に分けることです。表記統一の変換ルールや変換妥当性の確認は「二文字 → 2文字」という文字種の対応しか扱わないため、元の「正しい」が 3 文字である誤りはその工程だけでは検出されません。件数・文字数・金額など事実に関わる数値は、表記統一とは別に一次情報や実物と突き合わせるチェック項目として独立させておく必要があります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><strong>助数詞を列挙する正規表現と個別除外の否定先読みは、直し漏れと直しすぎを同時に生む</strong>: リポジトリA の一括修正では、リストにない「三ページ目」「二文字」の 5 か所が漏れ、<code>(?!頷)</code> に当たらない仕草の「一度だけ」2 か所が「1回だけ」へ過剰置換されました。既存の textlint 標準ルールでも助数詞列挙の制約は同じです。</li>
+<li><strong>一括修正の洗い出しは「漢数字の全抽出 → 例外分類」の 2 段階に分ける</strong>: 抽出段階では助数詞を絞らず候補を広く取り、熟語・慣用句・仕草・概数といった例外を仕分けてから置換対象を決める構成にすることで、漏れと過剰置換の双方を確認対象として可視化できます。</li>
+<li><strong>表記の変換（校正）と数・事実の検証（校閲）は別工程として切り分ける</strong>: 「二文字」を「2文字」に直しても、元の文字数が 3 文字である誤りは検出されません。表記統一の差分レビューを通過したことを、内容の正しさの確認と混同しないことが重要です。</li>
+<li><strong>適用対象は本文だけでなく、図・生成物・台帳・設計メモまで最初にファイル種別で列挙する</strong>: 初回で範囲外とした図や対象一覧から漏れた台帳・設計メモに旧表記が残り、後続の回収作業と追加の検収指摘につながりました。</li>
+</ul>
+<p>AI エージェントを組み込んだドキュメント保守、表記統一・品質ゲートの設計、レビュー工程の自動化についてご相談があれば、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にお問い合わせください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://www.anlp.jp/proceedings/annual_meeting/2025/pdf_dir/P7-23.pdf">人間が書いた文章を対象とした Hallucination 検出ベンチマークの構築と評価</a> 岩本和真・大村和正・石原祥太郎（香川大学大学院・株式会社日本経済新聞社）、言語処理学会 第31回年次大会 発表論文集、2025年3月。校正と校閲の定義区分は §1、新聞訂正記事の数値誤り例（「資本金 3000 万円→3500 万円」「半導体投資 16 億円→16 兆円」）は PDF p.2、LLM 校閲の最高 F1 値 51% は PDF p.2・p.4。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93651301_01.pdf">公用文作成の考え方（建議）</a> 文化審議会（文化庁）、令和4年（2022年）1月7日建議。横書き原則算用数字・概数（「二十余人」等）・熟語や成語（「二者択一」等）・訓読みの数え方（「一つ、二つ」等）は本文（PDF p.5）および解説「Ⅰ－４ 数字の使い方」（PDF p.27）。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://docs.python.org/3/library/re.html"><code>re</code> — Regular expression operations</a> Python Software Foundation、Python 3 公式ドキュメント。否定先読み <code>(?!...)</code>（negative lookahead assertion）の定義と固定幅制約を持つ後読みとの違いは「Regular Expression Syntax」節。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://aclanthology.org/2025.emnlp-main.1431.pdf">Leveraging What’s Overfixed: Post-Correction via LLM Grammatical Error Overcorrection</a> Taehee Park, Heejin Do, Gary Geunbae Lee（POSTECH・ETH Zurich）、EMNLP 2025。sLM の過小訂正と LLM の過剰訂正のトレードオフは Abstract（PDF p.1）、CoNLL-14 test での GPT4・GPT3.5-CoT-O.C-0125 の Precision / Recall / F0.5 は Table 2（PDF p.5）、<code>PoCO-Mix</code> は PDF p.4・p.6。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://note.com/asahi_ictrad/n/nc1443aabf173">LLMによる日本語タイポ修正ベンチマーク</a> 朝日新聞社 メディア研究開発センター（田口）、2024年9月18日公開。評価データセット 1,123 件（問題のある 4 事例を除外）は「利用するデータセット」節、箇条書き削除や Markdown 強調の指示外編集例は「実際の修正例を見てみる」節。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://note.com/asahi_ictrad/n/nac8874059c23">漢数字を洋数字に変換したいだけなのに</a> 朝日新聞社 メディア研究開発センター（河﨑）、2023年12月22日公開。60,000 文での学習データは「漢数字はどこだ」節、500 件評価は「実験結果」節、諺・四字熟語 880 個の辞書併用による S タグ数 244→234・F1 値 0.66→0.68 は「最終手段の辞書機能」節。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://github.com/textlint-ja/textlint-rule-preset-ja-technical-writing/blob/master/lib/textlint-rule-preset-ja-technical-writing.js"><code>textlint-rule-preset-ja-technical-writing.js</code></a> textlint-ja、GitHub リポジトリ（master ブランチ、2026-11-29 参照）。<code>arabic-kanji-numbers</code> ルールが <code>textlint-rule-preset-jtf-style</code> の <code>2.2.2.算用数字と漢数字の使い分け</code> を読み込んでいる仕様。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://raw.githubusercontent.com/textlint-ja/textlint-rule-preset-JTF-style/master/src/2.2.2.js"><code>textlint-rule-preset-JTF-style</code> <code>src/2.2.2.js</code></a> textlint-ja、GitHub リポジトリ（master ブランチ、2026-11-29 参照）。助数詞の正規表現列挙と <code>ignoreWhenMatched</code> による除外構造、および <code>ページ</code>・<code>文字</code> が対象外である実装。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://github.com/WorksApplications/Sudachi/blob/develop/src/main/java/com/worksap/nlp/sudachi/JoinNumericPlugin.java"><code>JoinNumericPlugin.java</code></a> WorksApplications / Sudachi、GitHub リポジトリ（develop ブランチ、2026-11-29 参照）。<code>NUMERIC_POS</code>（名詞・数詞）に該当する数字・漢数字を連結し <code>enableNormalize</code> で数値正規化する仕様。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://raw.githubusercontent.com/WorksApplications/SudachiPy/develop/sudachipy/resources/sudachi.json"><code>sudachi.json</code></a> WorksApplications / SudachiPy、GitHub リポジトリ（develop ブランチ、2026-11-29 参照）。<code>pathRewritePlugin</code> の標準設定として <code>JoinNumericPlugin</code>（<code>enableNormalize: true</code>）が有効になっている仕様。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

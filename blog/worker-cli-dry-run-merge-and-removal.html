@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準 | Meetsource</title><meta name="description" content="AI エージェントの dry-run とユニットテストだけでは、外部 CLI の認証切れや自律ループの無反応を防げません。git worktree の隔離環境で完結できない実走完了条件を別 Issue へ切り離す受け入れ規律の改定と、既存計測（完走率 0/4）に基づき実走を待たずに CLI 対応を撤去した判断の基準を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/worker-cli-dry-run-merge-and-removal"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準 | Meetsource"><meta property="og:description" content="AI エージェントの dry-run とユニットテストだけでは、外部 CLI の認証切れや自律ループの無反応を防げません。git worktree の隔離環境で完結できない実走完了条件を別 Issue へ切り離す受け入れ規律の改定と、既存計測（完走率 0/4）に基づき実走を待たずに CLI 対応を撤去した判断の基準を解説します。"><meta property="og:url" content="https://www.meetsource.work/blog/worker-cli-dry-run-merge-and-removal"><meta property="og:image" content="https://www.meetsource.work/blog/worker-cli-dry-run-merge-and-removal-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-24T01:36:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準 | Meetsource"><meta name="twitter:description" content="AI エージェントの dry-run とユニットテストだけでは、外部 CLI の認証切れや自律ループの無反応を防げません。git worktree の隔離環境で完結できない実走完了条件を別 Issue へ切り離す受け入れ規律の改定と、既存計測（完走率 0/4）に基づき実走を待たずに CLI 対応を撤去した判断の基準を解説します。"><meta name="twitter:image" content="https://www.meetsource.work/blog/worker-cli-dry-run-merge-and-removal-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準","description":"AI エージェントの dry-run とユニットテストだけでは、外部 CLI の認証切れや自律ループの無反応を防げません。git worktree の隔離環境で完結できない実走完了条件を別 Issue へ切り離す受け入れ規律の改定と、既存計測（完走率 0/4）に基づき実走を待たずに CLI 対応を撤去した判断の基準を解説します。","datePublished":"2026-11-24T01:36:00.000Z","image":"https://www.meetsource.work/blog/worker-cli-dry-run-merge-and-removal-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/worker-cli-dry-run-merge-and-removal"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI エージェントの dry-run テストとユニットテストが通っていれば、マージして問題ないですか？","acceptedAnswer":{"@type":"Answer","text":"実装コードの引数組み立てや異常系分岐を確かめるマージ判断の材料にはなりますが、機能全体の「完了（close）」の根拠にはなりません。dry-run は外部 CLI の起動、OAuth リフレッシュトークンの更新、複数ターンの自律ループ完走を通らないため、実装の accept と実走による完了確認は分けて扱う必要があります。"}},{"@type":"Question","name":"git worktree の隔離環境で AI worker が実走できない完了条件は、どう管理すべきですか？","acceptedAnswer":{"@type":"Answer","text":"実装 PR 内で完結できない実走完了条件は「別の題材 Issue」へ切り離し、元の機能追加 Issue は実走 1 回が確認できるまで open のまま残す運用が有効です。ただし open Issue が滞留しないよう、一定期間実走されない場合は撤去を検討する棚卸しルールと併用します。"}},{"@type":"Question","name":"実装済みの別 CLI 対応を、実走を待たずに撤去する判断基準は何ですか？","acceptedAnswer":{"@type":"Answer","text":"同じ役割を担う別の CLI がすでに稼働しており、かつ対象 CLI に既存計測で完走実績がないといった根拠が揃っているなら、追加の実走コストを払う前に撤去する方が合理的です。未使用・未完走のコードを残し続けると、以後の変更すべてに持ち運びコスト（cost of carry）がかかり続けるためです。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-24T01:36:00.000Z" data-astro-cid-7jjqptxk> 2026.11.24 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#quality-gate</span><span class="tag" data-astro-cid-7jjqptxk>#troubleshooting</span><span class="tag" data-astro-cid-7jjqptxk>#testing</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/worker-cli-dry-run-merge-and-removal-hero.webp" alt="AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>ユニットテストと dry-run が通っていれば、新しいコーディングエージェント CLI の追加実装をマージしてよいと考えがちです。しかし、副作用を伴う実環境での検証を実装タスクの完了条件に含めたままにすると、隔離環境ではその条件を実行できないため、未確認のままコードが受け入れられる穴が生まれます。</p>
+<p>AI エージェントのオーケストレーターにおける <strong>実走完了条件（End-to-End 完了条件）</strong> とは、dry-run やモック付きのユニットテストだけでなく、実際の外部 CLI・認証情報・端末プロセスを通して 1 タスクを完走させることで満たされる完了条件（Definition of Done / DoD）を指します。</p>
+<p>自社で運用している AI エージェント向けオーケストレーションツール（以下、自社ツール）で、<code>git worktree</code>（Git の作業ツリー分離機能）の隔離環境へ新しい worker CLI を追加した際、本物の Issue で実走すると別の worktree や端末の生成から <code>main</code> ブランチへのマージまで進む副作用があり、実装 PR の検収フロー内で無断では回せませんでした。その結果、<code>opencode</code> と <code>pi</code> の 2 件の CLI 追加タスクが、完了条件に掲げていた「実走 1 回」を実行しないまま連続して accept・merge されました。</p>
+<p>この経験を経て、私は運用方針を次の 2 つに改めました。1 つ目は、受け入れ・操縦の規律ドキュメント 2 ファイル（+3 行 / −1 行）を改定し、「実装 PR 内で実行できない実走完了条件は別の題材 Issue へ切り離し、元の機能追加 Issue は実走まで閉じない」ルールに改めたことです。2 つ目は、既存計測で完走実績のない <code>pi</code> 対応を実走を待たずに撤去（8 ファイル・49 行追加・238 行削除、純減 189 行）した引き算の判断です。</p>
+<h2 id="なぜ-dry-run-検収で-2-件の-cli-追加が未実走のままマージされたのか">なぜ dry-run 検収で 2 件の CLI 追加が未実走のままマージされたのか</h2>
+<p>自社ツールで起きた未実走マージは、担当者が確認を怠って見落とした結果ではありません。記録をたどると、検収側が「実走していないこと」を明確に意識し、コメントや報告に書き残したうえで accept・merge へ進んでいました。</p>
+<h3 id="2-件の-cli-追加opencode-と-piで起きた未確認の明示--acceptmerge">2 件の CLI 追加（<code>opencode</code> と <code>pi</code>）で起きた「未確認の明示 → accept・merge」</h3>
+<p>1 件目の <code>opencode</code> 対応では、司令塔側が最終検収で dry-run 3 パターン（オプション無指定ではモデルも effort も渡さないこと、effort のみを渡すと停止すること、存在しないモデルを渡すと停止すること）とテストの通過を確認しました。そのうえで、Issue コメントには「完了条件の <code>opencode</code> worker による本番起動（launch）の実走 1 回は未実行のため、この Issue は close しない（オーナーの実走待ち）」と明記され、本物の Issue で回すと別の worktree・端末の生成から <code>main</code> マージまで進む副作用があるため無断では回さなかった経緯を残したまま、コード自体は accept・merge されました。なお、worker 側からは環境内の <code>opencode</code> で Kimi がレート制限により 1 度リトライした旨の申し送りも残っています。</p>
+<p>2 件目の <code>pi</code> 対応でも同じ構造が繰り返されました。検収を担当した司令塔は「検収で確かめられた点はすべて通った。<code>pi</code> の実端末での通し実走は未実行なので、オーナーへの確認事項に残す」と報告したうえで accept・merge を実行し、対象の Issue は実走待ちのまま open の状態で残りました。</p>
+<p>つまり、2 件とも「確認したつもり」ではなく、「隔離環境の検収フローでは実走を完結できない」という前提のもとで、実走を後回しにしてマージへ進む運用が成立していたことになります。</p>
+<h3 id="git-worktree-の隔離境界とdry-run-が素通りする検証層"><code>git worktree</code> の隔離境界と、dry-run が素通りする検証層</h3>
+<p>なぜこのような運用が起きるのかを整理すると、<code>git worktree</code> の隔離境界と dry-run テストの検証範囲が見えてきます。</p>
+<p>Git の公式ドキュメントによれば、リンクされた worktree が分離するのは作業ツリー、<code>HEAD</code>、<code>index</code>、および <code>refs/bisect</code> や <code>refs/worktree</code> などの worktree 固有の参照に限られます。オブジェクトデータベースや通常のブランチ参照（<code>refs/</code>）、さらに <code>extensions.worktreeConfig</code> を有効にしていない場合の既定の <code>config</code> は <code>$GIT_COMMON_DIR</code> 経由で全 worktree 間で共有されます<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。外部 CLI のログイン状態（OAuth トークン）、OS の環境変数、バックグラウンドプロセス、通信ポートといった実行環境は、そもそも Git の分離機構の外側にあります。</p>
+<p>一方、エージェント向けテストの設計論でも、単体確認と E2E 完走は明確に区別されています。Vercel の解説は、LLM 呼び出し回数に応じてテストを <code>Deterministic tests</code>（0 回）、<code>One-turn evals</code>（1 回）、<code>E2E evals</code>（2 回以上）の 3 層に分け、タスク全体の完遂（<code>Success</code>）を捉える最下層は全手順を通す最上層の <code>E2E evals</code> にあたると位置づけています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。Anthropic の評価ガイドでも、思考やツール呼び出しの経過である <code>transcript</code> と、終了後の環境の実状態である <code>outcome</code> を分け、評価対象はモデル単体ではなくハーネスとモデルの組であると位置づけています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>さらに、長時間稼働するエージェントのハーネス設計を論じた Anthropic の報告では、明示的な E2E 検証の仕組みがないと、エージェントがユニットテストや開発サーバーへの単発確認だけで完了扱いにして E2E の破綻を見落とす失敗モードが指摘されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。JetBrains のガイドも同様に、エージェントの自己申告ではなく実際の実行結果を検証すべきであり、テストモードを持たない外部ツールに対しては手動トリガーであっても少数のライブテストを残すことを推奨しています<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<p>ユニットテスト・dry-run・実端末での E2E 実走は検出できる欠陥の層が異なり、下位の層がすべて通っても上位の層の失敗は素通りします。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>検証手段</th><th>検証対象</th><th>外部 CLI・LLM の実呼び出し</th><th>OAuth 認証・トークン更新の通過</th><th>自律ループの完走確認</th><th>隔離 worktree 内の自動実行</th></tr></thead><tbody><tr><td>ユニットテスト</td><td>関数・引数パースの論理</td><td>なし（モック）</td><td>なし</td><td>なし</td><td>可能</td></tr><tr><td>dry-run テスト</td><td>コマンド組み立て・異常系分岐</td><td>なし</td><td>なし</td><td>なし</td><td>可能</td></tr><tr><td>実端末での E2E 実走</td><td>端末起動・認証・完走までの一連動作</td><td>あり</td><td>あり</td><td>あり</td><td>別 worktree・端末生成やマージの副作用により困難</td></tr></tbody></table>
+<p>この構造上、dry-run は「実装の引数組み立てや異常系分岐が意図どおりか」を確かめるには有効ですが、「新しい worker CLI が実環境で 1 タスクを完走できるか」という完了条件の代替にはなりません。</p>
+<h2 id="dry-run-が見せない実環境の壁--別タスク操縦で露呈した無反応と-oauth-認証切れ">dry-run が見せない実環境の壁 ── 別タスク操縦で露呈した無反応と OAuth 認証切れ</h2>
+<p><code>pi</code> 対応をマージした後、別の開発タスクを操縦するセッションで <code>pi</code> worker を使った際、dry-run 検収では通らない実環境の壁が立て続けに表面化しました。テストが通っていることを実運用の成立証拠として過信してはならず、テストのような条件で良い結果が得られたとしても、実務の環境で同じように動くとは限りません。</p>
+<h3 id="別タスク操縦セッションで起きた-3-回の起動経過">別タスク操縦セッションで起きた 3 回の起動経過</h3>
+<p>そのセッションでは、同じタスクを完了させるまでに worker を 3 回起動しました。</p>
+<ol>
+<li><strong>1 回目（<code>pi</code> ＋ Kimi 系モデル）</strong>: worker を起動したものの報告が返らず、2 回の催促後も停止状態が続きました。</li>
+<li><strong>2 回目（<code>pi</code> ＋ <code>anthropic/claude-sonnet-5-5</code>）</strong>: worker CLI は <code>pi</code> のままモデルを Anthropic 系統へ切り替え、<code>pi</code> の通し実走確認を兼ねる意図で再指示を出しました。ところが指示送信は 2 回とも未受理となり、<code>Error: OAuth refresh failed for anthropic</code>（<code>invalid_grant</code> / <code>Refresh token expired</code>）という認証エラーが記録されました。</li>
+<li><strong>3 回目（<code>claude</code> CLI へ切り替え）</strong>: <code>pi</code> 側での再ログインは行わず、<code>pi</code> の通し実走は今回は見送ると判断して <code>claude</code> CLI へ切り替えたところ、当該タスクを完走できました。</li>
+</ol>
+<h3 id="過剰な一般化を避けるための事実の切り分け">過剰な一般化を避けるための事実の切り分け</h3>
+<p>ただし、この出来事から「だから <code>pi</code> は実走で失敗した」「dry-run では見抜けない致命的バグがあった」と単純に結論づけることはできません。一次記録の範囲に照らすと、次の 3 点を切り分けておく必要があります。</p>
+<ul>
+<li><strong>モデルとプロバイダの同時変更による交絡</strong>: 1 回目の無反応（Kimi 系モデル）と 2 回目の認証切れ（Anthropic 系統）では、モデルとプロバイダを同時に切り替えています。これは 2 つの別事象が交絡した経過であり、この記録だけで「<code>pi</code> 自体が動かない」とは断定できません。</li>
+<li><strong>内部理由と防げたかの未計測</strong>: <code>pi</code> が 1 回目に無反応だった内部理由はセッションログに残っていません。また、2 回目の認証切れは <code>pi</code> 側で保持していた Anthropic のログイン情報が失効していたことによるもので、これが実装時の検収で防げたかどうかも未計測です。</li>
+<li><strong>完了条件の実走ではない副産物</strong>: このセッションは別タスクの操縦中に起きた副産物であり、<code>pi</code> 追加タスクの完了条件として設計された実走そのものではありません。</li>
+</ul>
+<p>それでも、実環境には dry-run が触れない障害の層があること自体は確かです。OAuth 2.0 の仕様（RFC 6749）では、<code>invalid_grant</code> は HTTP 400 で返され、リフレッシュトークンが無効・期限切れ・失効済みの場合に発生します<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。また、<code>pi</code> の上流リポジトリでも、RPC モードの起動時カタログ更新中にプロセスが停止すると新しいリフレッシュトークンが保存されず、次回起動時に <code>invalid_grant</code> が発生する事象が報告されています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。</p>
+<p>外部環境の準備や E2E 完走が難しい傾向はベンチマークでも報告されています。裸の Linux サンドボックスから開発環境を構築させる SetupBench（93 件）の Abstract では、OpenHands のリポジトリセットアップ成功率は 38.9–57.4%、ローカル DB 設定成功率は 20.0–53.3% に留まっています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。E2E ソフトウェア開発を扱う E2EDevBench の Abstract でも、最先端エージェントが満たせる要件はおよそ 50% に留まり、要件の抜け漏れと自己検証の不足が主要ボトルネックとされています<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</p>
+<h2 id="実行不能な実走完了条件をどう切り離したか--受け入れ規律の改定">実行不能な実走完了条件をどう切り離したか ── 受け入れ規律の改定</h2>
+<p>実装 PR の中で実行できない完了条件を同じ Issue に抱え込んだままだと、受け入れ側は「dry-run だけで accept する」か「マージを無期限に止める」かの二択を迫られ、前者へ流れやすくなります。</p>
+<p>そこで自社ツールでは、<code>pi</code> の撤去を決めるより前の段階で、受け入れと操縦の規律ドキュメント 2 ファイル（<code>acceptance.md</code> と <code>steer.md</code>）に最小限の差分（+3 行 / −1 行）を入れました。改定の核は、<strong>「launch の実走が要る完了条件は別の題材 Issue で満たし、元 Issue は実走まで閉じない」</strong> という分離です。</p>
+<p>コードのマージ（実装の受け入れ）と、実走による Issue クローズ（完了条件の達成）を切り分けることで、Scrum Guide (2020) が定める「Definition of Done を満たさない作業は Increment の一部とみなされない」という原則<sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>を、隔離 worktree 運用の現実に合わせて機能させる狙いがあります。</p>
+<h3 id="受け入れ規律ドキュメントの記載例">受け入れ規律ドキュメントの記載例</h3>
+<p>受け入れ規律ドキュメントに「実装 accept」と「実走 close」を分離する条項を組み込む最小限の記述例を示します。</p>
+<p>ファイル: <code>docs/acceptance-policy.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#D20F39"># 受け入れ規律（Acceptance Policy）</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 1. 実装 PR の受け入れ条件（accept）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 隔離 worktree 内で副作用なく完結できる検証（ユニットテスト、構文チェック、dry-run テスト）がすべて通過していること。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 隔離環境から安全に実行できない E2E 実走条件を、実装 PR のマージ阻止理由にしないこと。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 2. E2E 実走完了条件の分離とクローズ条件（close）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 本番起動（launch）や外部認証を伴う E2E 実走の完了条件は、実装 Issue 内では実行せず「別の題材 Issue」へ切り離して検証すること。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 元の機能追加 Issue は、コードがマージされても実走 1 回が別の題材 Issue で確認されるまで close せず open のまま維持すること。</span></span>
+<span class="line"></span></code></pre>
+<p>この記述では、マージの判断基準（Section 1）と機能完了の判断基準（Section 2）を明示的に分けています。これにより、検収担当者が「実走できていないから今回は見送るしかないのか、それとも dry-run だけで完了扱いにしてよいのか」と迷う余地をなくします。</p>
+<h3 id="実装-issue-テンプレートの記載例">実装 Issue テンプレートの記載例</h3>
+<p>元 Issue 側で「コードマージ時に閉じる条件」と「別題材 Issue で閉じる実走条件」を視覚的に分離するための GitHub Issue テンプレート例は次のとおりです。</p>
+<p>ファイル: <code>.github/ISSUE_TEMPLATE/cli-integration.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#1E66F5">name</span><span style="color:#179299">:</span><span style="color:#40A02B"> Worker CLI 追加タスク</span></span>
+<span class="line"><span style="color:#1E66F5">about</span><span style="color:#179299">:</span><span style="color:#40A02B"> オーケストレーターへの新しい worker CLI 対応を追加する</span></span>
+<span class="line"><span style="color:#1E66F5">title</span><span style="color:#179299">:</span><span style="color:#40A02B"> "feat: worker CLI に &#x3C;cli-name> を追加する"</span></span>
+<span class="line"><span style="color:#1E66F5">labels</span><span style="color:#179299">:</span><span style="color:#7C7F93"> [</span><span style="color:#40A02B">"enhancement"</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 概要</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 対象 CLI: </span><span style="color:#40A02B">`&#x3C;cli-name>`</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 対応内容: 引数組み立て、モデル指定、異常系停止処理の実装</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## Section A: 実装 PR 内で閉じる完了条件（accept 条件）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> [ ] 引数組み立て・異常系分岐のユニットテストが通過している</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> [ ] dry-run テスト（無指定 / 不正オプション / 存在しないモデル）がすべて通過している</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## Section B: 別題材 Issue で閉じる実走完了条件（close 条件）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> [ ] 実端末・実認証を用いた別の題材 Issue で 1 タスクを完走し、認証エラーや無反応が起きないことを確認した</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 実走に使用した題材 Issue: #&#x3C;issue-number></span></span>
+<span class="line"></span></code></pre>
+<p>Section A と Section B を分けることで、実装 PR のマージ後には Section A だけがチェックされた状態で Issue が open として残り、別の題材 Issue の番号が埋まって初めて close できる運用が明確になります。</p>
+<h2 id="なぜ実走を待たずに-pi-対応を撤去したのか--既存計測に基づく引き算の判断">なぜ実走を待たずに <code>pi</code> 対応を撤去したのか ── 既存計測に基づく引き算の判断</h2>
+<p>規律改定と並行して下したもう 1 つの判断が、せっかくマージした <code>pi</code> 対応を、実走を待たずに丸ごと撤去したことです。</p>
+<p>ここで強調しておきたいのは、撤去を決めた理由が「別タスク操縦で起きた認証切れ」や「実走での失敗」ではないという点です。実走を行わないまま、オーナーの「<code>pi</code> は粘りが弱い」という見立てと、過去の別検証で記録していた既存計測を根拠に撤去を決めました。</p>
+<p>具体的には、以前公開した <a href="/blog/multi-model-second-opinion-token-share">別系統のモデルに第二意見を任せる記事</a> で計測した検証規模タスク（約 100KB の設計書横断レビュー）において、<code>pi</code>（Kimi-K2.6）を 4 回試行したところ、4 回とも検証結果を出力せず途中でターンを閉じ、完走率 0/4（0%）に終わっていました。</p>
+<p>判断にあたり、「別の題材 Issue を 1 回回して実走で確かめる」という案も検討しました。しかし、代替となる <code>claude</code> や <code>opencode</code> がすでに存在する状況で、既存計測 0/4 の系統に追加の実走コストをかけるよりも、実走せずに撤去して該当 Issue をクローズする方が合理的だと判断しました。</p>
+<p>撤去コミットでは、<code>pilot.py</code> に実装されていた <code>pi</code> 専用処理（<code>check_pi_model</code> の定義と呼び出し 2 箇所など）を削除し、変更規模は 8 ファイル・49 行追加・238 行削除（純減 189 行）となりました。一方、同時期に追加した <code>opencode</code> 対応自体は残しています（ただし、共有コードの整理に伴い <code>opencode</code> に触れる行も 63 行変更されています）。</p>
+<p>使わない、あるいは完走実績のない系統を残し続けるコストは小さくありません。Martin Fowler は「Yagni」において、仮説段階の機能（<code>presumptive feature</code>）は構築や遅延だけでなく、以後のすべての開発に「持ち運びコスト（<code>cost of carry</code>）」を課し続け、最後に撤去コストまで発生させると指摘しています。同記事で引用されている Microsoft 製品の調査（Kohavi et al.）でも、事前の分析を経ても目標指標を改善した機能は約 1/3 に留まったと述べられています<sup><a href="#user-content-fn-11" id="user-content-fnref-11" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup>。</p>
+<p>また、『Software Engineering at Google』の第 15 章「Deprecation」でも、「コードは資産ではなく負債（<code>code is a liability, not an asset</code>）」という前提に立ち、同じ役割を果たすシステムを複数抱え続けると、互換性維持のために残す側のシステムの進化まで阻害されると論じられています<sup><a href="#user-content-fn-12" id="user-content-fnref-12" data-footnote-ref="" aria-describedby="footnote-label">12</a></sup>。</p>
+<p>実装マージ後に実走が完了していない CLI 対応の処遇は、既存計測の有無と代替系統の有無によって次の 3 択に分かれます。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>選択肢</th><th>適する条件</th><th>持ち運びコスト（<code>cost of carry</code>）</th><th>判断に必要な根拠</th></tr></thead><tbody><tr><td>未実走のまま open で放置する</td><td>採用しない（穴を残すため）</td><td>高（動かないコードが負債化）</td><td>なし（推奨不可）</td></tr><tr><td>別の題材 Issue で実走を待つ</td><td>完走見込みがあり、固有の用途・優位性がある</td><td>中（open Issue の棚卸しが必要）</td><td>実走 1 回の完走ログ</td></tr><tr><td>実走を待たずに即撤去する</td><td>代替 CLI が稼働中で、既存計測で完走実績がない</td><td>低（純減して保守対象を絞れる）</td><td>既存計測・運用上の見立て</td></tr></tbody></table>
+<p>既存計測で完走実績がなく代替系統も稼働している場合、実走を待たずに撤去する選択肢を持っておくことで、以後の持ち運びコストを抑えられます。</p>
+<h2 id="この運用方針のトレードオフと前提が変われば結論が変わる条件">この運用方針のトレードオフと、前提が変われば結論が変わる条件</h2>
+<p>ここまで示した 2 つの方針（実走条件の別 Issue 分離と、既存計測に基づく早期撤去）にも、無視できないトレードオフと適用限界があります。</p>
+<h3 id="トレードオフと現時点での限界">トレードオフと現時点での限界</h3>
+<ul>
+<li><strong>未クローズ Issue の滞留リスク</strong>: 実装をマージしたまま「実走待ち」の open Issue を残す運用は、定期的な棚卸しが機能しないと「忘れられた open Issue」が溜まり、実質的な未実走マージの放置と変わらなくなります。一定期間実走されない場合は撤去を検討するトリアージとセットで回す必要があります。</li>
+<li><strong>規律改定の効果はまだ未計測</strong>: 受け入れ規律（<code>acceptance.md</code> と <code>steer.md</code>）を改定した後、実走条件を伴う新しい worker CLI 追加はまだ実施していません。そのため、この +3 行 / −1 行の改定が再発をどこまで防げるかは現時点で未計測です。</li>
+<li><strong>既存計測の適用範囲の限界</strong>: 撤去判断の根拠にした完走率 0/4 は、約 100KB の設計書を扱う検証規模タスクでの実測です。<a href="/blog/multi-model-second-opinion-token-share">同じ過去記事</a> でも出力トークン上限を引き上げた単一ファイルレビューは完走しており、軽量な単一タスクでも同じ結果になるとは限りません。今回はあくまで「複数ファイルにまたがる実装 worker としての採用を見送った」という範囲の判断に留まります。</li>
+</ul>
+<h3 id="前提が変われば結論が変わる条件">前提が変われば結論が変わる条件</h3>
+<ol>
+<li><strong>隔離環境からの自動実走基盤が整った場合</strong>: 短命トークンや専用テストアカウントを用いたヘッドレス認証が整備され、本物のリポジトリに副作用を残さず CI や隔離 worktree 内から安全に E2E 実走 1 回を自動実行できるようになれば、実走条件を別の題材 Issue へ切り離す必要性は薄れます。</li>
+<li><strong>モデルとハーネスの連続完走率（<code>pass^k</code>）が改善した場合</strong>: Anthropic や Vercel の評価論が区別する指標のうち、「k 回中少なくとも 1 回成功する（<code>pass@k</code>）」ではなく「k 回連続で成功する（<code>pass^k</code>）」が自律 worker 運用で求められる水準に達し<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、既存 CLI にはないコスト・精度・障害時フォールバックの優位性が実測されたなら、再導入を検討する余地はあります。</li>
+</ol>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-エージェントの-dry-run-テストとユニットテストが通っていればマージして問題ないですか">Q. AI エージェントの dry-run テストとユニットテストが通っていれば、マージして問題ないですか？</h3>
+<p><strong>A.</strong> 実装コードの引数組み立てや異常系分岐を確かめるマージ判断の材料にはなりますが、機能全体の「完了（close）」の根拠にはなりません。dry-run は外部 CLI の起動、OAuth リフレッシュトークンの更新、複数ターンの自律ループ完走を通らないため、実装の accept と実走による完了確認は分けて扱う必要があります。</p>
+<h3 id="q-git-worktree-の隔離環境で-ai-worker-が実走できない完了条件はどう管理すべきですか">Q. <code>git worktree</code> の隔離環境で AI worker が実走できない完了条件は、どう管理すべきですか？</h3>
+<p><strong>A.</strong> 実装 PR 内で完結できない実走完了条件は「別の題材 Issue」へ切り離し、元の機能追加 Issue は実走 1 回が確認できるまで open のまま残す運用が有効です。ただし open Issue が滞留しないよう、一定期間実走されない場合は撤去を検討する棚卸しルールと併用します。</p>
+<h3 id="q-実装済みの別-cli-対応を実走を待たずに撤去する判断基準は何ですか">Q. 実装済みの別 CLI 対応を、実走を待たずに撤去する判断基準は何ですか？</h3>
+<p><strong>A.</strong> 同じ役割を担う別の CLI がすでに稼働しており、かつ対象 CLI に既存計測で完走実績がないといった根拠が揃っているなら、追加の実走コストを払う前に撤去する方が合理的です。未使用・未完走のコードを残し続けると、以後の変更すべてに持ち運びコスト（<code>cost of carry</code>）がかかり続けるためです。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><strong>隔離環境内で完結できない「実走完了条件」を実装 Issue に抱え込むと、dry-run 検収で素通りしやすい</strong>: 自社ツールで確認できた 2 件の CLI 追加（<code>opencode</code>・<code>pi</code>）では、「実走は未実行」と明示したうえで accept・merge が進みました。</li>
+<li><strong>dry-run は引数・分岐の検証には有効だが、認証切れや自律ループの無反応は検出できない</strong>: <code>git worktree</code> は作業ツリーを分離するだけで外部認証や端末プロセスは分離対象外であり、別タスク操縦では <code>pi</code> の無反応と <code>OAuth refresh failed</code>（<code>invalid_grant</code>）が露呈しました。</li>
+<li><strong>実装の受け入れ（merge）と実走による完了（close）を別 Issue へ切り離す</strong>: <code>acceptance.md</code> と <code>steer.md</code> への +3 行 / −1 行の改定で、「実走が必要な完了条件は別の題材 Issue で満たし、元 Issue は実走まで閉じない」規律へ改めました（改定後の効果は未計測であり、open Issue の棚卸しと併用する必要があります）。</li>
+<li><strong>既存計測で完走実績のない系統は、実走を待たずに引き算で撤去する</strong>: 代替 CLI が稼働しており、検証規模タスクで完走率 0/4 という既存計測がある <code>pi</code> 対応は、実走を待たずに 8 ファイルにわたる変更（純減 189 行）で撤去して持ち運びコストを断ちました。</li>
+</ul>
+<p>複数 AI エージェントのオーケストレーション設計、受け入れ規律や品質ゲートの構築、開発プロセスの見直しについて、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://git-scm.com/docs/git-worktree">Git - git-worktree Documentation</a> Git 公式ドキュメント（git-worktree 2.56.0 時点）。worktree ごとの refs 分離は <code>## REFS</code>、既定の <code>config</code> 共有と <code>extensions.worktreeConfig</code> は <code>## CONFIGURATION FILE</code>、<code>$GIT_DIR</code> / <code>$GIT_COMMON_DIR</code> の解決は <code>## DETAILS</code>。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://vercel.com/blog/agent-evals">Agents are users, so your software needs evals</a> George Fahmy, Yury Selivanov（Vercel）、2026年11月16日。LLM 呼び出し回数による 3 層ピラミッド（Deterministic / One-turn / E2E）とタスク完遂（<code>Success</code>）の測定は <code>## The agentic testing pyramid</code>、<code>Pass^5</code> の例は <code>### Step 2: Define metrics</code> 内 <code>#### Example</code>。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a> Anthropic、2026年1月9日。<code>transcript</code> と <code>outcome</code> の区別は <code>## The structure of an evaluation</code>、非決定性指標 <code>pass@k</code> と <code>pass^k</code> の対比は <code>### How to think about non-determinism in evaluations for agents</code>。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a> Anthropic、2025年11月26日。十分な E2E テストなしに完了扱いにしてしまう失敗モードは <code>### Testing</code>、<code>feature_list.json</code> と E2E 自己検証の対策は <code>### Feature list</code>・<code>## Agent failure modes and solutions</code>。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://www.jetbrains.com/pages/ai-agents/building/testing-ai-agents/">AI Agent Testing Strategies for Production</a> JetBrains（Developer Ecosystem Survey 2026 速報を含むガイドページ）。<code>Assuming tool calls succeeded</code> 等の誤りパターンと実行結果検証の推奨は冒頭の誤り一覧、テストモードのない外部ツールに対する手動トリガーのライブテスト推奨は <code>## FAQ</code>「How should teams test AI agents that use external tools?」。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://datatracker.ietf.org/doc/html/rfc6749#section-5.2">RFC 6749: The OAuth 2.0 Authorization Framework</a> Dick Hardt (Ed.), IETF、2012年10月（Standards Track）。HTTP 400 と <code>invalid_grant</code> エラー（リフレッシュトークンの期限切れ・失効・取り消し等）の定義は Section 5.2、リフレッシュトークン更新時の旧トークン失効は Section 6。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://github.com/earendil-works/pi/issues/11692">OAuth refresh token lost when an RPC process is stopped during the startup catalog refresh (invalid_grant) · Issue #11692</a> astarktc（GitHub <code>earendil-works/pi</code> Issue #11692）、2026年11月2日。RPC 起動時のバックグラウンド更新中にプロセスが停止すると新しいリフレッシュトークンが保存されず次回起動時に <code>invalid_grant</code> になる事象は <code>### What happened?</code>。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://arxiv.org/abs/2507.09063">SetupBench: Assessing Software Engineering Agents’ Ability to Bootstrap Development Environments</a> Avi Arora, Jinu Jang, Roshanak Zilouchian Moghaddam、2025年7月11日（arXiv:2507.09063v1）。裸の Linux サンドボックスでの 93 件ベンチマーク、OpenHands のリポジトリセットアップ成功率（38.9–57.4%）およびローカル DB 設定成功率（20.0–53.3%）は Abstract（※Abstract のみの参照のため要約範囲に留める）。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://arxiv.org/abs/2511.04064">Benchmarking and Studying the LLM-based Agent System in End-to-End Software Development</a> Zhengran Zeng, Yixin Li, Rui Xie, Wei Ye, Shikun Zhang、2025年11月6日（arXiv:2511.04064v1）。<code>E2EDevBench</code> での要件充足率（約 50%）と主要ボトルネック（要件の抜け漏れ・自己検証不足）は Abstract（※Abstract のみの参照のため要約範囲に留める）。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://scrumguides.org/scrum-guide.html">The Scrum Guide (2020)</a> Ken Schwaber, Jeff Sutherland、2020年11月。Definition of Done の定義と「DoD を満たさない作業は Increment の一部とみなされない」原則は <code>### Increment</code> および <code>#### Commitment: Definition of Done</code>。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-11">
+<p><a href="https://martinfowler.com/bliki/Yagni.html">bliki: Yagni</a> Martin Fowler、2015年5月26日。仮説段階の機能による 4 コスト（<code>cost of carry</code> 等）と不要機能の維持・撤去コスト、Kohavi et al. の Microsoft 製品調査（目標指標改善は約 1/3）は <code>## Yagni</code>。 <a href="#user-content-fnref-11" data-footnote-backref="" aria-label="Back to reference 11" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-12">
+<p><a href="https://abseil.io/resources/swe-book/html/ch15.html">Software Engineering at Google — Chapter 15: Deprecation</a> Software Engineering at Google（abseil.io オンライン公開版、Chapter 15: Deprecation）。<code>code is a liability, not an asset</code> の前提と、同役割の複数系統維持が新しい系統の進化を阻害する指摘は <code>## Why Deprecate?</code>。 <a href="#user-content-fnref-12" data-footnote-backref="" aria-label="Back to reference 12" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

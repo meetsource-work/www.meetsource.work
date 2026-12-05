@@ -1,0 +1,396 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ドキュメントどおりの設定が TUI では効かない ── モックサーバ実測と他 CLI 画面への交差誤爆で踏んだマルチ CLI 連携の 2 つの罠 | Meetsource</title><meta name="description" content="複数の AI コーディングエージェント CLI を端末オーケストレーターに統合する際、非対話モードと TUI（テキストユーザーインターフェース）モードで生じる設定適用の挙動差はローカル HTTP モックサーバによる送信ボディ実測で切り分けられます。新 CLI の画面判定が既存 CLI の応答中画面に交差誤爆する問題と、finder 保持による排他分岐および全 CLI 否定側テストの設計を一次検証ログに基づいて解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/multi-cli-tui-mock-and-negative-tests"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="ドキュメントどおりの設定が TUI では効かない ── モックサーバ実測と他 CLI 画面への交差誤爆で踏んだマルチ CLI 連携の 2 つの罠 | Meetsource"><meta property="og:description" content="複数の AI コーディングエージェント CLI を端末オーケストレーターに統合する際、非対話モードと TUI（テキストユーザーインターフェース）モードで生じる設定適用の挙動差はローカル HTTP モックサーバによる送信ボディ実測で切り分けられます。新 CLI の画面判定が既存 CLI の応答中画面に交差誤爆する問題と、finder 保持による排他分岐および全 CLI 否定側テストの設計を一次検証ログに基づいて解説します。"><meta property="og:url" content="https://www.meetsource.work/blog/multi-cli-tui-mock-and-negative-tests"><meta property="og:image" content="https://www.meetsource.work/blog/multi-cli-tui-mock-and-negative-tests-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-24T02:47:12.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ドキュメントどおりの設定が TUI では効かない ── モックサーバ実測と他 CLI 画面への交差誤爆で踏んだマルチ CLI 連携の 2 つの罠 | Meetsource"><meta name="twitter:description" content="複数の AI コーディングエージェント CLI を端末オーケストレーターに統合する際、非対話モードと TUI（テキストユーザーインターフェース）モードで生じる設定適用の挙動差はローカル HTTP モックサーバによる送信ボディ実測で切り分けられます。新 CLI の画面判定が既存 CLI の応答中画面に交差誤爆する問題と、finder 保持による排他分岐および全 CLI 否定側テストの設計を一次検証ログに基づいて解説します。"><meta name="twitter:image" content="https://www.meetsource.work/blog/multi-cli-tui-mock-and-negative-tests-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"ドキュメントどおりの設定が TUI では効かない ── モックサーバ実測と他 CLI 画面への交差誤爆で踏んだマルチ CLI 連携の 2 つの罠","description":"複数の AI コーディングエージェント CLI を端末オーケストレーターに統合する際、非対話モードと TUI（テキストユーザーインターフェース）モードで生じる設定適用の挙動差はローカル HTTP モックサーバによる送信ボディ実測で切り分けられます。新 CLI の画面判定が既存 CLI の応答中画面に交差誤爆する問題と、finder 保持による排他分岐および全 CLI 否定側テストの設計を一次検証ログに基づいて解説します。","datePublished":"2026-11-24T02:47:12.000Z","image":"https://www.meetsource.work/blog/multi-cli-tui-mock-and-negative-tests-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/multi-cli-tui-mock-and-negative-tests"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"OpenCode の TUI で reasoningEffort の設定が効いているかはどう確認すればよいですか？","acceptedAnswer":{"@type":"Answer","text":"ローカルに簡易 HTTP モックサーバを立ち上げ、@ai-sdk/openai-compatible 互換プロバイダーの baseURL をそのサーバに向けた上で、POST /v1/chat/completions のリクエストボディに reasoning_effort が含まれているかを実測するのが確実です。opencode v2.3.2 の TUI モードでは無効な設定キーを渡してもエラーが発生せず既定値で起動するため、プロセス起動の成否だけでは適用を確認できません。"}},{"@type":"Question","name":"非対話モード（run）で効いた設定は TUI モードでも同じように効きますか？","acceptedAnswer":{"@type":"Answer","text":"同じように効くとは限りません。opencode v2.3.2 の実測では、非対話モードの opencode --standalone run で有効だった agent.build.model の #high 指定が、TUI モード（opencode --standalone --auto --prompt）ではリクエストボディに反映されませんでした。本番で TUI モードをオーケストレーションする場合は、TUI 起動そのものの通信を実測して有効な設定経路を特定する必要があります。"}},{"@type":"Question","name":"複数 CLI の画面判定で他 CLI への交差誤爆を防ぐには何を設計・テストすべきですか？","acceptedAnswer":{"@type":"Answer","text":"実装面では、行番号だけを受け渡して各 CLI の判定関数を再評価するのではなく、「最初に入力欄を見つけた finder 関数」を保持して排他分岐する構造を導入します。テスト面では、新 CLI 単体の肯定側テストだけでなく、既存全 CLI の偽画面（特に入力欄罫線と類似した記号や statusline を含む画面）で新 CLI 分岐に入らないことを検証する否定側テストを回帰テストに組み込みます。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-24T02:47:12.000Z" data-astro-cid-7jjqptxk> 2026.11.24 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#claude-code</span><span class="tag" data-astro-cid-7jjqptxk>#automation</span><span class="tag" data-astro-cid-7jjqptxk>#testing</span><span class="tag" data-astro-cid-7jjqptxk>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>ドキュメントどおりの設定が TUI では効かない ── モックサーバ実測と他 CLI 画面への交差誤爆で踏んだマルチ CLI 連携の 2 つの罠</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/multi-cli-tui-mock-and-negative-tests-hero.webp" alt="ドキュメントどおりの設定が TUI では効かない ── モックサーバ実測と他 CLI 画面への交差誤爆で踏んだマルチ CLI 連携の 2 つの罠" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>マルチ CLI オーケストレーターとは、Claude Code、OpenCode、pi のような複数の AI コーディングエージェント CLI（コマンドライン上で動く対話型開発支援ツール）を共通の監視ループから起動・監視・制御する仕組みです。既存のオーケストレーターへ新しい AI CLI を追加する際、公式ドキュメントの設定例と追加 CLI 単体の画面テストだけで連携コードを書くと、2 つの重大な罠に直面しやすくなります。1 つ目は、非対話モードで有効だった設定が TUI（テキストユーザーインターフェース）モードではエラーも警告も出さずに無視される「設定の無音無視」です。2 つ目は、追加した新 CLI 用の入力欄判定が既存 CLI の応答中画面に偶然一致してしまう「画面判定の交差誤爆」です。</p>
+<p>本記事では、個人で開発中の端末オーケストレーション用ツール（非公開、以下オーケストレーターA）に <code>opencode</code> v2.3.2 と <code>pi</code> 1.6.0 を統合した際の一次検証ログをもとに、ローカル HTTP モックサーバで実際に送信されるリクエストを実測して有効な設定経路を確定させた手順と、既存全 CLI の偽画面を用いた否定側テストおよび finder 保持による排他分岐の設計を解説します。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>本記事で扱う検証データおよび実装差分は、オーケストレーターA の開発環境において記録された一次情報に基づいています<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>計測日時</strong>: 2026年11月21日（JST 00:11〜01:30）。単体テスト一式の再実走検算は 2026年11月24日に実施。</li>
+<li><strong>対象 CLI とバージョン</strong>: <code>opencode</code> v2.3.2、<code>pi</code> 1.6.0、およびオーケストレーターA が既存対応していた Claude Code、<code>agy</code>、<code>codex</code>。</li>
+<li><strong>実行環境</strong>: macOS（<code>darwin</code>）上の端末管理環境（Orca 端末）、Python 3 標準ライブラリ <code>http.server</code> で構築したローカル HTTP モックサーバ（<code>127.0.0.1:18765</code>、<code>@ai-sdk/openai-compatible</code> 互換プロバイダーの <code>baseURL</code> 宛て）。</li>
+<li><strong>実施主体</strong>: オーケストレーターA 上で稼働させた Claude Code の worker エージェントがモックサーバ実測・実装・テスト実行を担当し、司令塔およびコードレビュー担当エージェントが公式ドキュメント照合と交差誤爆の再現確認を行いました。</li>
+</ul>
+<p>なお、本記事の調査スコープには以下の境界が存在します。</p>
+<ol>
+<li><strong>プロバイダー SDK の限定</strong>: <code>@ai-sdk/openai-compatible</code> 以外のプロバイダー SDK（Anthropic や OpenAI 公式等）で <code>options.reasoningEffort</code> が同様に解釈されるかは未検証です。</li>
+<li><strong>設定形式の互換性</strong>: OpenCode v2.3.2 の公式ドキュメント（<code>models.mdx</code>）では新形式の複数形 <code>providers.&#x3C;p>.models.&#x3C;m>.settings.reasoningEffort</code> が正式とされています。今回 TUI で有効と確認した単数形 <code>provider.&#x3C;p>.models.&#x3C;m>.options.reasoningEffort</code> は旧形式の互換経路であり、新形式の複数形 <code>providers</code> 配下が TUI で効くかは未検証です。</li>
+<li><strong>タスク実行</strong>: <code>opencode</code> や <code>pi</code> を実務の開発タスクで最初から最後まで通す end-to-end 実行は行っていません。</li>
+<li><strong>否定側テストの網羅性</strong>: 画面判定の否定側テストは検証時点の固定 fixture 6 パターンに対する確認であり、将来の CLI アップデート等によるレイアウト変化すべてに対応できることを保証するものではありません。</li>
+</ol>
+<h2 id="なぜ公式ドキュメントと単体画面テストだけではすり抜けるのか">なぜ公式ドキュメントと単体画面テストだけではすり抜けるのか</h2>
+<p>複数 CLI を統一制御するオーケストレーターを構築する際、外部接点となるのは大きく「起動パラメータの引き渡し」と「端末画面からの状態判定（入力待ちか応答中か）」の 2 点です。</p>
+<p>接点 1（設定引き渡し）では、非対話実行（<code>opencode run</code> などのワンショット実行）と対話 TUI 起動で設定の読み込み経路やフラグの解釈が分かれるケースがあります。無効な設定キーを渡した際に CLI がエラーを返さず黙って既定値で動いてしまうと、プロセス自体は正常終了するため、外部からは「指定した設定で正しく動作した」ように見えてしまいます。</p>
+<p>接点 2（画面状態判定）では、CLI 側からイベント通知やフックが得られない場合、端末画面のスクレイピングに頼らざるを得ません。各 CLI は異なる罫線記号やプロンプト文字、ステータス行を持っています。しかし、新しく追加する CLI 単体の画面でテストを通すだけでは、「新 CLI の判定正規表現が、既存 CLI の特定画面（応答中や特殊な statusline 表示）に偶然一致しないか」という交差誤爆の死角を検出できません。</p>
+<p>同一 CLI 内の出力に終了判定文字列が紛れ込む問題は <a href="/blog/terminal-screen-scraping-self-reference">端末画面スクレイピングでの自己言及誤爆を扱った記事</a> で解説しましたが、複数 CLI を並行監視する場合は「他 CLI の画面構造との交差」という別の軸での誤爆対策が必要です。また、実際に送信される HTTP リクエストを観察する切り分け手法自体は <a href="/blog/curl-config-quote-escape-401">curl の認証エラーをローカル待ち受けで切り分けた記事</a> と共通のアプローチですが、本記事では AI CLI の TUI と非 TUI における内部挙動差を暴くために活用します。</p>
+<h2 id="opencode-の-tui-で-reasoningeffort-が効かない原因をローカルモックサーバで切り分ける">OpenCode の TUI で reasoningEffort が効かない原因をローカルモックサーバで切り分ける</h2>
+<h3 id="手段なし断定から公式ドキュメントでの差し戻しまで">「手段なし」断定から公式ドキュメントでの差し戻しまで</h3>
+<p>オーケストレーターA に <code>opencode</code> v2.3.2 を組み込む初回実装において、worker エージェントは推論強度（effort）の指定について「起動フラグも環境変数も存在しない」と報告し、コード内で例外を送出して一律拒否する実装を行いました。</p>
+<p>これに対し、コードレビュー担当エージェントが <code>anomalyco/opencode</code> のリポジトリ（タグ <code>v2.3.2</code>）に含まれる公式ドキュメント <code>models.mdx</code> を確認したところ、モデル指定に付与する <code>#variant</code> 記法（例: <code>opencode run --model openai/gpt-6.1-sol#high</code>）や、設定ファイル内の <code>reasoningEffort</code> / <code>variants</code> の記述が見つかりました。さらに同ドキュメントには「root の <code>model</code> は既定の provider と model のみを保持し、variant は保持しない」という注意書きも明記されていました。この一次ドキュメントを根拠に、初回実装は差し戻されました。</p>
+<p>AI エージェントの「手段が存在しない」という報告をそのまま信じず、一次ドキュメントに当たって仕様を確認することの重要性を示す場面です。</p>
+<h3 id="ローカル-http-モックサーバによる送信ボディの実測手順">ローカル HTTP モックサーバによる送信ボディの実測手順</h3>
+<p>差し戻しを受けた worker エージェントは、ドキュメントの記述を鵜呑みにして再実装するのではなく、ローカルに簡易 HTTP モックサーバを起動して CLI が実際に送信する HTTP リクエストを実測する検証を行いました。</p>
+<p>検証では <code>127.0.0.1:18765</code> で Python 標準ライブラリを用いたサーバを立ち上げ、<code>@ai-sdk/openai-compatible</code> 互換プロバイダーの <code>baseURL</code> をこのローカルアドレスに向けました。CLI が POST <code>/v1/chat/completions</code> に送信した JSON ボディをログファイルに記録し、即座に HTTP 400 エラーを返すように構成します。これにより、外部 API への課金やレート制限を発生させることなく、CLI が組み立てた生のリクエストパラメータを高速に確認できます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#40A02B">ローカル HTTP モックサーバ (mock_server.py)</span></span>
+<span class="line"><span style="color:#40A02B">起動コマンド: python3 mock_server.py</span></span>
+<span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> http</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">server</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> json</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> pathlib</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">PORT </span><span style="color:#179299">=</span><span style="color:#FE640B"> 18765</span></span>
+<span class="line"><span style="color:#4C4F69">LOG_FILE </span><span style="color:#179299">=</span><span style="color:#4C4F69"> pathlib</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">Path</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"captured.log"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">class</span><span style="color:#DF8E1D;font-style:italic"> MockHandler</span><span style="color:#7C7F93">(</span><span style="color:#DF8E1D;font-style:italic">http</span><span style="color:#7C7F93">.</span><span style="color:#DF8E1D;font-style:italic">server</span><span style="color:#7C7F93">.</span><span style="color:#DF8E1D;font-style:italic">BaseHTTPRequestHandler</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">    def</span><span style="color:#1E66F5;font-style:italic"> do_POST</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#4C4F69">        length </span><span style="color:#179299">=</span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">headers</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">get</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"Content-Length"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 0</span><span style="color:#7C7F93">))</span></span>
+<span class="line"><span style="color:#4C4F69">        body </span><span style="color:#179299">=</span><span style="color:#D20F39;font-style:italic"> self</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">rfile</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">read</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">length</span><span style="color:#7C7F93">).</span><span style="color:#1E66F5">decode</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">        </span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # 受信したリクエストをファイルに記録</span></span>
+<span class="line"><span style="color:#8839EF">        with</span><span style="color:#FE640B;font-style:italic"> open</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">LOG_FILE</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "a"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> as</span><span style="color:#4C4F69"> f</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">            f</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">write</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"PATH: </span><span style="color:#EA76CB">{</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">path</span><span style="color:#EA76CB">}\n</span><span style="color:#40A02B">BODY: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">body</span><span style="color:#EA76CB">}\n</span><span style="color:#40A02B">---</span><span style="color:#EA76CB">\n</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">            </span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # 課金や外部通信を防ぐため即座に HTTP 400 エラーを返す</span></span>
+<span class="line"><span style="color:#4C4F69">        response </span><span style="color:#179299">=</span><span style="color:#4C4F69"> json</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">dumps</span><span style="color:#7C7F93">({</span><span style="color:#40A02B">"error"</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span><span style="color:#40A02B">"message"</span><span style="color:#7C7F93">:</span><span style="color:#40A02B"> "mock"</span><span style="color:#7C7F93">}}).</span><span style="color:#1E66F5">encode</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">send_response</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">400</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">send_header</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"Content-Type"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "application/json"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">send_header</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"Content-Length"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> str</span><span style="color:#7C7F93">(</span><span style="color:#FE640B;font-style:italic">len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">response</span><span style="color:#7C7F93">)))</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">end_headers</span><span style="color:#7C7F93">()</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">wfile</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">write</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">response</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    def</span><span style="color:#1E66F5;font-style:italic"> log_message</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> format</span><span style="color:#7C7F93">,</span><span style="color:#179299"> *</span><span style="color:#E64553;font-style:italic">args</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # 画面への標準アクセスログ出力を抑制</span></span>
+<span class="line"><span style="color:#8839EF">        pass</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">    with</span><span style="color:#4C4F69"> http</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">server</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">HTTPServer</span><span style="color:#7C7F93">((</span><span style="color:#40A02B">"127.0.0.1"</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> PORT</span><span style="color:#7C7F93">),</span><span style="color:#4C4F69"> MockHandler</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> as</span><span style="color:#4C4F69"> server</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">        print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"Mock server listening on 127.0.0.1:</span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">PORT</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">..."</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">        try</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">            server</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">serve_forever</span><span style="color:#7C7F93">()</span></span>
+<span class="line"><span style="color:#8839EF">        except</span><span style="color:#FE640B;font-style:italic"> KeyboardInterrupt</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">            pass</span></span>
+<span class="line"></span></code></pre>
+<p>このスクリプトを実行した状態で CLI からリクエストを送ると、<code>captured.log</code> に送信 JSON が記録されます。肥大化しやすい <code>messages</code> や <code>tools</code> 配列を除外して確認することで、<code>reasoning_effort</code> フィールドが正しく付与されているかを確実に判別できます。</p>
+<h3 id="非-tuirunと-tui-で効く設定経路の比較">非 TUI（run）と TUI で効く設定経路の比較</h3>
+<p>モックサーバ宛てに各種コマンドを実行したところ、非対話モードと TUI モードで明確な挙動差が観測されました。</p>
+<p>まず、非対話モードである <code>opencode --standalone run</code> での実測では次の結果となりました。</p>
+<ol>
+<li>root の <code>model</code> に <code>"mock/m1#high"</code> を指定した場合は、<code>reasoning_effort</code> が付与されませんでした（公式ドキュメント記載の注意書きと一致）。</li>
+<li><code>agent.build.model</code> に <code>"mock/m1#high"</code> または <code>"mock/m1#low"</code> を指定した場合は、リクエストボディに <code>'reasoning_effort': 'high'</code> または <code>'low'</code> が正しく載りました。存在しないバリアント <code>"mock/m1#bogus"</code> を指定した際は <code>Error: Variant unavailable for mock/m1: bogus</code> が発生し、バリアント解決が機能していることが確認できました。</li>
+</ol>
+<p>ところが、同じ <code>agent.build.model: "mock/m1#high"</code> を設定したまま TUI モード（<code>opencode --standalone --auto --prompt</code>）を起動すると、送信されたリクエストボディから <code>reasoning_effort</code> が完全に消失しました。エラーも警告も発生せず、既定のパラメータのみが送信されていました。</p>
+<p>そこで、TUI モードにおいて考えられる 4 つの設定経路をモックサーバ宛てに順次検証しました。</p>
+<p><code>opencode</code> v2.3.2 かつ <code>@ai-sdk/openai-compatible</code> 互換プロバイダーの条件で TUI モードから 4 経路を実測した結果、リクエストボディに <code>reasoning_effort</code> が載ったのは <code>provider.&#x3C;p>.models.&#x3C;m>.options.reasoningEffort</code> の 1 経路のみでした。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>検証した設定経路（<code>OPENCODE_CONFIG_CONTENT</code> 内）</th><th>非 TUI（<code>opencode --standalone run</code>）</th><th>TUI（<code>opencode --standalone --auto --prompt</code>）</th><th>観測された挙動</th></tr></thead><tbody><tr><td><code>agent.build.model: "mock/m1#high"</code></td><td>送信あり（<code>'high'</code>）</td><td>送信なし</td><td><code>run</code> では解決エラーも含め機能するが、TUI では無音で無視される</td></tr><tr><td><code>provider.mock.models.m1.settings.reasoningEffort</code></td><td>未実測</td><td>送信なし</td><td>旧形式の単数形 <code>provider</code> 配下の <code>settings</code> は TUI に反映されない</td></tr><tr><td><code>agent.build.options.reasoningEffort</code></td><td>未実測</td><td>送信なし</td><td>TUI では <code>reasoning_effort</code> キーがリクエストに現れない</td></tr><tr><td><code>provider.mock.models.m1.options.reasoningEffort</code></td><td>未実測</td><td><strong>送信あり（<code>'high'</code>）</strong></td><td>v2.3.2 における旧形式の互換経路として受理される</td></tr></tbody></table>
+<p>この実測により、<code>opencode run</code> で動作確認した設定をそのまま TUI 起動へ流用すると、エラーも警告も出ないまま推論強度が無視されることが確認されました。なお、実在モデル <code>sakura-ai/preview/Qwen3.6-35B-A3B</code> に対して <code>baseURL</code> と <code>models["preview/Qwen3.6-35B-A3B"].options.reasoningEffort</code> のみを渡した部分上書きでも、既存のモデル設定（<code>max_completion_tokens: 16384</code> 等）と深くマージされた上で <code>'reasoning_effort': 'high'</code> が送信されました。</p>
+<p>確定した設定経路を反映し、オーケストレーター側で安全に起動コマンドと環境変数を組み立てるコード例を以下に示します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#40A02B">OpenCode 起動コマンド生成 (opencode_cmd.py)</span></span>
+<span class="line"><span style="color:#40A02B">実行コマンド: python3 opencode_cmd.py</span></span>
+<span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> json</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> shlex</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> build_opencode_command</span><span style="color:#7C7F93">(</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">    prompt</span><span style="color:#7C7F93">:</span><span style="color:#FE640B;font-style:italic"> str</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">    model</span><span style="color:#7C7F93">:</span><span style="color:#FE640B;font-style:italic"> str</span><span style="color:#179299"> |</span><span style="color:#8839EF"> None</span><span style="color:#179299"> =</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">    effort</span><span style="color:#7C7F93">:</span><span style="color:#FE640B;font-style:italic"> str</span><span style="color:#179299"> |</span><span style="color:#8839EF"> None</span><span style="color:#179299"> =</span><span style="color:#8839EF"> None</span></span>
+<span class="line"><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> -></span><span style="color:#E64553;font-style:italic"> tuple</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">],</span><span style="color:#E64553;font-style:italic"> dict</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> str</span><span style="color:#7C7F93">]]:</span></span>
+<span class="line"><span style="color:#40A02B">    """</span></span>
+<span class="line"><span style="color:#40A02B">    OpenCode の起動引数と環境変数を生成する。</span></span>
+<span class="line"><span style="color:#40A02B">    TUI モードで reasoning_effort を有効にするため、</span></span>
+<span class="line"><span style="color:#40A02B">    provider.&#x3C;p>.models.&#x3C;m>.options.reasoningEffort へマッピングする。</span></span>
+<span class="line"><span style="color:#40A02B">    """</span></span>
+<span class="line"><span style="color:#4C4F69">    env_vars</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> dict</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> str</span><span style="color:#7C7F93">]</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> {}</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> effort </span><span style="color:#8839EF">is</span><span style="color:#8839EF"> not</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#8839EF"> not</span><span style="color:#4C4F69"> model</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">            raise</span><span style="color:#FE640B;font-style:italic"> ValueError</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"effort を指定する場合は model の指定が必須です"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">        </span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#40A02B"> "/"</span><span style="color:#8839EF"> not</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> model</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">            raise</span><span style="color:#FE640B;font-style:italic"> ValueError</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"model は '&#x3C;provider>/&#x3C;model>' 形式で指定してください: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">model</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">        </span></span>
+<span class="line"><span style="color:#4C4F69">        provider</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> model_name </span><span style="color:#179299">=</span><span style="color:#4C4F69"> model</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">split</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"/"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 1</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # v2.3.2 の TUI で送信が確認された互換経路</span></span>
+<span class="line"><span style="color:#4C4F69">        config </span><span style="color:#179299">=</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#40A02B">            "provider"</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#4C4F69">                provider</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#40A02B">                    "models"</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#4C4F69">                        model_name</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#40A02B">                            "options"</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#40A02B">                                "reasoningEffort"</span><span style="color:#7C7F93">:</span><span style="color:#4C4F69"> effort</span></span>
+<span class="line"><span style="color:#7C7F93">                            }</span></span>
+<span class="line"><span style="color:#7C7F93">                        }</span></span>
+<span class="line"><span style="color:#7C7F93">                    }</span></span>
+<span class="line"><span style="color:#7C7F93">                }</span></span>
+<span class="line"><span style="color:#7C7F93">            }</span></span>
+<span class="line"><span style="color:#7C7F93">        }</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">        env_vars</span><span style="color:#7C7F93">[</span><span style="color:#40A02B">"</span><span style="color:#40A02B;font-style:italic">OPENCODE_CONFIG_CONTENT</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">]</span><span style="color:#179299"> =</span><span style="color:#4C4F69"> json</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">dumps</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">config</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    </span></span>
+<span class="line"><span style="color:#4C4F69">    cmd </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#40A02B">"opencode"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "--standalone"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "--auto"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "--prompt"</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> prompt</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#4C4F69"> cmd</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> env_vars</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    cmd</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> env </span><span style="color:#179299">=</span><span style="color:#1E66F5"> build_opencode_command</span><span style="color:#7C7F93">(</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">        prompt</span><span style="color:#179299">=</span><span style="color:#40A02B">"テストを実行してください"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">        model</span><span style="color:#179299">=</span><span style="color:#40A02B">"sakura-ai/preview/Qwen3.6-35B-A3B"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">        effort</span><span style="color:#179299">=</span><span style="color:#40A02B">"high"</span></span>
+<span class="line"><span style="color:#7C7F93">    )</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">    print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"コマンド:"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> " "</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">join</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">shlex</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">quote</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">c</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> for</span><span style="color:#4C4F69"> c </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> cmd</span><span style="color:#7C7F93">))</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">    print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"環境変数:"</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> env</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>このコードでは、<code>opencode --help</code> で「常駐のバックグラウンドサービスではなく専用サーバを起動する」と定義されている <code>--standalone</code> フラグを付与しています。手元の実測でも <code>--standalone</code> を指定したプロセスで <code>OPENCODE_CONFIG_CONTENT</code> の設定適用を確認しています。また、<code>effort</code> はモデル個別の設定であるため、<code>model</code> なしの単独指定は例外として遮断しています。</p>
+<h2 id="複数-cli-の画面判定で起きる交差誤爆と否定側テストによる防止">複数 CLI の画面判定で起きる交差誤爆と否定側テストによる防止</h2>
+<h3 id="位置の再評価が引き起こした-claude-code-応答中画面への交差誤爆">位置の再評価が引き起こした Claude Code 応答中画面への交差誤爆</h3>
+<p>オーケストレーターA に 5 つ目の CLI として <code>pi</code> 1.6.0 を追加した際、画面スクレイピングによる状態判定で重大な交差誤爆が発覚しました。</p>
+<p>実測した <code>pi</code> 1.6.0 の端末画面は、入力欄が上下 2 本の横罫線（<code>──...</code>）で囲まれる構造を持っています。入力待機中は上罫線が通常の罫線ですが、応答中（作業中）は上罫線が <code>── ⠦ Working ──...</code> のように変化します。また、下罫線の直下には作業ディレクトリを示すパス行（<code>~/...</code> または <code>/...</code>）が表示されます。</p>
+<p>初回実装の判定ロジック（<code>dispatch.py</code> 内）では、まず共通関数 <code>box_top(rows)</code> が Claude Code、<code>agy</code>、<code>codex</code>、<code>opencode</code>、<code>pi</code> の順に入力欄の上罫線を走査し、見つかった行番号 <code>top</code> を返していました。しかし、呼び出し元の <code>screen_idle</code> 関数は「どの CLI の判定ロジックが <code>top</code> を見つけたか」という情報を捨ててしまい、単に返された <code>top</code>（数値）に対して後から <code>if pi_box_top(rows) == top: return "Working" not in rows[top]</code> を再評価していました。</p>
+<p>この設計には重大な欠陥がありました。たとえば、次のような Claude Code の応答中画面が存在したとします。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>✻ Thinking… (esc to interrupt)</span></span>
+<span class="line"><span>────────────────────────────────────────</span></span>
+<span class="line"><span>> </span></span>
+<span class="line"><span>────────────────────────────────────────</span></span>
+<span class="line"><span>~/repo (main)</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>Claude Code の statusline 設定によって作業ディレクトリが左詰めで下部に表示されている場合、入力欄の上罫線は <code>pi</code> の上罫線正規表現（<code>^──(?:─*| .+ ─+)$</code>）にも完全に一致します。</p>
+<p>その結果、<code>box_top</code> が先に Claude Code の入力欄として見つけた行番号 <code>top</code> に対し、後続の <code>if pi_box_top(rows) == top:</code> も真となってしまいました。そして Claude Code の上罫線には当然 <code>"Working"</code> の文字列が含まれないため、<code>screen_idle</code> は「入力待ち（<code>True</code>）」と判定してしまったのです。</p>
+<p>この誤判定が発生すると、オーケストレーターは応答中の Claude Code worker を「待機状態に入った」と誤認して次の入力を送り込むか強制終了してしまい、作業中の出力報告を永久に失う致命的な退行を引き起こします。</p>
+<h3 id="finder-関数の保持による排他分岐への改修">finder 関数の保持による排他分岐への改修</h3>
+<p>この問題を根本解決するため、行番号 <code>top</code> だけを返す設計を改め、最初に入力欄を見つけた finder 関数そのものと行番号のペア <code>(find, top)</code> を返す <code>box_finder(rows)</code> を導入しました。</p>
+<p>複数 CLI の画面判定で交差誤爆を構造的に防ぐには、行番号だけを受け渡して各 CLI の判定関数を再評価する方式ではなく、最初に一致した finder 関数を保持して排他分岐する方式を採る必要があります。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>観点</th><th>位置再評価方式（修正前）</th><th>finder 保持方式（修正後）</th></tr></thead><tbody><tr><td>分岐の根拠</td><td><code>pi_box_top(rows) == top</code>（行番号の一致を再評価）</td><td><code>find is pi_box_top</code>（最初に一致した finder の同一性）</td></tr><tr><td>複数 CLI での交差誤爆</td><td>罫線やフッターが偶然一致すると他 CLI 分岐へ誤進入する</td><td>優先順位の高い finder が一致した時点で他 CLI 分岐を遮断する</td></tr><tr><td>新 CLI 追加時の保守性</td><td>追加のたびに既存 CLI 全画面との行番号一致を気にする必要がある</td><td>finder の登録順と各分岐の対応が 1 対 1 で明示される</td></tr></tbody></table>
+<p>修正後の検証では、前述の反例画面（Claude Code の応答中画面に左詰め作業ディレクトリ行が付いた構成）に対して <code>box_finder</code> が Claude Code の入力欄判定を返し、<code>screen_idle</code> が <code>False</code>（応答中）を返すことを確認しました。</p>
+<p>排他分岐と反例画面のテストを自己完結させたデモコードを以下に示します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#40A02B">画面判定の finder 保持と排他分岐デモ (screen_idle_demo.py)</span></span>
+<span class="line"><span style="color:#40A02B">実行コマンド: python3 screen_idle_demo.py</span></span>
+<span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> re</span></span>
+<span class="line"><span style="color:#8839EF">from</span><span style="color:#4C4F69"> typing </span><span style="color:#8839EF">import</span><span style="color:#4C4F69"> Callable</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic"># 入力欄の罫線パターン</span></span>
+<span class="line"><span style="color:#4C4F69">RULE </span><span style="color:#179299">=</span><span style="color:#40A02B"> "────────────────────────────────────────"</span></span>
+<span class="line"><span style="color:#4C4F69">PI_TOP_RE </span><span style="color:#179299">=</span><span style="color:#4C4F69"> re</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">compile</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">r</span><span style="color:#EA76CB">"</span><span style="color:#40A02B">^──</span><span style="color:#7C7F93">(?:</span><span style="color:#40A02B">─</span><span style="color:#179299">*|</span><span style="color:#40A02B"> .</span><span style="color:#179299">+</span><span style="color:#40A02B"> ─</span><span style="color:#179299">+</span><span style="color:#7C7F93">)</span><span style="color:#40A02B">$</span><span style="color:#EA76CB">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> claude_box_top</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">])</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#179299"> |</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> i </span><span style="color:#8839EF">in</span><span style="color:#FE640B;font-style:italic"> range</span><span style="color:#7C7F93">(</span><span style="color:#FE640B;font-style:italic">len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">rows</span><span style="color:#7C7F93">)</span><span style="color:#179299"> -</span><span style="color:#FE640B"> 2</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#E64553;font-style:italic"> rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i</span><span style="color:#7C7F93">]</span><span style="color:#179299"> ==</span><span style="color:#4C4F69"> RULE </span><span style="color:#8839EF">and</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 1</span><span style="color:#7C7F93">].</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"> "</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> or</span><span style="color:#E64553;font-style:italic"> rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 1</span><span style="color:#7C7F93">].</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"❯ "</span><span style="color:#7C7F93">))</span><span style="color:#8839EF"> and</span><span style="color:#E64553;font-style:italic"> rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 2</span><span style="color:#7C7F93">]</span><span style="color:#179299"> ==</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">            return</span><span style="color:#4C4F69"> i</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#8839EF"> None</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> pi_box_top</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">])</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#179299"> |</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> i </span><span style="color:#8839EF">in</span><span style="color:#FE640B;font-style:italic"> range</span><span style="color:#7C7F93">(</span><span style="color:#FE640B;font-style:italic">len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">rows</span><span style="color:#7C7F93">)</span><span style="color:#179299"> -</span><span style="color:#FE640B"> 2</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#4C4F69"> PI_TOP_RE</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">match</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i</span><span style="color:#7C7F93">])</span><span style="color:#8839EF"> and</span><span style="color:#E64553;font-style:italic"> rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 2</span><span style="color:#7C7F93">]</span><span style="color:#179299"> ==</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">            # 下罫線の直下にパス行（~/ や /）が存在するか</span></span>
+<span class="line"><span style="color:#8839EF">            if</span><span style="color:#4C4F69"> i </span><span style="color:#179299">+</span><span style="color:#FE640B"> 3</span><span style="color:#179299"> &#x3C;</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">rows</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> and</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 3</span><span style="color:#7C7F93">].</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"~/"</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> or</span><span style="color:#E64553;font-style:italic"> rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">i </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 3</span><span style="color:#7C7F93">].</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"/"</span><span style="color:#7C7F93">)):</span></span>
+<span class="line"><span style="color:#8839EF">                return</span><span style="color:#4C4F69"> i</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#8839EF"> None</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic"># 優先順位順に finder を登録</span></span>
+<span class="line"><span style="color:#4C4F69">FINDERS</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">Callable</span><span style="color:#7C7F93">[[</span><span style="color:#E64553;font-style:italic">list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">]],</span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#179299"> |</span><span style="color:#8839EF;font-style:italic"> None</span><span style="color:#7C7F93">]]</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">claude_box_top</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> pi_box_top</span><span style="color:#7C7F93">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">])</span><span style="color:#7C7F93"> -></span><span style="color:#E64553;font-style:italic"> tuple</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">Callable</span><span style="color:#7C7F93">[[</span><span style="color:#E64553;font-style:italic">list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">]],</span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#179299"> |</span><span style="color:#8839EF;font-style:italic"> None</span><span style="color:#7C7F93">]</span><span style="color:#179299"> |</span><span style="color:#8839EF;font-style:italic"> None</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#179299"> |</span><span style="color:#8839EF;font-style:italic"> None</span><span style="color:#7C7F93">]:</span></span>
+<span class="line"><span style="color:#40A02B">    """最初に一致した finder 関数とその行番号を返す"""</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> FINDERS</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">        top </span><span style="color:#179299">=</span><span style="color:#1E66F5"> find</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">rows</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#4C4F69"> top </span><span style="color:#8839EF">is</span><span style="color:#8839EF"> not</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">            return</span><span style="color:#4C4F69"> find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> top</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">,</span><span style="color:#8839EF"> None</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> screen_idle</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">rows</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">str</span><span style="color:#7C7F93">])</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B;font-style:italic"> bool</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> top </span><span style="color:#179299">=</span><span style="color:#1E66F5"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">rows</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">is</span><span style="color:#8839EF"> None</span><span style="color:#8839EF"> or</span><span style="color:#4C4F69"> top </span><span style="color:#8839EF">is</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#8839EF"> False</span></span>
+<span class="line"><span style="color:#4C4F69">    </span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">    # 最初に一致した finder 関数で排他分岐する</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">is</span><span style="color:#4C4F69"> claude_box_top</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # Claude Code: 上部に思考中表示がなければ入力待ち</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#8839EF"> not</span><span style="color:#FE640B;font-style:italic"> any</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"Thinking"</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> r </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> r </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> rows</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    </span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">is</span><span style="color:#4C4F69"> pi_box_top</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # pi: 上罫線に "Working" が含まれていなければ入力待ち</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#40A02B"> "Working"</span><span style="color:#8839EF"> not</span><span style="color:#8839EF"> in</span><span style="color:#E64553;font-style:italic"> rows</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">top</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">    </span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#8839EF"> False</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">    # 反例画面: Claude Code 応答中画面で下部に左詰めの ~/repo 行が存在する</span></span>
+<span class="line"><span style="color:#4C4F69">    claude_busy_screen </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span></span>
+<span class="line"><span style="color:#40A02B">        "✻ Thinking… (esc to interrupt)"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">        RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">        "> "</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">        RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">        "~/repo (main)"</span></span>
+<span class="line"><span style="color:#7C7F93">    ]</span></span>
+<span class="line"><span style="color:#4C4F69">    </span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">    # 排他分岐により Claude Code として認識され、False（応答中）となる</span></span>
+<span class="line"><span style="color:#4C4F69">    find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> top </span><span style="color:#179299">=</span><span style="color:#1E66F5"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">claude_busy_screen</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">    assert</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">is</span><span style="color:#4C4F69"> claude_box_top</span><span style="color:#7C7F93">,</span><span style="color:#40A02B;font-style:italic"> f</span><span style="color:#40A02B">"期待: claude_box_top, 実際: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">find</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#8839EF">    assert</span><span style="color:#1E66F5"> screen_idle</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">claude_busy_screen</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> is</span><span style="color:#8839EF"> False</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "Claude Code 応答中画面が誤って idle と判定されました"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">    # pi の入力待ち画面（入力行に Claude Code 固有の "> " / "❯ " プロンプトを持たない）</span></span>
+<span class="line"><span style="color:#4C4F69">    pi_idle_screen </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span></span>
+<span class="line"><span style="color:#4C4F69">        RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">        " "</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">        RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">        "~/repo (main)"</span></span>
+<span class="line"><span style="color:#7C7F93">    ]</span></span>
+<span class="line"><span style="color:#4C4F69">    find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> _ </span><span style="color:#179299">=</span><span style="color:#1E66F5"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">pi_idle_screen</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">    assert</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">is</span><span style="color:#4C4F69"> pi_box_top</span><span style="color:#7C7F93">,</span><span style="color:#40A02B;font-style:italic"> f</span><span style="color:#40A02B">"期待: pi_box_top, 実際: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">find</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#8839EF">    assert</span><span style="color:#1E66F5"> screen_idle</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">pi_idle_screen</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> is</span><span style="color:#8839EF"> True</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "pi 入力待ち画面が idle と判定されませんでした"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">    # pi の応答中画面（上罫線に Working）</span></span>
+<span class="line"><span style="color:#4C4F69">    pi_busy_screen </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span></span>
+<span class="line"><span style="color:#40A02B">        "── ⠦ Working ──"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">        " "</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">        RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">        "~/repo (main)"</span></span>
+<span class="line"><span style="color:#7C7F93">    ]</span></span>
+<span class="line"><span style="color:#4C4F69">    find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> _ </span><span style="color:#179299">=</span><span style="color:#1E66F5"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">pi_busy_screen</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">    assert</span><span style="color:#4C4F69"> find </span><span style="color:#8839EF">is</span><span style="color:#4C4F69"> pi_box_top</span><span style="color:#7C7F93">,</span><span style="color:#40A02B;font-style:italic"> f</span><span style="color:#40A02B">"期待: pi_box_top, 実際: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">find</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#8839EF">    assert</span><span style="color:#1E66F5"> screen_idle</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">pi_busy_screen</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> is</span><span style="color:#8839EF"> False</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "pi 応答中画面が idle と判定されました"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">    print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"すべての画面判定アサーションに成功しました。"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>この構造により、Claude Code の画面に対して <code>pi_box_top</code> の条件が偶然一致した場合でも、登録優先順位で先に一致した <code>claude_box_top</code> が <code>find</code> に格納されるため、後続の <code>pi</code> 分岐へ進入することが完全に遮断されます。</p>
+<h3 id="既存全-cli-の偽画面を使った否定側テストの設計と限界">既存全 CLI の偽画面を使った否定側テストの設計と限界</h3>
+<p>交差誤爆が初回実装をすり抜けた最大の要因は、テストが「追加した新 CLI（<code>pi</code>）の画面が正しく判定できるか」という <strong>肯定側テスト</strong> に終始していた点にあります。テストスイートが全件パスしていること自体は、他 CLI との競合や仕様の死角が存在しないことの証明にはなりません。</p>
+<p>改修後のテストスイート（<code>test_dispatch.py</code>）では、新 CLI の追加時に「既存全 CLI の偽画面で新 CLI の分岐に入らないこと」を検証する <strong>否定側テスト</strong> を明示的に追加しました。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#40A02B">全 CLI 否定側テスト (test_negative_screen.py)</span></span>
+<span class="line"><span style="color:#40A02B">実行コマンド: python3 -m unittest test_negative_screen.py</span></span>
+<span class="line"><span style="color:#40A02B">"""</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> unittest</span></span>
+<span class="line"><span style="color:#8839EF">from</span><span style="color:#4C4F69"> screen_idle_demo </span><span style="color:#8839EF">import</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> box_finder</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> claude_box_top</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> pi_box_top</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> screen_idle</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">class</span><span style="color:#DF8E1D;font-style:italic"> TestNegativeScreens</span><span style="color:#7C7F93">(</span><span style="color:#DF8E1D;font-style:italic">unittest</span><span style="color:#7C7F93">.</span><span style="color:#DF8E1D;font-style:italic">TestCase</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">    def</span><span style="color:#1E66F5;font-style:italic"> test_pi_branch_is_not_entered_by_other_clis_screens</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # 1. Claude Code の応答中偽画面</span></span>
+<span class="line"><span style="color:#4C4F69">        claude_busy </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span></span>
+<span class="line"><span style="color:#40A02B">            "✻ Thinking… (esc to interrupt)"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">            "· Levitating… (45s · ↓ 3.9k tokens)"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">            RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">            "❯ "</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">            RULE</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#40A02B">            "~/repo (main)"</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#7C7F93">        ]</span></span>
+<span class="line"><span style="color:#4C4F69">        find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> _ </span><span style="color:#179299">=</span><span style="color:#1E66F5"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">claude_busy</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">assertIs</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> claude_box_top</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "Claude Code 画面で claude_box_top が一致しませんでした"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">assertFalse</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5">screen_idle</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">claude_busy</span><span style="color:#7C7F93">),</span><span style="color:#40A02B"> "Claude Code 応答中画面が入力待ちと誤判定されました"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">        # 2. 他 CLI の偽画面で pi_box_top が一致しないこと</span></span>
+<span class="line"><span style="color:#4C4F69">        agy_idle </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">RULE</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "agy> "</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">        codex_idle </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">RULE</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "codex> "</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">        codex_busy </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#40A02B">"Reading..."</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "codex> "</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">        opencode_idle </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">RULE</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "opencode> "</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">        opencode_busy </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#40A02B">"Executing..."</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "opencode> "</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> RULE</span><span style="color:#7C7F93">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">        other_screens </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">agy_idle</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> codex_idle</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> codex_busy</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> opencode_idle</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> opencode_busy</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#8839EF">        for</span><span style="color:#4C4F69"> screen </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> other_screens</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">            find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> _ </span><span style="color:#179299">=</span><span style="color:#1E66F5"> box_finder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">screen</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">            self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">assertIsNot</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">find</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> pi_box_top</span><span style="color:#7C7F93">,</span><span style="color:#40A02B;font-style:italic"> f</span><span style="color:#40A02B">"他 CLI 画面で誤って pi_box_top が一致しました: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">screen</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    unittest</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">main</span><span style="color:#7C7F93">()</span></span>
+<span class="line"></span></code></pre>
+<p>この否定側テストでは、既存 4 CLI（Claude Code、<code>agy</code>、<code>codex</code>、<code>opencode</code>）の偽画面 6 パターンを投入し、<code>pi_box_top</code> が一度も選ばれないこと、および応答中画面で <code>screen_idle</code> が確実に <code>False</code> を返すことを保証しています。</p>
+<p>2026年11月24日時点の再実走検算において、オーケストレーターA の画面判定テスト（<code>TermIdle</code> 関連 37 件）、<code>opencode</code> 関連テスト（6 件）、<code>pi</code> 関連テスト（19 件）はすべて通過しています。</p>
+<p>ただし、このテスト設計には 2 つの限界と注意点が存在します。</p>
+<ol>
+<li><strong>赤（テスト失敗）確認の未実施</strong>: 今回の修正セッションでは、新設した否定側テストを修正前のコードに当てて意図どおりテストが落ちること（赤）までは確認していません。後から回帰テストを追加する際、テストの前提条件が甘くて修正前コードでも通ってしまう「無意味なテスト」になるリスクを排除するためには、一時的に欠陥を復元してテストが失敗することを確かめる手順が推奨されます。</li>
+<li><strong>固定 fixture の限界</strong>: テストは用意した 6 パターンの固定画面 fixture に依存しています。将来の CLI アップデートによって罫線文字やプロンプトの字下げ、statusline の出力形式が変化した場合は、fixture 自体も追従して更新しなければ交差誤爆の再発を防げません。</li>
+</ol>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-opencode-の-tui-で-reasoningeffort-の設定が効いているかはどう確認すればよいですか">Q. OpenCode の TUI で reasoningEffort の設定が効いているかはどう確認すればよいですか？</h3>
+<p><strong>A.</strong> ローカルに簡易 HTTP モックサーバを立ち上げ、<code>@ai-sdk/openai-compatible</code> 互換プロバイダーの <code>baseURL</code> をそのサーバに向けた上で、POST <code>/v1/chat/completions</code> のリクエストボディに <code>reasoning_effort</code> が含まれているかを実測するのが確実です。<code>opencode</code> v2.3.2 の TUI モードでは無効な設定キーを渡してもエラーが発生せず既定値で起動するため、プロセス起動の成否だけでは適用を確認できません。</p>
+<h3 id="q-非対話モードrunで効いた設定は-tui-モードでも同じように効きますか">Q. 非対話モード（run）で効いた設定は TUI モードでも同じように効きますか？</h3>
+<p><strong>A.</strong> 同じように効くとは限りません。<code>opencode</code> v2.3.2 の実測では、非対話モードの <code>opencode --standalone run</code> で有効だった <code>agent.build.model</code> の <code>#high</code> 指定が、TUI モード（<code>opencode --standalone --auto --prompt</code>）ではリクエストボディに反映されませんでした。本番で TUI モードをオーケストレーションする場合は、TUI 起動そのものの通信を実測して有効な設定経路を特定する必要があります。</p>
+<h3 id="q-複数-cli-の画面判定で他-cli-への交差誤爆を防ぐには何を設計テストすべきですか">Q. 複数 CLI の画面判定で他 CLI への交差誤爆を防ぐには何を設計・テストすべきですか？</h3>
+<p><strong>A.</strong> 実装面では、行番号だけを受け渡して各 CLI の判定関数を再評価するのではなく、「最初に入力欄を見つけた finder 関数」を保持して排他分岐する構造を導入します。テスト面では、新 CLI 単体の肯定側テストだけでなく、既存全 CLI の偽画面（特に入力欄罫線と類似した記号や statusline を含む画面）で新 CLI 分岐に入らないことを検証する否定側テストを回帰テストに組み込みます。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><strong>非対話モードと TUI モードで設定の効き方は一致しないことがある</strong>: <code>opencode</code> v2.3.2（<code>@ai-sdk/openai-compatible</code> 互換プロバイダー宛て）の実測では、<code>opencode --standalone run</code> で有効だった <code>agent.build.model</code> の <code>#high</code> 指定が TUI では送信されず、検証した 4 経路のうち旧形式の互換経路にあたる <code>provider.&#x3C;p>.models.&#x3C;m>.options.reasoningEffort</code> の 1 経路のみが <code>reasoning_effort</code> を送信しました。</li>
+<li><strong>設定が無音で無視される CLI はローカル HTTP モックサーバで送信ボディを実測する</strong>: Python 標準ライブラリの簡易モックサーバへリクエストを向け、実際に送信された JSON を直接確認することで、外部 API への課金やレート制限を避けながら有効な設定経路を確定できます。ただし今回確認した単数形 <code>provider</code> / <code>options</code> は v2.3.2 の旧形式互換経路であり、新形式（複数形 <code>providers</code> 配下の <code>settings</code>）や未検証のプロバイダー SDK に対しては同様の実測を都度行う必要があります。</li>
+<li><strong>複数 CLI の画面判定は「行番号の再評価」ではなく「最初に一致した finder の保持」で排他分岐する</strong>: どの finder が入力欄を見つけたかを捨てて行番号の一致だけを再評価すると、Claude Code の左詰め <code>~/</code> 行付き応答中画面が <code>pi</code> の入力待ちと誤判定されたように、他 CLI の画面へ交差誤爆します。</li>
+<li><strong>新 CLI を追加するたびに、既存全 CLI の偽画面を使った否定側テストを回帰テストへ足す</strong>: 単体 CLI の肯定側テストだけでは交差誤爆を検出できません。オーケストレーターA では既存 4 CLI・6 パターンの偽画面で非誤爆を検証するテストを追加しました。なお、固定 fixture 外のレイアウト変化への耐性までは保証されない点と、後付けテストでは修正前コードで赤になる確認が望ましい点は前提として残ります。</li>
+</ul>
+<p>複数の AI コーディングエージェント CLI を組み込んだ開発基盤・オーケストレーション設計や、検証・テスト設計の見直しについて、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>筆者の検証セッション記録および自作端末オーケストレーションツール（非公開、オーケストレーターA）の実装・テスト履歴（2026年11月21日実測、2026年11月24日単体テスト再実走検算済み）。<code>opencode</code> v2.3.2 の初回拒否と公式ドキュメントによる差し戻し、<code>127.0.0.1:18765</code> ローカル HTTP モックサーバでの送信ボディ実測、<code>pi</code> 1.6.0 追加時の交差誤爆と <code>box_finder</code> 改修、既存 4 CLI・6 パターンの否定側テスト追加と単体テスト通過件数を裏付ける記録。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

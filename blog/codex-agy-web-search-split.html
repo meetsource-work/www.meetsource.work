@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準 | Meetsource</title><meta name="description" content="AI CLI の Web 調査は単一ツールに寄せず、公式仕様の確認や動向調査を codex、日本語を含む競合記事の収集を agy に分担し、共通の検収工程に通す基準が有効です。同一の 4 観点調査を並列比較した実測では、codex-high が平均 43.8 秒で agy（260.4 秒）の約 6 倍速く公開日を創作しない一方、競合記事は agy が 5 本（日本語 4 本・英語 1 本）拾い、両者とも内容照合の誤りが起きました。"><link rel="canonical" href="https://www.meetsource.work/blog/codex-agy-web-search-split"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準 | Meetsource"><meta property="og:description" content="AI CLI の Web 調査は単一ツールに寄せず、公式仕様の確認や動向調査を codex、日本語を含む競合記事の収集を agy に分担し、共通の検収工程に通す基準が有効です。同一の 4 観点調査を並列比較した実測では、codex-high が平均 43.8 秒で agy（260.4 秒）の約 6 倍速く公開日を創作しない一方、競合記事は agy が 5 本（日本語 4 本・英語 1 本）拾い、両者とも内容照合の誤りが起きました。"><meta property="og:url" content="https://www.meetsource.work/blog/codex-agy-web-search-split"><meta property="og:image" content="https://www.meetsource.work/blog/codex-agy-web-search-split-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-23T15:08:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準 | Meetsource"><meta name="twitter:description" content="AI CLI の Web 調査は単一ツールに寄せず、公式仕様の確認や動向調査を codex、日本語を含む競合記事の収集を agy に分担し、共通の検収工程に通す基準が有効です。同一の 4 観点調査を並列比較した実測では、codex-high が平均 43.8 秒で agy（260.4 秒）の約 6 倍速く公開日を創作しない一方、競合記事は agy が 5 本（日本語 4 本・英語 1 本）拾い、両者とも内容照合の誤りが起きました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/codex-agy-web-search-split-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準","description":"AI CLI の Web 調査は単一ツールに寄せず、公式仕様の確認や動向調査を codex、日本語を含む競合記事の収集を agy に分担し、共通の検収工程に通す基準が有効です。同一の 4 観点調査を並列比較した実測では、codex-high が平均 43.8 秒で agy（260.4 秒）の約 6 倍速く公開日を創作しない一方、競合記事は agy が 5 本（日本語 4 本・英語 1 本）拾い、両者とも内容照合の誤りが起きました。","datePublished":"2026-11-23T15:08:00.000Z","image":"https://www.meetsource.work/blog/codex-agy-web-search-split-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/codex-agy-web-search-split"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Codex CLI の方が圧倒的に速いなら、競合記事の調査も Codex に寄せた方がよくないですか？","acceptedAnswer":{"@type":"Answer","text":"今回の実測では、競合記事の調査まで codex に寄せると日本語の技術ブログを取りこぼすため、観点 3 だけは agy を残す判断にしました。codex-high は 4 観点平均 43.8 秒と agy（260.4 秒）の約 6 倍速かった一方、観点 3 単体で見つけた個人・技術ブログ記事は英語 1 本・日本語 0 本（全 4 観点でも英語 1 本のみ）でした。対して agy は観点 3 単体で 5 本（日本語 4 本＋英語 1 本）を拾えており、速さより網羅性が効く競合調査では別ツールを当てる価値があります。"}},{"@type":"Question","name":"公開日を創作しない Codex CLI を使う場合、出典の検収工程は省略できますか？","acceptedAnswer":{"@type":"Answer","text":"省略できません。今回の比較では codex（medium・high とも）は公式ドキュメントの公開日をすべて NOT FOUND とし、日付を創作しませんでしたが、内容照合の段階では GitHub Discussion #4187 を原典とは逆向きに要約しており、codex-high の観点 4 では日付もずらしていました（2025-01-23 → 2025-02-28）。また予備疎通では前日公開の最新版を取りこぼす事象も起きています。どちらの CLI であっても、URL の HTTP 実在確認と本文キャッシュ・API による原典照合は独立した工程として残す必要があります。"}},{"@type":"Question","name":"複数の AI CLI で Web 調査を分担するとき、どのような基準で割り当てを決めればよいですか？","acceptedAnswer":{"@type":"Answer","text":"調査タスクを「公式仕様・一次情報の確認」と「日本語を含む周辺記事・競合の探索」の 2 軸に分け、同じプロンプトで少量（1 テーマ・数観点）の並列比較を行って決めるのが現実的です。所要時間だけでなく、固有 URL 数、不明な日付を NOT FOUND と返せるか、ブログ記事の本数、原典との内容一致の 4 点を並べて確認すると、単一ツールの総合点では見えない向き・不向きがはっきりします。モデルや検索実装は更新されるため、一度決めた分担も偏りに気づいたら見直す前提で運用します。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-23T15:08:00.000Z" data-astro-cid-7jjqptxk> 2026.11.24 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#cli</span><span class="tag" data-astro-cid-7jjqptxk>#codex</span><span class="tag" data-astro-cid-7jjqptxk>#web-search</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/codex-agy-web-search-split-hero.webp" alt="codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>技術記事の執筆や設計の事前調査を AI CLI の Web 検索に任せるとき、OpenAI Codex CLI（以下、<code>codex</code>）と Antigravity CLI（以下、<code>agy</code>）のように複数のツールが手元にあると、「どれか 1 つに寄せるべきか、どう使い分けるべきか」で迷いやすくなります。1 つのツールで完結すれば運用は単純ですが、速さや公式ドキュメントの正確さと、日本語ブログを含む競合記事の見つけやすさが同じツールに揃うとは限りません。</p>
+<p><strong>AI CLI の観点別分担</strong> とは、単一ツールの総合評価で 1 つに統一するのではなく、公式ドキュメントの確認・動向調査・競合ブログ記事の収集といった調査の観点（サブタスク）ごとに強みの異なる CLI を割り当て、すべての出力を共通の出典検収工程で突き合わせる運用設計です。</p>
+<p>自社のブログ執筆パイプライン（非公開。以下、本パイプライン）の事前調査工程で、同一テーマの 4 観点調査を <code>codex</code> と <code>agy</code> で並列比較したところ、所要時間と「不明な公開日を創作しない慎重さ」では <code>codex</code> が優れ、日本語の技術ブログを含む競合記事の収集では <code>agy</code> が大きく上回りました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。<code>codex-high</code> は 4 観点平均 43.8 秒で <code>agy</code>（平均 260.4 秒）の 5.95 倍速く完了した一方、観点 3 単体の競合記事収集では <code>codex</code> が英語 1 本・日本語 0 本にとどまり、<code>agy</code> は 5 本（日本語 4 本＋英語 1 本）を拾っています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。本記事ではその実測データをもとに、観点ごとの割り当て基準、非対話コマンドの組み方、そしてどちらの CLI であっても省略できない検収工程の前提を整理します。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>本記事で示す比較データは、2026年11月19日に、<a href="/blog/mise-tracked-configs-stale-worktree">mise の tracked-configs と古い git worktree の整理を扱った先行記事</a>の事前調査（4 観点・各 1 試行）を題材として、同一のプロンプトテンプレートで並列比較を実施した記録に基づきます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。比較スクリプトの実行と集計は Claude Code 上で行いました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>比較対象とした 3 構成の仕様は次のとおりです。</p>
+<ul>
+<li><strong><code>agy</code></strong>: モデル <code>gemini-3.8-flash-high</code>（後述する子プロセス呼び出しの疎通確認時のみ <code>gemini-4-hydrogen-medium</code> を使用）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+<li><strong><code>codex</code>（medium）</strong>: <code>codex-cli 0.169.0</code>、モデル <code>gpt-6-luna</code>、既定の <code>model_reasoning_effort = "medium"</code>、<code>--search</code> オプション有効<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+<li><strong><code>codex-high</code></strong>: <code>codex-cli 0.169.0</code>、モデル <code>gpt-6-luna</code>、<code>-c model_reasoning_effort=high</code> 指定、<code>--search</code> オプション有効<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+</ul>
+<p><code>codex</code> の Web 検索は、既定では OpenAI が保守する事前インデックス済みキャッシュを参照し、設定ファイルで <code>web_search = "live"</code> を指定することでライブ Web 検索に切り替わります<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>（CLI の <code>--search</code> フラグでの有効化は手元の <code>codex --help</code> で確認しています）。一方、<code>agy</code> の非対話実行は <code>-p</code>（<code>--print</code>）で行い<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、Antigravity SDK のドキュメントではビルトイン Web ツールとして <code>search_web</code>（<code>BuiltinTools.SEARCH_WEB</code>）と <code>read_url_content</code> が定義されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p>この実測には 2 つの適用境界があります。第一に、英語中心の公式ドキュメントを持つ <code>mise</code> の 1 テーマ・各観点 1 試行ずつの計測であるため、別のテーマや時間帯でも同じ速度比や収集本数が再現されるとは限りません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。第二に、<code>agy</code> と <code>codex</code> はモデルと検索ツール実装の両方が異なるため、速度差や公開日出力の差がモデル推論と検索インフラのどちらに由来するかは今回の比較では切り分けていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="事前調査の-4-観点と評価基準">事前調査の 4 観点と評価基準</h2>
+<p>本パイプラインの事前調査では、単一の大きなプロンプトにまとめず、独立した 4 つの観点に分割して並列実行する設計を採っています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ol>
+<li><strong>観点 1</strong>: テーマ概要と最新動向</li>
+<li><strong>観点 2</strong>: 課題・検索インテント</li>
+<li><strong>観点 3</strong>: 類似・競合記事の調査</li>
+<li><strong>観点 4</strong>: 注目トピック・キーワード</li>
+</ol>
+<p>検索品質を単一の総合スコアではなく複数軸に分けて測る考え方は、外部の検索評価ベンチマークでも採られています。Exa Labs の WebCode では、必要な情報を含む URL を特定する「Retrieval Quality」と、クエリに正しく答える本文を抽出する「Contents Quality」を分離しています<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。また、同じく Exa Labs のワイドサーチ評価 ATLAS（547 タスク）でも、正確性（Accuracy）と網羅性（Completeness）を分け、最上位の検索エージェントであっても正確性は 90% 超である一方、網羅性では存在するエンティティの 3 分の 1 以上を見落とす傾向が報告されています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>この視点も踏まえ、本検証では事前調査の実務に直結する次の 4 軸で 3 構成を比較しました。</p>
+<ol>
+<li><strong>所要時間</strong>: 4 観点の平均秒数および最短〜最長の範囲</li>
+<li><strong>項目数と URL の実在</strong>: 各出力のトップレベル箇条書き数、固有 URL 数、HTTP 200 の件数</li>
+<li><strong>公開日の扱い</strong>: 不明な場合に <code>NOT FOUND</code> と書けるか、裏付けのない日付を出力するか</li>
+<li><strong>競合記事の収集本数と内容一致</strong>: 技術ブログ・個人記事の本数、および本文キャッシュや GitHub API での原典照合結果</li>
+</ol>
+<p>プロンプトテンプレートにはあらかじめ「公開日が不明な場合は <code>NOT FOUND</code> と書くこと」と明記し、AI が答えに窮して日付を推測で埋めるのを防ぐ逃げ道を用意しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="実測比較-1-所要時間項目数url-の実在">実測比較 1: 所要時間・項目数・URL の実在</h2>
+<p>4 観点並列比較における所要時間、総項目数、固有 URL 数、および HTTP ステータス検証の結果は次のとおりです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>指標（4 観点並列・1 テーマ）</th><th><code>agy</code> (<code>gemini-3.8-flash-high</code>)</th><th><code>codex</code> (<code>gpt-6-luna</code>, medium)</th><th><code>codex-high</code> (<code>gpt-6-luna</code>, high)</th></tr></thead><tbody><tr><td>観点 1 所要時間（秒）</td><td>193.8</td><td>32.1</td><td>46.0</td></tr><tr><td>観点 2 所要時間（秒）</td><td>304.8</td><td>28.1</td><td>32.1</td></tr><tr><td>観点 3 所要時間（秒）</td><td>238.5</td><td>30.2</td><td>44.3</td></tr><tr><td>観点 4 所要時間（秒）</td><td>304.6</td><td>26.4</td><td>52.7</td></tr><tr><td>4 観点平均時間（秒）</td><td>260.4</td><td>29.2</td><td>43.8</td></tr><tr><td>最短〜最長（秒）</td><td>193.8〜304.8</td><td>26.4〜32.1</td><td>32.1〜52.7</td></tr><tr><td>4 観点合計項目数</td><td>31（8+7+8+8）</td><td>24（6+6+6+6）</td><td>26（7+6+7+6）</td></tr><tr><td>固有 URL 数（4 観点和集合）</td><td>24</td><td>14</td><td>16</td></tr><tr><td>HTTP 200 実在確認数</td><td>24/24</td><td>14/14</td><td>15/16（<code>deepwiki.com</code> 1 件が 429）</td></tr></tbody></table>
+<p>出典: 検証セッションの記録（2026-11-19、非公開）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></p>
+<p>所要時間では <code>codex</code> が圧倒的に速く、4 観点平均で比べると <code>codex</code>（medium）は <code>agy</code> の <strong>8.92 倍</strong>、<code>codex-high</code> は <strong>5.95 倍</strong> の速度で完了しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。並列実行時の全体の待ち時間（4 観点の最長経過時間）で比べても、<code>agy</code> の 304.8 秒に対し <code>codex</code>（medium）は 32.1 秒（9.50 倍）、<code>codex-high</code> は 52.7 秒（5.78 倍）です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>一方で、収集した総項目数（各出力のトップレベル箇条書き 1 行を 1 項目と定義）と固有 URL 数は <code>agy</code> が最も多く、31 項目・24 URL を返しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。HTTP 404 となる存在しない URL の捏造は 3 構成すべてで 0 件であり、<code>codex-high</code> で 200 にならなかった 1 件も <code>deepwiki.com</code> からの HTTP 429（レート制限）でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>ただし、<code>codex</code> の速さは直近の更新をすべて拾えることを意味しません。比較に先立って実施した Astro の最新安定版を問う予備疎通テストでは、<code>codex</code> は 17.128 秒（<code>web_search</code> 2 回）で応答したものの、前日に公開されていた <code>7.4.13</code> ではなく <code>7.4.11</code> を返しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-18" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。公開直後の最新情報を取りこぼすケースがある点は、実測から把握できた制約です。</p>
+<h2 id="実測比較-2-公開日の扱いと内容照合の誤り">実測比較 2: 公開日の扱いと内容照合の誤り</h2>
+<p>実在する URL を返していても、公開日や要約内容が正確とは限りません。生出力の「公開日」欄を全項目で数え直したところ、両者の振る舞いに明確な差が出ました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-19" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong><code>codex</code>（medium）</strong>: 24 項目中 <strong>18 項目</strong> で <code>公開日: NOT FOUND</code> を出力し、公式ドキュメント（<code>mise.jdx.dev</code>、<code>github.com/jdx/mise/blob/main/docs/</code>、<code>git-scm.com</code>）の項目はすべて <code>NOT FOUND</code> でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-20" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong><code>codex-high</code></strong>: 26 項目中 <strong>22 項目</strong> で <code>公開日: NOT FOUND</code> を出力し、同じく公式ドキュメントの項目はすべて <code>NOT FOUND</code> でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-21" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong><code>agy</code></strong>: 31 項目中 <code>NOT FOUND</code> は <strong>3 項目</strong> にとどまり、公式ドキュメントを出典とする <strong>延べ 7 項目（固有 5 URL）</strong> に公開日を記載しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-22" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。同じ <code>prune.html</code> に対しても観点ごとに <code>2026-11-18</code>・<code>NOT FOUND</code>・<code>2026-10-08</code> と回答が割れています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-23" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。本文キャッシュを確認した 4 URL（<code>prune.md</code>・<code>config.md</code>・<code>config/ls.html</code>・<code>ls.html</code>）では、<code>prune.md</code> と <code>config.md</code> に公開日の記載自体がなく、<code>config/ls.html</code> のメタ情報 <code>published</code> は <code>2026-10-17T19:18:24.000Z</code>、<code>ls.html</code> は <code>2026-10-28T18:43:54.000Z</code> であり、<code>agy</code> が付けた <code>2026-10-08</code> などの日付は裏付けられませんでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-24" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<p>では、<code>NOT FOUND</code> を適切に返した <code>codex</code> であれば内容照合を省略できるかというと、そうではありません。原典との内容照合では、両エンジンで誤りが見つかりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-25" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong><code>codex</code> 側の誤り</strong>: <code>codex-high</code> は公式ドキュメント（<code>unuse.html</code>）・リリースノート（v2026.9.14、<code>2026-09-25</code>）・GitHub Discussion（#11276、<code>2026-07-24</code>）を原典どおりに拾った一方、<code>codex</code>（medium・high とも）は GitHub Discussion #4187（原典タイトル: <code>Running mise prune on windows removes all tools</code>、作成日 <code>2025-01-23</code>）を「古い版が残る例」として逆向きに要約していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-26" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。さらに <code>codex-high</code> の観点 4 では、作成日も <code>2025-02-28</code> とずれていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-27" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong><code>agy</code> 側の誤り</strong>: PR #12380（原典: <code>fix(prune): remove tracked configs that cannot be a config file</code>）を「削除済み worktree の参照クリーンアップ仕様（実体ファイルが消失したシンボリックリンクの破棄ルール）」と過剰に言い換えていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-28" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。また、<code>tracked-configs</code> に触れていない <code>git worktree</code> の一般記事（Qiita）を根拠として挙げており、検収工程で使用不可と判定しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-29" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<p>外部ベンチマークでも、エージェントが自身のツール出力や引用の誤りを自己検収することの難しさが報告されています。LLM エージェントの誤り特定ベンチマーク AgentHallu（7 フレームワーク・693 軌跡、13 モデル評価）では、最上位モデルであっても原因ステップの特定精度は 41.1%、特にツール利用に起因するハルシネーションの特定は 11.6% にとどまりました<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。また、実世界の捏造引用 957 件を含む検証を行った CiteTracer でも、URL 取得と決定論的なフィールド照合を前段に置き、曖昧なケースを判定器へ回すカスケード構成が採られています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。</p>
+<p>プロンプトで「不明なら <code>NOT FOUND</code>」「正確に要約せよ」と指示しても逸脱は起きるため、CLI の外側で独立して URL 実在確認・本文キャッシュ取得・GitHub API 照合を通す必要があります。この検収アーキテクチャの考え方は、<a href="/blog/agent-citation-verification">調査を委譲したときの出典検証アーキテクチャの記事</a>および<a href="/blog/ai-agent-url-verification-traps">URL 自動検収スクリプトの罠を扱った記事</a>でも詳しく整理しています。</p>
+<h2 id="実測比較-3-競合記事の収集本数と集計範囲">実測比較 3: 競合記事の収集本数と集計範囲</h2>
+<p>速さと公開日の慎重さで優位だった <code>codex</code> ですが、観点 3（類似・競合記事の調査）では結果が逆転しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-30" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。集計の曖昧さをなくすため、ここでの競合記事 1 件を「公式ドキュメント（<code>mise.jdx.dev</code>、<code>github.com/jdx/mise/blob</code>、<code>git-scm.com</code>、<code>man.archlinux.org</code>）、GitHub Issue/PR/Discussion/Release、<code>newreleases.io</code>、自動生成サマリ（<code>deepwiki.com</code>）を除く、技術ブログまたは個人解説記事の固有 URL 1 本」と定義して数え直しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-31" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p><strong>観点 3 単体</strong> の収集本数は次のとおりです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-32" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong><code>codex</code>（medium）</strong>: 6 項目・固有 5 URL のうち、個人解説記事は <strong>英語 1 本のみ（日本語 0 本）</strong> でした。残りは公式ドキュメント 2 種・GitHub Discussion・Release です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-33" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong><code>codex-high</code></strong>: 7 項目・固有 7 URL のうち、個人解説記事は <strong>同じく英語 1 本のみ（日本語 0 本）</strong> でした。残りは公式ドキュメント 4 種・<code>newreleases.io</code>・<code>deepwiki.com</code> です。なお、<code>codex</code> は medium・high とも全 4 観点を通じても個人記事は英語 1 本だけにとどまり、他の観点も公式ドキュメントと GitHub に強く寄りました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-34" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong><code>agy</code></strong>: 8 項目・固有 8 URL のうち、技術ブログ・個人記事は <strong>5 本（日本語 4 本＋英語 1 本）</strong> を収集しました。残りは Discussion 1 件・公式ドキュメント 2 種です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-35" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<p>さらに <strong><code>agy</code> の全 4 観点</strong> から最終的な事前調査レポートへ採用した競合記事を数えると、観点 4 に含まれていた日本語記事（Zenn）1 本が加わり、採用できた競合・関連ブログ記事は <strong>日本語 5 本＋英語 1 本の計 6 本</strong> となりました（対する <code>codex</code> 全 4 観点は日本語 0 本）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-36" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>同じプロンプトを与えても、<code>codex</code> は一次情報（公式ドキュメント・GitHub）へ強く収束し、<code>agy</code> は日本語の技術ブログを含めて広く拾うという傾向の違いが、そのまま観点ごとの向き・不向きに表れました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-37" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。ただし、この差が検索インデックス・クエリ生成・モデルのいずれに起因するか、あるいはプロンプトに「Qiita や Zenn の日本語記事を優先せよ」と書き足した場合に <code>codex</code> の収集本数がどう変わるかは、今回の実験では切り分けていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-38" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="codex-と-agy-の共通点と相違点">codex と agy の共通点と相違点</h2>
+<p>同一の 4 観点調査では、速さと不明な公開日を創作しない慎重さは <code>codex</code>（特に <code>codex-high</code>）、日本語を含む競合ブログ記事の網羅的な収集は <code>agy</code> に強みが分かれました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-39" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。3 構成の比較を以下にまとめます。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>比較軸</th><th><code>codex</code> (<code>medium</code>)</th><th><code>codex-high</code></th><th><code>agy</code> (<code>gemini-3.8-flash-high</code>)</th></tr></thead><tbody><tr><td>4 観点の所要時間（平均 / 範囲）</td><td>平均 29.2 秒（26.4〜32.1 秒）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-40" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>平均 43.8 秒（32.1〜52.7 秒）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-41" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>平均 260.4 秒（193.8〜304.8 秒）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-42" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr><tr><td>総項目数 / 固有 URL 数（HTTP 200）</td><td>24 項目 / 14 URL（14/14）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-43" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>26 項目 / 16 URL（15/16、1 件 429）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-44" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>31 項目 / 24 URL（24/24）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-45" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr><tr><td>公開日の扱い（<code>NOT FOUND</code> 数）</td><td>18/24（公式全件 <code>NOT FOUND</code>）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-46" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>22/26（公式全件 <code>NOT FOUND</code>）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-47" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>3/31（公式 5 URL・延べ 7 項目に公開日記載、キャッシュ確認 4 URL は裏付けなし）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-48" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr><tr><td>観点 3 の競合記事本数</td><td>1 本（英語 1・日本語 0）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-49" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>1 本（英語 1・日本語 0）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-50" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>5 本（日本語 4・英語 1。観点 4 含め採用は計 6 本）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-51" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr><tr><td>内容照合で観察された誤り</td><td>Discussion の逆向き要約（D#4187）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-52" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>Discussion の逆向き要約・日付ずれ（D#4187）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-53" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>PR の過剰言い換え・無関係記事の引用<sup><a href="#user-content-fn-1" id="user-content-fnref-1-54" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr><tr><td>非対話実行の主な特徴</td><td><code>codex --search exec</code>、<code>read-only</code> サンドボックス既定<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>、<code>web_search = "live"</code> 等で制御<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup></td><td>同左（<code>-c model_reasoning_effort=high</code> 指定）</td><td><code>agy -p</code><sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、<code>read_url</code> 等は権限設定の影響を受ける<sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup></td></tr><tr><td>本パイプラインで向いていた観点</td><td>割り当てなし（比較のみ）</td><td>観点 1・2・4（動向・課題・キーワード、公式仕様確認）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-55" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td><td>観点 3（日本語を含む競合・類似記事の収集）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-56" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr></tbody></table>
+<p>どちらの構成でも HTTP 404 の URL 捏造は 0 件でしたが、本文照合の誤りは両方で発生したため、CLI の選定と後段の機械的・独立した検収工程はセットで設計する必要があります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-57" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="観点別分担のワークフローと子プロセス呼び出し">観点別分担のワークフローと子プロセス呼び出し</h2>
+<p>実測結果を受けて、本パイプラインでは全 4 観点を <code>agy</code> に投げていた従来の構成を改め、次のように担当を分けました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-58" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>観点 1（動向）・観点 2（課題・検索インテント）・観点 4（キーワード）</strong>: <code>codex-high</code> へ並列発注</li>
+<li><strong>観点 3（類似・競合記事）</strong>: <code>agy</code> へ発注</li>
+<li><strong>後段の共通検収</strong>: 両 CLI の出力をそのまま採用せず、URL の HTTP 実在確認と本文キャッシュ照合（GitHub Issue/PR/Discussion は <code>gh api</code> での原本確認）を通してから事前調査レポートへまとめる</li>
+</ul>
+<p>本運用では <code>codex</code> の <code>model_reasoning_effort</code> に <code>high</code> を指定しました。所要時間は 32.1〜52.7 秒と <code>medium</code>（26.4〜32.1 秒）よりわずかに増えますが、<code>agy</code>（193.8〜304.8 秒）より十分短く収まるためです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-59" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。Anthropic のマルチエージェント研究システムでも、観点を分割した並列サブエージェント探索の後段に、ドキュメントと調査レポートから引用箇所を特定する専用エージェント（<code>CitationAgent</code>）を分離する設計が採られています<sup><a href="#user-content-fn-11" id="user-content-fnref-11" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup>。別の検証で扱った<a href="/blog/subagent-model-ranking-inversion">作業の型によってモデルの順位が逆転する事例</a>と同じく、1 つのツールやモデルにすべてを任せず、作業の性質（公式仕様の確認か、広範なブログ探索か）で役割を分ける設計方針は共通しています。</p>
+<h3 id="観点別分担の非対話実行コマンド例">観点別分担の非対話実行コマンド例</h3>
+<p>事前調査の観点に応じて、<code>codex</code> と <code>agy</code> をそれぞれ非対話・Web 検索付きで呼び出す最小コマンド構成は以下のとおりです。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#9CA0B0;font-style:italic"># 観点 1・2・4: codex-high を read-only サンドボックスで非対話実行</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">codex</span><span style="color:#40A02B"> --search</span><span style="color:#40A02B"> exec</span><span style="color:#40A02B"> -c</span><span style="color:#40A02B"> model_reasoning_effort=high</span><span style="color:#40A02B"> -s</span><span style="color:#40A02B"> read-only</span><span style="color:#40A02B"> --skip-git-repo-check</span><span style="color:#40A02B"> "&#x3C;プロンプト>"</span><span style="color:#179299"> &#x3C;</span><span style="color:#40A02B"> /dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic"># 観点 3: agy をヘッドレスモードで実行</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">agy</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> "&#x3C;プロンプト>"</span><span style="color:#40A02B"> --output-format</span><span style="color:#40A02B"> text</span></span>
+<span class="line"></span></code></pre>
+<p><code>codex</code> 側では、<code>--search</code> がトップレベルオプションであるため <code>exec</code> の前に配置します（<code>codex --help</code> で確認）。<code>-s read-only</code> と <code>--skip-git-repo-check</code> を指定することで、ファイルを変更しない調査専用モードかつ Git 管理外ディレクトリでも実行できます<sup><a href="#user-content-fn-9" id="user-content-fnref-9-2" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。末尾の <code>&#x3C; /dev/null</code> は、非対話実行時に標準入力待ちで止まるのを防ぐための指定です。一方 <code>agy -p</code> は、モデル応答を <code>stdout</code> に、診断情報や進捗を <code>stderr</code> に分離して出力します<sup><a href="#user-content-fn-3" id="user-content-fnref-3-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<h3 id="agy-から-codex-を子プロセスとして呼び出す疎通確認">agy から codex を子プロセスとして呼び出す疎通確認</h3>
+<p>パイプライン全体を <code>agy</code> の非対話実行から動かす場合、その中から子プロセスとして <code>codex</code> を呼び出せるかを確認しておく必要があります。最小の疎通確認コマンドは次のとおりです。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">agy</span><span style="color:#40A02B"> --dangerously-skip-permissions</span><span style="color:#40A02B"> --model</span><span style="color:#40A02B"> gemini-4-hydrogen-medium</span><span style="color:#40A02B"> --output-format</span><span style="color:#40A02B"> json</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> "次のコマンドを実行し、結果を保存してください: codex --search exec -c model_reasoning_effort=high -s read-only --skip-git-repo-check '...' &#x3C; /dev/null"</span></span>
+<span class="line"></span></code></pre>
+<p>2026年11月19日に実施した単発 1 回の疎通確認では、<code>38.568 秒</code>・<code>exit=0</code>・<code>status: SUCCESS</code> で完了し、公式ドキュメント URL（<code>https://mise.jdx.dev/cli/prune.html</code>）を含む出力ファイルを受け取れることを確認しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-60" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、<code>agy</code> の権限設定では <code>Request Review</code> / <code>Default</code> / <code>Auto</code> のプリセットで <code>read_url</code> が既定 <code>Ask</code> となっており、サンドボックス外のコマンド実行も <code>Request Review</code> / <code>Default</code> では <code>Ask</code>（<code>Auto</code> では自動判定）になります<sup><a href="#user-content-fn-10" id="user-content-fnref-10-2" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>。そのため、非対話実行で権限確認をスキップする <code>--dangerously-skip-permissions</code> 等のフラグを使うかどうかは、実行環境の信頼境界に合わせて決める必要があります。</p>
+<h3 id="運用上の制約と今後の見直し基準">運用上の制約と今後の見直し基準</h3>
+<p>この分担構成を導入するにあたり、次の 3 点の制約を前提として置いています。</p>
+<ul>
+<li><strong>対話端末・並列実行での未検証</strong>: <code>agy</code> から <code>codex</code> を呼び出す確認は非対話モード（<code>-p</code>）・単発 1 回のみであり、対話端末や 4 観点並列実行時の挙動・所要時間は未確認です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-61" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>n=1 テーマの限界</strong>: 今回の比較は英語中心の公式ドキュメントを持つ <code>mise</code> の 1 テーマに限られます。日本語の一次資料が中心のテーマや、モデル・CLI のバージョン更新によって傾向が変わる可能性があるため、事前調査の手順にも「偏りに気づいたら割り当てを見直す」前提を組み込んでいます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-62" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>プロンプト調整との交絡</strong>: <code>codex</code> に日本語ブログを明示指定した場合や、<code>agy</code> のモデルを変更した場合の比較は実施していません。ツール単体の絶対的な優劣ではなく、「同じプロンプトを投げたときの既定の挙動差」として扱う必要があります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-63" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-codex-cli-の方が圧倒的に速いなら競合記事の調査も-codex-に寄せた方がよくないですか">Q. Codex CLI の方が圧倒的に速いなら、競合記事の調査も Codex に寄せた方がよくないですか？</h3>
+<p><strong>A.</strong> 今回の実測では、競合記事の調査まで <code>codex</code> に寄せると日本語の技術ブログを取りこぼすため、観点 3 だけは <code>agy</code> を残す判断にしました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-64" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。<code>codex-high</code> は 4 観点平均 43.8 秒と <code>agy</code>（260.4 秒）の約 6 倍速かった一方、観点 3 単体で見つけた個人・技術ブログ記事は英語 1 本・日本語 0 本（全 4 観点でも英語 1 本のみ）でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-65" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。対して <code>agy</code> は観点 3 単体で 5 本（日本語 4 本＋英語 1 本）を拾えており、速さより網羅性が効く競合調査では別ツールを当てる価値があります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-66" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="q-公開日を創作しない-codex-cli-を使う場合出典の検収工程は省略できますか">Q. 公開日を創作しない Codex CLI を使う場合、出典の検収工程は省略できますか？</h3>
+<p><strong>A.</strong> 省略できません。今回の比較では <code>codex</code>（medium・high とも）は公式ドキュメントの公開日をすべて <code>NOT FOUND</code> とし、日付を創作しませんでしたが、内容照合の段階では GitHub Discussion #4187 を原典とは逆向きに要約しており、<code>codex-high</code> の観点 4 では日付もずらしていました（<code>2025-01-23</code> → <code>2025-02-28</code>）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-67" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。また予備疎通では前日公開の最新版を取りこぼす事象も起きています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-68" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。どちらの CLI であっても、URL の HTTP 実在確認と本文キャッシュ・API による原典照合は独立した工程として残す必要があります。</p>
+<h3 id="q-複数の-ai-cli-で-web-調査を分担するときどのような基準で割り当てを決めればよいですか">Q. 複数の AI CLI で Web 調査を分担するとき、どのような基準で割り当てを決めればよいですか？</h3>
+<p><strong>A.</strong> 調査タスクを「公式仕様・一次情報の確認」と「日本語を含む周辺記事・競合の探索」の 2 軸に分け、同じプロンプトで少量（1 テーマ・数観点）の並列比較を行って決めるのが現実的です。所要時間だけでなく、固有 URL 数、不明な日付を <code>NOT FOUND</code> と返せるか、ブログ記事の本数、原典との内容一致の 4 点を並べて確認すると、単一ツールの総合点では見えない向き・不向きがはっきりします。モデルや検索実装は更新されるため、一度決めた分担も偏りに気づいたら見直す前提で運用します。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>同一テーマ（<code>mise</code> の事前調査 4 観点・各 1 試行）で <code>codex</code> と <code>agy</code> を並列比較したところ、所要時間は <code>codex-high</code> が平均 43.8 秒（<code>agy</code> 平均 260.4 秒の 5.95 倍速、<code>codex</code> medium は 29.2 秒で 8.92 倍速）と圧倒的に速く、公式ドキュメントの公開日も全件 <code>NOT FOUND</code> と出力して日付を創作しませんでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-69" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>一方、競合・技術ブログ記事の収集本数は観点 3 単体で <code>codex</code>（medium・high とも）が英語 1 本・日本語 0 本にとどまったのに対し、<code>agy</code> は 5 本（日本語 4 本＋英語 1 本、観点 4 を含めた採用合計は日本語 5 本＋英語 1 本）を拾い、速さ・公式確認の軸と競合記事収集の軸が逆転しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-70" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>1 つの CLI に寄せて妥協する代わりに、動向・課題・キーワード（観点 1・2・4）を <code>codex-high</code>、競合記事の収集（観点 3）を <code>agy</code> へ分担する構成へ切り替え、さらに <code>agy</code> 非対話モード（<code>-p</code>）から <code>codex --search exec</code> を 38.568 秒・<code>exit=0</code> で呼び出せることを単発 1 回確認しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-71" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>HTTP 404 の URL 捏造はいずれの実行でも 0 件でしたが、本文照合では <code>codex</code> 側でも GitHub Discussion の逆向き要約、<code>agy</code> 側でも PR の過剰言い換えや無関係記事の引用が見つかっており、どの CLI を選んでも外部での URL 実在確認と原典照合は省略できません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-72" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>本結果は 1 テーマの実測に基づくため、他テーマや今後のモデル・CLI 更新に応じて偏りを観察しながら割り当てを見直す運用を前提とします<sup><a href="#user-content-fn-1" id="user-content-fnref-1-73" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<p>複数の AI CLI を組み合わせたリサーチ・執筆パイプラインの設計や、出典検収を含む自動化ワークフローの構築について相談したい方は、<a href="/#contact">コンタクトフォーム</a>よりお気軽にお問い合わせください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>自社の検証セッションの記録（2026-11-19、非公開）。4 観点並列比較の所要時間・項目数・固有 URL 数・HTTP ステータス・<code>NOT FOUND</code> 件数・内容照合エラー・競合記事本数・観点別分担への変更・<code>agy</code> からの <code>codex</code> 子プロセス呼び出し（38.568 秒）の実測記録。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a> <a href="#user-content-fnref-1-18" data-footnote-backref="" aria-label="Back to reference 1-18" class="data-footnote-backref">↩<sup>18</sup></a> <a href="#user-content-fnref-1-19" data-footnote-backref="" aria-label="Back to reference 1-19" class="data-footnote-backref">↩<sup>19</sup></a> <a href="#user-content-fnref-1-20" data-footnote-backref="" aria-label="Back to reference 1-20" class="data-footnote-backref">↩<sup>20</sup></a> <a href="#user-content-fnref-1-21" data-footnote-backref="" aria-label="Back to reference 1-21" class="data-footnote-backref">↩<sup>21</sup></a> <a href="#user-content-fnref-1-22" data-footnote-backref="" aria-label="Back to reference 1-22" class="data-footnote-backref">↩<sup>22</sup></a> <a href="#user-content-fnref-1-23" data-footnote-backref="" aria-label="Back to reference 1-23" class="data-footnote-backref">↩<sup>23</sup></a> <a href="#user-content-fnref-1-24" data-footnote-backref="" aria-label="Back to reference 1-24" class="data-footnote-backref">↩<sup>24</sup></a> <a href="#user-content-fnref-1-25" data-footnote-backref="" aria-label="Back to reference 1-25" class="data-footnote-backref">↩<sup>25</sup></a> <a href="#user-content-fnref-1-26" data-footnote-backref="" aria-label="Back to reference 1-26" class="data-footnote-backref">↩<sup>26</sup></a> <a href="#user-content-fnref-1-27" data-footnote-backref="" aria-label="Back to reference 1-27" class="data-footnote-backref">↩<sup>27</sup></a> <a href="#user-content-fnref-1-28" data-footnote-backref="" aria-label="Back to reference 1-28" class="data-footnote-backref">↩<sup>28</sup></a> <a href="#user-content-fnref-1-29" data-footnote-backref="" aria-label="Back to reference 1-29" class="data-footnote-backref">↩<sup>29</sup></a> <a href="#user-content-fnref-1-30" data-footnote-backref="" aria-label="Back to reference 1-30" class="data-footnote-backref">↩<sup>30</sup></a> <a href="#user-content-fnref-1-31" data-footnote-backref="" aria-label="Back to reference 1-31" class="data-footnote-backref">↩<sup>31</sup></a> <a href="#user-content-fnref-1-32" data-footnote-backref="" aria-label="Back to reference 1-32" class="data-footnote-backref">↩<sup>32</sup></a> <a href="#user-content-fnref-1-33" data-footnote-backref="" aria-label="Back to reference 1-33" class="data-footnote-backref">↩<sup>33</sup></a> <a href="#user-content-fnref-1-34" data-footnote-backref="" aria-label="Back to reference 1-34" class="data-footnote-backref">↩<sup>34</sup></a> <a href="#user-content-fnref-1-35" data-footnote-backref="" aria-label="Back to reference 1-35" class="data-footnote-backref">↩<sup>35</sup></a> <a href="#user-content-fnref-1-36" data-footnote-backref="" aria-label="Back to reference 1-36" class="data-footnote-backref">↩<sup>36</sup></a> <a href="#user-content-fnref-1-37" data-footnote-backref="" aria-label="Back to reference 1-37" class="data-footnote-backref">↩<sup>37</sup></a> <a href="#user-content-fnref-1-38" data-footnote-backref="" aria-label="Back to reference 1-38" class="data-footnote-backref">↩<sup>38</sup></a> <a href="#user-content-fnref-1-39" data-footnote-backref="" aria-label="Back to reference 1-39" class="data-footnote-backref">↩<sup>39</sup></a> <a href="#user-content-fnref-1-40" data-footnote-backref="" aria-label="Back to reference 1-40" class="data-footnote-backref">↩<sup>40</sup></a> <a href="#user-content-fnref-1-41" data-footnote-backref="" aria-label="Back to reference 1-41" class="data-footnote-backref">↩<sup>41</sup></a> <a href="#user-content-fnref-1-42" data-footnote-backref="" aria-label="Back to reference 1-42" class="data-footnote-backref">↩<sup>42</sup></a> <a href="#user-content-fnref-1-43" data-footnote-backref="" aria-label="Back to reference 1-43" class="data-footnote-backref">↩<sup>43</sup></a> <a href="#user-content-fnref-1-44" data-footnote-backref="" aria-label="Back to reference 1-44" class="data-footnote-backref">↩<sup>44</sup></a> <a href="#user-content-fnref-1-45" data-footnote-backref="" aria-label="Back to reference 1-45" class="data-footnote-backref">↩<sup>45</sup></a> <a href="#user-content-fnref-1-46" data-footnote-backref="" aria-label="Back to reference 1-46" class="data-footnote-backref">↩<sup>46</sup></a> <a href="#user-content-fnref-1-47" data-footnote-backref="" aria-label="Back to reference 1-47" class="data-footnote-backref">↩<sup>47</sup></a> <a href="#user-content-fnref-1-48" data-footnote-backref="" aria-label="Back to reference 1-48" class="data-footnote-backref">↩<sup>48</sup></a> <a href="#user-content-fnref-1-49" data-footnote-backref="" aria-label="Back to reference 1-49" class="data-footnote-backref">↩<sup>49</sup></a> <a href="#user-content-fnref-1-50" data-footnote-backref="" aria-label="Back to reference 1-50" class="data-footnote-backref">↩<sup>50</sup></a> <a href="#user-content-fnref-1-51" data-footnote-backref="" aria-label="Back to reference 1-51" class="data-footnote-backref">↩<sup>51</sup></a> <a href="#user-content-fnref-1-52" data-footnote-backref="" aria-label="Back to reference 1-52" class="data-footnote-backref">↩<sup>52</sup></a> <a href="#user-content-fnref-1-53" data-footnote-backref="" aria-label="Back to reference 1-53" class="data-footnote-backref">↩<sup>53</sup></a> <a href="#user-content-fnref-1-54" data-footnote-backref="" aria-label="Back to reference 1-54" class="data-footnote-backref">↩<sup>54</sup></a> <a href="#user-content-fnref-1-55" data-footnote-backref="" aria-label="Back to reference 1-55" class="data-footnote-backref">↩<sup>55</sup></a> <a href="#user-content-fnref-1-56" data-footnote-backref="" aria-label="Back to reference 1-56" class="data-footnote-backref">↩<sup>56</sup></a> <a href="#user-content-fnref-1-57" data-footnote-backref="" aria-label="Back to reference 1-57" class="data-footnote-backref">↩<sup>57</sup></a> <a href="#user-content-fnref-1-58" data-footnote-backref="" aria-label="Back to reference 1-58" class="data-footnote-backref">↩<sup>58</sup></a> <a href="#user-content-fnref-1-59" data-footnote-backref="" aria-label="Back to reference 1-59" class="data-footnote-backref">↩<sup>59</sup></a> <a href="#user-content-fnref-1-60" data-footnote-backref="" aria-label="Back to reference 1-60" class="data-footnote-backref">↩<sup>60</sup></a> <a href="#user-content-fnref-1-61" data-footnote-backref="" aria-label="Back to reference 1-61" class="data-footnote-backref">↩<sup>61</sup></a> <a href="#user-content-fnref-1-62" data-footnote-backref="" aria-label="Back to reference 1-62" class="data-footnote-backref">↩<sup>62</sup></a> <a href="#user-content-fnref-1-63" data-footnote-backref="" aria-label="Back to reference 1-63" class="data-footnote-backref">↩<sup>63</sup></a> <a href="#user-content-fnref-1-64" data-footnote-backref="" aria-label="Back to reference 1-64" class="data-footnote-backref">↩<sup>64</sup></a> <a href="#user-content-fnref-1-65" data-footnote-backref="" aria-label="Back to reference 1-65" class="data-footnote-backref">↩<sup>65</sup></a> <a href="#user-content-fnref-1-66" data-footnote-backref="" aria-label="Back to reference 1-66" class="data-footnote-backref">↩<sup>66</sup></a> <a href="#user-content-fnref-1-67" data-footnote-backref="" aria-label="Back to reference 1-67" class="data-footnote-backref">↩<sup>67</sup></a> <a href="#user-content-fnref-1-68" data-footnote-backref="" aria-label="Back to reference 1-68" class="data-footnote-backref">↩<sup>68</sup></a> <a href="#user-content-fnref-1-69" data-footnote-backref="" aria-label="Back to reference 1-69" class="data-footnote-backref">↩<sup>69</sup></a> <a href="#user-content-fnref-1-70" data-footnote-backref="" aria-label="Back to reference 1-70" class="data-footnote-backref">↩<sup>70</sup></a> <a href="#user-content-fnref-1-71" data-footnote-backref="" aria-label="Back to reference 1-71" class="data-footnote-backref">↩<sup>71</sup></a> <a href="#user-content-fnref-1-72" data-footnote-backref="" aria-label="Back to reference 1-72" class="data-footnote-backref">↩<sup>72</sup></a> <a href="#user-content-fnref-1-73" data-footnote-backref="" aria-label="Back to reference 1-73" class="data-footnote-backref">↩<sup>73</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://learn.chatgpt.com/docs/web-search">Web search</a> OpenAI（ChatGPT Learn 公式ドキュメント、2026-11-23 取得）。既定のキャッシュ検索モードとライブ検索（<code>web_search = "live"</code>）、ローカルコマンドのサンドボックスネットワークと分離されたホスト側ツール仕様（“Configure local web search” 節）。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://antigravity.google/docs/cli/headless">Headless mode - Antigravity CLI</a> Google Antigravity 公式ドキュメント（2026-11-23 取得）。<code>-p</code>（<code>--print</code>）による非対話実行、<code>stdout</code> と <code>stderr</code> の分離、<code>--output-format</code> の指定（“Headless mode”、“Run a single prompt”、“Output formats” 節）。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-3-3" data-footnote-backref="" aria-label="Back to reference 3-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://antigravity.google/docs/sdk/tools">Tools and skills - Antigravity SDK</a> Google Antigravity 公式ドキュメント（2026-11-23 取得）。Antigravity SDK においてビルトイン Web ツールとして <code>search_web</code>（<code>BuiltinTools.SEARCH_WEB</code>）と <code>read_url_content</code> が定義されている点（“Built-in tools reference”、“Built-in web tools” 節）。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://exa.ai/blog/webcode">WebCode: Search Evals for Coding Agents</a> Exa Labs、2026年3月23日。検索評価を「Contents Quality（クエリに正しく答える本文抽出）」と「Retrieval Quality（URL 発見）」に分離する評価設計（“Evals Design”、“1. Contents Quality”、“2. Retrieval Quality” 節）。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://exa.ai/blog/another-search-benchmark">Does the AI world really need another search benchmark?</a> Exa Labs、2026年10月8日。ワイドサーチ評価 ATLAS（547 タスク）で正確性（Accuracy）と網羅性（Completeness）を分離し、最上位エージェントでも正確性は 90% 超である一方、存在するエンティティの 1/3 以上を見落とす点（冒頭および “What is a search benchmark trying to measure?” 節）。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://arxiv.org/abs/2601.06818">AgentHallu: Benchmarking Automated Hallucination Attribution of LLM-based Agents</a> Xuannan Liu, Xiao Yang, Zekun Li, Peipei Li, Ran He、arXiv:2601.06818v1、2026年1月11日（プレプリント）。7 フレームワーク・693 軌跡・13 モデル評価において、原因ステップ特定精度が最上位でも 41.1%、ツール利用起因では 11.6% にとどまる点（Abstract）。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://arxiv.org/abs/2605.08583">Source or It Didn’t Happen: A Multi-Agent Framework for Citation Hallucination Detection</a> Mingzhe Li, Zhiqiang Lin, Shiqing Ma、arXiv:2605.08583v3、2026年5月9日初版・2026年10月13日改訂（プレプリント）。実世界の捏造引用 957 件を含む検証において、URL 取得・キャッシュ参照と決定論的フィールド照合を前段に置き、曖昧なケースを判定器へ回すカスケード構成（Abstract）。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://learn.chatgpt.com/docs/non-interactive-mode">Non-interactive mode</a> OpenAI（ChatGPT Learn 公式ドキュメント、2026-11-23 取得）。<code>codex exec</code> の非対話実行、<code>stderr</code> / <code>stdout</code> の分離、既定の <code>read-only</code> サンドボックス、<code>--skip-git-repo-check</code>（“When to use codex exec”、“Basic usage”、“Permissions and safety”、“Git repository required” 節）。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-9-2" data-footnote-backref="" aria-label="Back to reference 9-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://antigravity.google/docs/permissions">Agent permissions</a> Google Antigravity 公式ドキュメント（2026-11-23 取得）。Deny / Ask / Allow の権限評価モデルと、<code>Request Review</code> / <code>Default</code> / <code>Auto</code> プリセットにおける <code>read_url</code> の既定 <code>Ask</code> およびサンドボックス外コマンドのプリセット別挙動（“Agent permissions”、“Updated permission settings” 節）。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-10-2" data-footnote-backref="" aria-label="Back to reference 10-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-11">
+<p><a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> Anthropic Engineering（2026-11-23 疎通確認、キャッシュ取得: 2026-09-07）。観点分割による並列サブエージェント探索と、ドキュメント・調査レポートから引用箇所を特定する専用エージェント（<code>CitationAgent</code>）を後段へ分離する設計（“Architecture overview for Research” 節）。 <a href="#user-content-fnref-11" data-footnote-backref="" aria-label="Back to reference 11" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI エージェントのデータ集計で通過率の定義ずれと平均・中央値の混在が照合ゲートをすり抜ける理由 | Meetsource</title><meta name="description" content="AI エージェントに運用データを集計させると、比率の分子定義や前後比較の統計量（平均と中央値、中央値同士の差と差の中央値）がずれていても「検証済み」の一次記録と前段の照合ゲートを通り得ます。自社パイプラインの2事例から、件数の再現とは別に定義の一致を確認する実務手順と限界を整理します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-metric-definition-mismatch"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="「1周目通過率 46%→87%」の分子は合否を見ていなかった ── 比率と統計量の定義ずれは検算・照合ゲートを通る"><meta property="og:description" content="「検証済み」の一次記録と前段の照合ゲートを両方通過した数字が、設計検証で覆った2件の実例。分子定義ずれ（46.0%→87.3% 対 30.0%→93.8%）と統計量混在（平均4.8 対 中央値3、中央値同士の差 14,578）の構造と確認手順を解剖します。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-metric-definition-mismatch"><meta property="og:image" content="https://www.meetsource.work/blog/ai-metric-definition-mismatch-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-28T14:58:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="「1周目通過率 46%→87%」の分子は合否を見ていなかった ── 比率と統計量の定義ずれは検算・照合ゲートを通る"><meta name="twitter:description" content="「検証済み」の一次記録と前段の照合ゲートを両方通過した数字が、設計検証で覆った2件の実例。分子定義ずれ（46.0%→87.3% 対 30.0%→93.8%）と統計量混在（平均4.8 対 中央値3、中央値同士の差 14,578）の構造と確認手順を解剖します。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-metric-definition-mismatch-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI エージェントのデータ集計で通過率の定義ずれと平均・中央値の混在が照合ゲートをすり抜ける理由","description":"AI エージェントに運用データを集計させると、比率の分子定義や前後比較の統計量（平均と中央値、中央値同士の差と差の中央値）がずれていても「検証済み」の一次記録と前段の照合ゲートを通り得ます。自社パイプラインの2事例から、件数の再現とは別に定義の一致を確認する実務手順と限界を整理します。","datePublished":"2026-11-28T14:58:00.000Z","image":"https://www.meetsource.work/blog/ai-metric-definition-mismatch-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-metric-definition-mismatch"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI エージェントの集計結果を検算スクリプトで再現できていれば、指標の誤りは防げますか？","acceptedAnswer":{"@type":"Answer","text":"防げません。検算コマンドが確かめるのは「出力された数値と報告値が一致しているか（件数の再現）」までであり、看板照合や原典照合といった前段のゲートも、指標名が約束する分子・分母や集計方法（定義の一致）までは検査しないためです。実際、自社の執筆パイプラインでは「検証済み」の一次計測ログと前段の照合ゲートを通過した数値に、分子の合否条件漏れや統計量の混在が残っていました。件数の再現とは別に、分子・分母の条件と集計関数を指標名と突き合わせる確認が必要です。"}},{"@type":"Question","name":"前後比較で対策前が算術平均、対策後が中央値しか手元にないとき、施策の達否を判定してよいですか？","acceptedAnswer":{"@type":"Answer","text":"集計方法がそろっていないため、両数値の差から施策の達否や減少幅を判定すべきではありません。歪んだ分布では算術平均が歪みの方向へ引っ張られ、裾の重い分布でも極端な値の影響を受けて算術平均と中央値が一致しなくなるためです。再集計して統計量と母集団条件をそろえられるならそろえてから比較し、元データがなくそろえられない場合は「統計量が異なるため達否は判定していない」と明記するのが誠実な扱いになります。"}},{"@type":"Question","name":"「中央値同士の差」と「差の中央値」は何が違うのですか？","acceptedAnswer":{"@type":"Answer","text":"「中央値同士の差」は各群の中央値を別々に求めてから引き算する値（中央値(B) - 中央値(A)）であり、「差の中央値」は同じ対象ごとのペア差を求めてから中央値を取る値（中央値(B - A)）です。ペアリングを無視する前者とペア単位の変化を見る後者は一般には一致せず、本記事の最小スクリプト例（median_diff_demo.py）で示したように分布の形によっては符号すら逆転することがあります。「各実行で初回からどれだけ増えたか」というペア単位の目安に対して達否を判定するなら、中央値同士の差ではなくペア差の分布を使う必要があります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-28T14:58:00.000Z" data-astro-cid-7jjqptxk> 2026.11.28 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#quality-gate</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#verification</span><span class="tag" data-astro-cid-7jjqptxk>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>AI エージェントのデータ集計で通過率の定義ずれと平均・中央値の混在が照合ゲートをすり抜ける理由</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/ai-metric-definition-mismatch-hero.webp" alt="AI エージェントのデータ集計で通過率の定義ずれと平均・中央値の混在が照合ゲートをすり抜ける理由" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI エージェントに運用ログを集計させ、検証コマンドで数値を再現し、さらに前段の照合ゲートまで通っていれば「報告された数字は正しい」と考えがちです。しかし、私が運用しているこのブログの執筆パイプライン（非公開）では、その前提が 2 度続けて崩れました。</p>
+<p><strong>指標の定義ずれ</strong> とは、AI エージェントが報告した比率や統計量の名前（たとえば「通過率」や「増分の中央値」）と、実際に計算された分子・分母や集計方法（全レコードに占める割合や中央値同士の差）が食い違っている状態を指します。数値そのものはスクリプト出力と一致していても、指標名が読者に約束する意味とは別物を測っている点が厄介です。</p>
+<p>実際の運用では、比率の分子定義ずれ（「1周目通過率 <code>46.0% → 87.3%</code>」が実は合否を見ておらず、判定欄を掛け合わせた「1周目進行可率」は <code>30.0% → 93.8%</code> だった。2026-11-25 時点）と、前後比較の統計量混在（対策前の算術平均 <code>4.8</code> 回と対策後の中央値 <code>3</code> 回が混在し、さらに中央値同士の差 <code>14,578</code> トークンをセッションごとの増分目安 <code>+1.3万以下</code> と比べて未達と報告していた）という 2 件の事例が、「検証済み」の一次計測ログと前段の照合ゲートを通り抜け、設計検証（<code>verify</code>）で初めて止まりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>本記事では、この 2 件の一次記録から「なぜ検算と照合ゲートをすり抜けたのか」を解剖し、件数の再現とは別に分子・分母と集計方法の一致を確かめる実務手順と、この対策の限界・前提条件を整理します。</p>
+<h2 id="事例-1--1周目通過率-460873の分子は合否を見ていなかった">事例 1 ── 「1周目通過率 46.0%→87.3%」の分子は合否を見ていなかった</h2>
+<p>1 つ目の事例は、パイプラインに企画段のゲートを導入した前後の効果を測る先行記事（<a href="/blog/ai-pipeline-gate-roi-measured">ゲート導入前後の実測記事</a>）の制作過程で起きました。AI エージェントに運用履歴を集計させた一次計測ログの初版は、検証コマンドを通過した「検証済み」の状態で記録されていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>ところが、その表にあった「1周目通過率」という指標の数値（ゲート前 <code>40 / 87 = 46.0%</code>、ゲート後 <code>96 / 110 = 87.3%</code>、2026-09-21 以降 <code>73 / 81 = 90.1%</code>、いずれも 2026-11-25 時点）は、実際には「全ラウンドのレコード数に占める 1 周目レコードの割合」でした。1 周目の判定が合格（進行可）か不合格（要修正）かをまったく見ていなかったのです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>監督役のエージェントはこの「検証済み」の数字を独自に再集計せずオーナーへ報告し、企画書の看板文にもそのまま採用されました。さらに、前段の照合ゲート（企画の整合確認と外部原典との表記照合）も両方通過し、設計段へ進んでいます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>誤りが発覚したのは、設計検証（<code>verify</code>）の 1 周目で独立した懐疑的レビュー（別モデルによる第二意見を含む）が入った段階でした。ここで初めて、「分子に 1 周目で要修正となった不合格レコード（全期間 34 件、うちゲート前 28 件・ゲート後 6 件）が含まれており、分母も 2〜4 周目を含む全ラウンド数（<code>40+32+14+1=87</code>、<code>96+10+4=110</code>）になっている」と指摘されました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>判定欄（進行可）と掛け合わせて再集計し、指標名も「1周目進行可率」へ改めた結果、2026-11-25 時点の実測値はゲート前 <code>12 / 40</code>（<code>30.0%</code>）、ゲート後 <code>90 / 96</code>（<code>93.8%</code>）、2026-09-21 以降 <code>71 / 73</code>（<code>97.3%</code>）、全期間 <code>102 / 136</code>（<code>75.0%</code>）へ訂正されました（ゲート導入後の記録は時間とともに増えるため、2026-11-25 時点の値として明記しています）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>分子に合否条件を入れ忘れ、さらに分母を全ラウンドレコード数に取り違えたことで、ゲート前の比率は 16 ポイント過大に、ゲート後は 6.5 ポイント過小にずれていました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>比較軸</th><th>誤用された「1周目通過率」</th><th>訂正後の「1周目進行可率」</th></tr></thead><tbody><tr><td>定義（分子 / 分母）</td><td><code>1周目レコード数 / 全ラウンドレコード数</code></td><td><code>1周目で進行可の件数 / 1周目レコード数</code></td></tr><tr><td>企画段ゲート前（2026-11-25 時点）</td><td><code>40 / 87</code>（<code>46.0%</code>）</td><td><code>12 / 40</code>（<code>30.0%</code>）</td></tr><tr><td>企画段ゲート後（2026-11-25 時点）</td><td><code>96 / 110</code>（<code>87.3%</code>）</td><td><code>90 / 96</code>（<code>93.8%</code>）</td></tr><tr><td>2026-09-21 以降（2026-11-25 時点）</td><td><code>73 / 81</code>（<code>90.1%</code>）</td><td><code>71 / 73</code>（<code>97.3%</code>）</td></tr></tbody></table>
+<p>ゲート前では 1 周目レコード 40 件のうち 28 件が要修正（不合格）だったにもかかわらず、分母を全ラウンド数・分子を 1 周目総数にしたことで、通過率の半分近くが「合格した割合」のように見えていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、公開済みの <a href="/blog/ai-pipeline-gate-roi-measured">ゲート導入前後の実測記事</a> では訂正後の「1周目進行可率」を採用し、全ラウンドレコードに占める 1 周目レコード比とは区別する旨を書き残しています。</p>
+<p>AI エージェント評価を扱う Harvard SEAS の講義資料（CS2680）でも、タスク成功率やコスト指標では分母とプロトコルを明記すべきであり、試行単位とタスク単位など分母を取り違えると別の指標になると警告されています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<h2 id="事例-2--平均と中央値中央値同士の差と差の中央値が混ざった達否判定">事例 2 ── 平均と中央値、「中央値同士の差」と「差の中央値」が混ざった達否判定</h2>
+<p>2 つ目の事例は、オーケストレーターの待機要求を減らす施策を検証した先行記事（<a href="/blog/orchestrator-wait-only-requests">司令塔の待機要求を削減した記事</a>）の制作過程で起きました。ここでも一次計測ログは「検証済み」でしたが、2 つの統計量の混在が同時に起きていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="算術平均と中央値の混在">算術平均と中央値の混在</h3>
+<p>1 つ目の混在は、対策前 110 セッションの待機要求回数が <strong>算術平均</strong> <code>4.8</code> 回（全要求の <code>15.9%</code>、実測平均 <code>4.81</code>・検体 <code>4.83</code>）だったのに対し、対策後 26 セッションは <strong>中央値</strong> <code>3</code> 回（同記録内の対策前残存 3 セッションの中央値も <code>3</code>）だった点です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。この混在は一次計測ログ（検証済み）と企画書には残っていましたが、後続の調査段で気づかれ、設計書初版の段階で「直接比較しない」と明記されました。</p>
+<p>NIST の統計ハンドブックが示すように、歪んだ分布（たとえば 10,000 点の指数分布シミュレーションでは平均 <code>1.001</code> に対し中央値 <code>0.684</code>）では算術平均と中央値は一致せず、平均は歪みの方向へ引っ張られます<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。さらに左右対称であっても裾の重いコーシー分布では、極端な値の影響で平均 <code>3.70</code> と中央値 <code>-0.016</code> が大きく乖離します<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。母集団・時期・統計量が異なる 2 つの数字を並べて、対策による減少幅を直接算出することはできません。</p>
+<h3 id="中央値同士の差と差の中央値の混同">中央値同士の差と「差の中央値」の混同</h3>
+<p>2 つ目の混在は、より気づきにくい形で下流まで進みました。対策後 26 セッションの入力トークン数について、1 回目の中央値 <code>ctx_first = 62,209.5</code> と 2 回目の中央値 <code>ctx_second = 76,787.5</code> の差 <code>76,787.5 - 62,209.5 = 14,578</code> トークンを、一次計測ログ初版では「<code>ctx_first</code> からの増分」、監督エージェントの報告では「増分の中央値」と呼び、事前目安（各実行の 2 回目が初回 <code>+1.3万以下</code>、かつ Skill ロード回数 <code>0</code>）に対して「わずかに届かず（未達）」と判定していたのです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>こちらは調査段・設計初版も通り抜け、設計検証 1 周目の独立レビュー（別モデルの第二意見を含む）で初めて指摘されました。<code>14,578</code> は <code>中央値(ctx_second) - 中央値(ctx_first)</code>（中央値同士の差）であり、目安が条件とする各実行ごとの増分（ペア差。その分布を見る代表値の 1 つが差の中央値 <code>中央値(ctx_second - ctx_first)</code>）とは集計方法が異なります（かつ Skill ロード回数 <code>0</code> も未確認です）。そのため、この値からは達否を判定できません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>統計ライブラリ R の <code>wilcox.test</code> 公式ドキュメントでも、独立 2 標本の位置パラメータ差の推定量は「中央値の差（difference in medians）」ではなく「x と y の標本間の差の中央値（median of the difference）」を推定する別物であると注意喚起されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。また、対応のある 2 標本を扱う SciPy の <code>scipy.stats.wilcoxon</code> もペア単位の差 <code>d = x - y</code> の対称性を検定する仕様です<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。さらに NLP システム評価を扱った ACL 2021 の論文（Peyrard et al.）によると、平均や中央値は同一テスト事例上のペアリングを無視するため、296 件の実評価設定を再検証したところ集約方法の選択だけで約 <code>30%</code> の設定で最良システムの結論が変わったと報告されています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<h3 id="中央値同士の差と差の中央値が逆転する最小例">中央値同士の差と差の中央値が逆転する最小例</h3>
+<p><code>中央値(after) - 中央値(before)</code>（中央値同士の差）と <code>中央値(after - before)</code>（セッションごとの増分の中央値）が、分布の形によっては符号すら逆転し得ることを確かめる最小スクリプトを示します。Python 3 の標準ライブラリ <code>statistics</code> のみで動作し、外部パッケージは不要です。以下のコードを保存し、<code>python3 median_diff_demo.py</code> で実行できます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">from</span><span style="color:#4C4F69"> statistics </span><span style="color:#8839EF">import</span><span style="color:#4C4F69"> median</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic"># (初回, 2回目) の5セッション分の仮想データ</span></span>
+<span class="line"><span style="color:#4C4F69">pairs </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span></span>
+<span class="line"><span style="color:#7C7F93">    (</span><span style="color:#FE640B">10</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 25</span><span style="color:#7C7F93">),</span></span>
+<span class="line"><span style="color:#7C7F93">    (</span><span style="color:#FE640B">20</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 35</span><span style="color:#7C7F93">),</span></span>
+<span class="line"><span style="color:#7C7F93">    (</span><span style="color:#FE640B">50</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 30</span><span style="color:#7C7F93">),</span></span>
+<span class="line"><span style="color:#7C7F93">    (</span><span style="color:#FE640B">60</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 75</span><span style="color:#7C7F93">),</span></span>
+<span class="line"><span style="color:#7C7F93">    (</span><span style="color:#FE640B">70</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 85</span><span style="color:#7C7F93">),</span></span>
+<span class="line"><span style="color:#7C7F93">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">diff_of_medians </span><span style="color:#179299">=</span><span style="color:#1E66F5"> median</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">b </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> _</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> b </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> pairs</span><span style="color:#7C7F93">)</span><span style="color:#179299"> -</span><span style="color:#1E66F5"> median</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">a </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> a</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> _ </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> pairs</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">median_of_diffs </span><span style="color:#179299">=</span><span style="color:#1E66F5"> median</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">b </span><span style="color:#179299">-</span><span style="color:#4C4F69"> a </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> a</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> b </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> pairs</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"中央値同士の差: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">diff_of_medians</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"差の中央値:     </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">median_of_diffs</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>この仮想データでは、5 件中 4 件で 2 回目が初回より <code>+15</code> 増えており、ペア差は <code>15, 15, -20, 15, 15</code> となるため、セッションごとの増分の中央値（<code>median_of_diffs</code>）は <code>+15</code> になります。一方、初回 <code>[10, 20, 50, 60, 70]</code> の中央値は <code>50</code>、2 回目 <code>[25, 30, 35, 75, 85]</code> の中央値は <code>35</code> になるため、中央値同士の差（<code>diff_of_medians</code>）は <code>35 - 50 = -15</code> と計算上逆転します。ペア単位の増分を測る目安に対して、中央値同士の差を代用してはいけない理由がここにあります。</p>
+<p>しかも事例 2 では、設計検証 1 周目の指摘を受けて設計書の看板やまとめを直した後も、同ファイル内の 2 箇所（限界の箇条書きとコード設計メモ）に「初回増分 14,578 トークン」「差 14,578 トークン」という旧表現が取り残されていました。2 周目の設計検証で再指摘されてようやく「<code>ctx_first</code> と <code>ctx_second</code> の中央値同士の差 14,578 トークン」へ統一されています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。公開済みの <a href="/blog/orchestrator-wait-only-requests">司令塔の待機要求を削減した記事</a> では、集計方法が異なるため達成可否は判定していない旨と、対策前が算術平均・対策後が中央値である旨を明記しています。</p>
+<h2 id="なぜ検証済みの一次記録と前段の照合ゲートをすり抜けたのか">なぜ「検証済み」の一次記録と前段の照合ゲートをすり抜けたのか</h2>
+<p>2 つの事例に共通していたのは、一次計測ログが検証コマンドを通過した「検証済み」であり、さらに前段の照合ゲート（企画の看板と既存記事の照合チェック、および外部原典との表記照合ゲート）を通過して設計段へ進み、設計検証（独立した懐疑的レビュー。別モデルによる第二意見を含む）で初めて止まった点です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>一次記録の検算と前段の照合ゲートが止められなかった理由は、検査対象の違いにあります。一次計測ログの検証コマンドが確かめていたのは <strong>「件数の再現（スクリプト出力やログにその数字・文字列が存在するか）」</strong> であり、前段の照合ゲートが見ていたのも看板と既存記事の重複照合や外部原典との表記照合でした。どちらも <strong>「定義の一致（指標名が約束する分子・分母・集計方法で計算されているか）」</strong> を検査対象にしていなかったのです。</p>
+<p>検証コマンドによる検算が担保するのは「出た数字の再現」までであり、前段の照合ゲート（看板照合・原典照合）も指標の計算定義までは見ません。指標名と計算定義の一致は別レイヤーの確認を要します。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>比較軸</th><th>件数の再現（検算コマンドによる出力一致）</th><th>定義の一致確認（分子・分母・統計量の検証）</th></tr></thead><tbody><tr><td>確認する問い</td><td>スクリプトやログの出力値と報告値が一致しているか</td><td>指標名が主張する分子・分母・集計方法で計算されているか</td></tr><tr><td>検算コマンドや前段の照合ゲートで止まるか</td><td>検算コマンドで止まる（数値・文字列一致で検出可能）</td><td>検算コマンドや形式照合ゲートだけでは止まりにくい（定義を仕様として固定しない限り素通りする）</td></tr><tr><td>見逃す典型的な誤り</td><td>分子の条件漏れ、分母の取り違え、平均と中央値の混在、中央値同士の差と差の中央値の混同</td><td>定義を検証する側のため、定義外の入力データ欠損や母集団バイアスは別途確認が必要</td></tr><tr><td>実務での確認対象</td><td>コマンド再実行、ログとの突合</td><td>分子・分母の抽出条件、集計関数（算術平均／中央値／ペア差）、比較両側の条件一致</td></tr></tbody></table>
+<p>この構造は、個別の運用ミスではなく評価設計の一般的な課題とも重なります。CS2680 の講義資料は、コードや実行結果による再現可能なチェックであっても「不完全または狭すぎる仕様をコード化している可能性がある（A reproducible check can still encode an incomplete or overly narrow specification.）」と指摘し、テスト対象システムと評価ハーネスの責務を分離すべきだと述べています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>さらに LLM 自身の自己検証（外部検証器なしの <code>intrinsic self-correction</code>）については、Huang et al.（arXiv:2310.01798）が外部フィードバックなしでは推論の自己修正に苦労し、場合によっては自己修正後に性能が低下することもあると報告しています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。LLM-as-a-Judge のサーベイ（Gu et al., arXiv:2411.15594）でも、一貫性の向上やバイアス軽減を含む信頼性確保が大きな課題であると整理されており<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>、MLflow の実践ガイドでも、最終出力だけでなく実行軌跡や推論過程の検証と、自動 LLM 審査器の人手ラベルに対する継続的な再較正が必要だとされています<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</p>
+<p>つまり、「ログにある数字を再現したか（検算）」や「形式・表記が整合しているか（前段の照合ゲート）」の検査と、「指標名が約束する分子・分母・集計方法で計算されているか（定義の一致確認）」は別の検査レイヤーに属します。こうしたゲートすり抜けの経緯を振り返ると、「如何にして検収するか、それが問題だ」という格言っぽいことを言いたくなります。</p>
+<h2 id="実務での確認手順--件数の再現と定義の一致確認を分ける">実務での確認手順 ── 件数の再現と定義の一致確認を分ける</h2>
+<p>AI エージェントに運用データの集計を任せる現場では、確認手順を「数値を再現する段」と「定義を突き合わせる段」に分け、次の 4 点を運用ルールにすると見落としを減らせます。</p>
+<ol>
+<li><strong>比率は「分子の条件 / 分母の条件」を指標名と必ず併記する</strong>
+「1周目通過率」のような短い通称だけで報告させず、「<code>1周目で進行可の件数 / 1周目レコード数</code>」のように分子と分母の条件をセットで書かせます。実数と比率の両方を添え、不合格や再試行が分子・分母のどちらに入るかを明示します<sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。事例 1 のように名称自体を「1周目進行可率」へ改めるのも有効です。</li>
+<li><strong>前後比較は「統計量」と「集計単位」を両側でそろえ、そろわなければ達否を判定しない</strong>
+対策前が算術平均で対策後が中央値しか取れない場合や、目安が「各実行ごとの増分」なのに手元にあるのが「各群の中央値同士の差」である場合は、無理に差分や達否を出さず「集計方法が異なるため達否は判定していない」と明記します。</li>
+<li><strong>修正後は文書全体の旧表現を横断走査する</strong>
+事例 2 で 1 周目修正後に 2 箇所の旧表現（「初回増分 14,578 トークン」「差 14,578 トークン」）が残ったように、看板や結論だけ直しても本文の表注や限界節に旧定義の語が残りやすくなります。定義を改めたら、旧指標名・旧表現をファイル全体で検索し、「<code>ctx_first</code> と <code>ctx_second</code> の中央値同士の差 14,578 トークン」のように表記を統一します。</li>
+<li><strong>集計したエージェントとは別の視点（外部レビュー・別セッション）で「名前と式の対応」を問う</strong>
+同じコンテキストの延長で自己チェックさせず、独立したレビュー工程に「指標名と分子・分母・統計量が一致しているか」を明示的な観点として渡します<sup><a href="#user-content-fn-2" id="user-content-fnref-2-4" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-7" id="user-content-fnref-7-2" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup><sup><a href="#user-content-fn-9" id="user-content-fnref-9-2" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</li>
+</ol>
+<h2 id="この対策の限界と前提が変われば結論はどう変わるか">この対策の限界と、前提が変われば結論はどう変わるか</h2>
+<p>ここまでの整理は、自社の 2 事例から導いた実務上の判断軸であり、言える範囲には明確な限界があります。</p>
+<h3 id="本記事の-2-事例から言えることの限界">本記事の 2 事例から言えることの限界</h3>
+<ul>
+<li><strong>自律実行と手動確認の切り分けは未検証</strong>: 今回の 2 事例はいずれも自律実行パイプライン上での出来事であり、人間が各工程を手動で確認しながら進めた場合に同じすり抜けが起きるかは切り分けていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>モデル内部の推論機序は不明</strong>: なぜ初版作成エージェントが全レコード割合を「1周目通過率」と名付けたか、また中央値同士の差をセッションごとの増分と同一視したかのモデル内部の推論過程はログに残っていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>事前チェックや再計算の反実仮想は未計測</strong>: 事前テンプレートに「分子・分母・統計量の明記チェック」を足せば何割のすり抜けを防げるか、あるいは事例 2 の 26 セッションで各実行の増分を個別に計算したら目安（初回 <code>+1.3万以下</code>）を満たすかといった反実仮想は、本記録の範囲では実測していません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>レビュー工程を増やすトレードオフ</strong>: 独立したレビュー工程（設計検証）を厚くすると定義ずれを止めやすくなる一方、工程が増える分だけ運用負荷も増えます。すべての数字を均等に検査するのではなく、まずは意思決定や対外発信の根拠になる「看板数値」から定義確認を厚くする運用が現実的です。</li>
+</ul>
+<h3 id="前提が変われば結論はどう変わるか">前提が変われば結論はどう変わるか</h3>
+<p>今回の 2 事例は、AI エージェントが生ログや集計スクリプトの出力を都度解釈して指標名と数値を作文していた環境で起きました。</p>
+<p>一方、指標定義そのものをセマンティック層でコード固定している環境では前提が変わります。たとえば dbt の Ratio metrics では、<code>type: ratio</code> として <code>numerator</code>（分子）と <code>denominator</code>（分母）およびフィルタ条件を YAML で宣言的に固定できます<sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>。さらに dbt MCP サーバー経由で AI ツールが Semantic Layer に接続すれば、ガバナンスされた指標定義（metrics 等）へ一貫してアクセスする構成を採れます<sup><a href="#user-content-fn-11" id="user-content-fnref-11" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup>。</p>
+<p>このように「指標名と計算式の対応」が AI のプロンプト解釈ではなくコードとテストで事前に固定されているなら、プロンプト解釈に起因する「名前と分子の食い違い」を抑えられる可能性があります（ただし、本記事ではセマンティック層導入による抑止効果自体は実測していません）。もっとも、新しい一時指標をアドホックに集計させる場面や、外部データと突合する前後比較では、依然として定義の一致確認が必要になります。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-エージェントの集計結果を検算スクリプトで再現できていれば指標の誤りは防げますか">Q. AI エージェントの集計結果を検算スクリプトで再現できていれば、指標の誤りは防げますか？</h3>
+<p><strong>A.</strong> 防げません。検算コマンドが確かめるのは「出力された数値と報告値が一致しているか（件数の再現）」までであり、看板照合や原典照合といった前段のゲートも、指標名が約束する分子・分母や集計方法（定義の一致）までは検査しないためです。実際、自社の執筆パイプラインでは「検証済み」の一次計測ログと前段の照合ゲートを通過した数値に、分子の合否条件漏れや統計量の混在が残っていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。件数の再現とは別に、分子・分母の条件と集計関数を指標名と突き合わせる確認が必要です。</p>
+<h3 id="q-前後比較で対策前が算術平均対策後が中央値しか手元にないとき施策の達否を判定してよいですか">Q. 前後比較で対策前が算術平均、対策後が中央値しか手元にないとき、施策の達否を判定してよいですか？</h3>
+<p><strong>A.</strong> 集計方法がそろっていないため、両数値の差から施策の達否や減少幅を判定すべきではありません。歪んだ分布では算術平均が歪みの方向へ引っ張られ、裾の重い分布でも極端な値の影響を受けて算術平均と中央値が一致しなくなるためです<sup><a href="#user-content-fn-3" id="user-content-fnref-3-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。再集計して統計量と母集団条件をそろえられるならそろえてから比較し、元データがなくそろえられない場合は「統計量が異なるため達否は判定していない」と明記するのが誠実な扱いになります。</p>
+<h3 id="q-中央値同士の差と差の中央値は何が違うのですか">Q. 「中央値同士の差」と「差の中央値」は何が違うのですか？</h3>
+<p><strong>A.</strong> 「中央値同士の差」は各群の中央値を別々に求めてから引き算する値（<code>中央値(B) - 中央値(A)</code>）であり、「差の中央値」は同じ対象ごとのペア差を求めてから中央値を取る値（<code>中央値(B - A)</code>）です。ペアリングを無視する前者とペア単位の変化を見る後者<sup><a href="#user-content-fn-5" id="user-content-fnref-5-2" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup><sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>は一般には一致せず、本記事の最小スクリプト例（<code>median_diff_demo.py</code>）で示したように分布の形によっては符号すら逆転することがあります。「各実行で初回からどれだけ増えたか」というペア単位の目安に対して達否を判定するなら、中央値同士の差ではなくペア差の分布を使う必要があります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><strong>件数の再現と定義の一致確認は別物である</strong>: 自社の執筆パイプラインで確認した 2 事例では、一次計測ログが「検証済み」で前段の照合ゲートを通っていても、指標名と分子定義・統計量のずれは止まらなかった。</li>
+<li><strong>比率には必ず分子・分母の条件を併記する</strong>: 「通過率」のような通称だけで引き継ぐと、不合格レコードの混入や分母の取り違えが見えなくなる（事例 1 では <code>40/87 = 46.0% → 96/110 = 87.3%</code> が、合否条件を掛け合わせると <code>12/40 = 30.0% → 90/96 = 93.8%</code> だった。2026-11-25 時点）。</li>
+<li><strong>前後比較では統計量と集計単位をそろえ、そろわなければ達否を判定しない</strong>: 算術平均と中央値の混在や、「中央値同士の差」と「セッションごとの増分の中央値」の混同は、目安に対する誤った達否判定を招く。</li>
+<li><strong>定義を改めたら文書全体の旧表現を横断確認し、定常指標はコード固定を検討する</strong>: 1 箇所の修正だけでは表注や限界節に旧定義が残り得る。繰り返し使う指標はセマンティック層などで計算定義をコード固定し、アドホック集計には独立したレビュー観点を置く選択肢がある。</li>
+</ul>
+<p>AI エージェントの多段ワークフロー設計、検証ゲートの構築、ログ集計・評価基盤の整備について、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>自社ブログ執筆パイプラインの一次計測ログおよび設計検証記録（非公開、2026年11月25日〜27日記録）。事例 1 の「1周目通過率 <code>46.0% → 87.3%</code>」から「1周目進行可率 <code>30.0% → 93.8%</code>」への訂正経緯（2026-11-25 時点）、事例 2 の算術平均 <code>4.8</code> 対 中央値 <code>3</code> および中央値同士の差 <code>14,578</code> トークンの達否誤判定・2 周目統一経緯、ならびに両事例のゲート通過記録と限界（交絡要因・内部機序・反実仮想の未計測）。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://cs2680.seas.harvard.edu/notes/agent-evaluation">CS2680 Modern AI Systems — Agent Evaluation and Benchmarks</a> Juncheng Yang（Harvard SEAS CS2680 講義資料、2026-11-28 確認）。評価ハーネスとエージェントハーネスの責務分離は「What happens in one evaluation episode?」節、再現可能なコード実行チェックでも仕様が不完全・狭すぎる限界は「The grader is part of the measurement」節、タスク成功率での分母・予算の明記は「Reading the metrics」節、<code>cost per successful task</code> の分母定義と誤用禁止は「Quality has a systems cost」節。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-2-4" data-footnote-backref="" aria-label="Back to reference 2-4" class="data-footnote-backref">↩<sup>4</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm">NIST Engineering Statistics Handbook 1.3.5.1. Measures of Location</a> NIST/SEMATECH e-Handbook of Statistical Methods（2026-11-28 確認）。歪んだ分布（指数分布: 平均 <code>1.001</code> 対 中央値 <code>0.684</code>）では平均が歪みの方向へ引っ張られる性質、および左右対称だが裾の重いコーシー分布（平均 <code>3.70</code> 対 中央値 <code>-0.016</code>）で極端な値が平均を乖離させる 10,000 点シミュレーション例は「1.3.5.1. Measures of Location」本文。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-3-3" data-footnote-backref="" aria-label="Back to reference 3-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/wilcox.test.html">R: Wilcoxon Rank Sum and Signed Rank Tests (<code>wilcox.test</code>)</a> R Core Team（R Documentation <code>stats</code> パッケージ、2026-11-28 確認）。独立 2 標本ケースにおける位置パラメータ差の推定量は「中央値の差（difference in medians）」ではなく「x と y の標本間の差の中央値（median of the difference）」を推定する旨の注意喚起は「Details」節。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html"><code>wilcoxon</code> — SciPy v1.18.0 Manual</a> SciPy Developers（SciPy v1.18.0 公式リファレンス、2026-11-28 確認）。対応のある 2 標本に対するノンパラメトリック検定として、ペア単位の差 <code>d = x - y</code> の分布が 0 を中心に対称であるかを検定する仕様は <code>scipy.stats.wilcoxon</code> 本文および <code>alternative</code> パラメータ説明。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-5-2" data-footnote-backref="" aria-label="Back to reference 5-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://aclanthology.org/2021.acl-long.179/">Better than Average: Paired Evaluation of NLP systems</a> Maxime Peyrard, Wei Zhao, Steffen Eger, Robert West（ACL-IJCNLP 2021、2021年8月、DOI: <code>10.18653/v1/2021.acl-long.179</code>）。平均や中央値が同一テスト事例上のペアリングを無視する指摘、および 296 件の実 NLP 評価設定の再検証で集約方法の選択により約 <code>30%</code> の設定で最良システムの結論が変わった報告は Abstract。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://arxiv.org/abs/2310.01798">Large Language Models Cannot Self-Correct Reasoning Yet</a> Jie Huang, Xinyun Chen, Swaroop Mishra, Huaixiu Steven Zheng, Adams Wei Yu, Xinying Song, Denny Zhou（arXiv:2310.01798、2023年10月3日 v1・2024年3月14日 v2）。外部からのフィードバックがない <code>intrinsic self-correction</code> では推論の自己修正に苦労し、場合によっては自己修正後に性能が低下することもある報告は Abstract。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-7-2" data-footnote-backref="" aria-label="Back to reference 7-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://arxiv.org/abs/2411.15594">A Survey on LLM-as-a-Judge</a> Jiawei Gu et al.（arXiv:2411.15594、2024年11月23日 v1・2025年10月19日 v6）。LLM-as-a-Judge における一貫性向上・バイアス軽減を含む信頼性確保の課題整理は Abstract。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://mlflow.org/articles/ai-agent-evaluations-a-developers-practical-guide">AI Agent Evaluations: A Developer’s Practical Guide</a> MLflow AI Platform（2026年5月21日公開）。最終出力だけでなく実行軌跡・ツール選択・推論品質を含む検証の必要性は「Agent evaluations: what they actually measure」節、自動 LLM 審査器が人手ラベル集合に対する継続的な再較正を要する点は「Key Takeaways」および「Building a practical evaluation pipeline」節。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-9-2" data-footnote-backref="" aria-label="Back to reference 9-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://docs.getdbt.com/docs/build/ratio">Ratio metrics | dbt Developer Hub</a> dbt Labs（2026年7月20日更新）。<code>type: ratio</code> による <code>numerator</code>（分子）・<code>denominator</code>（分母）および <code>filter</code> の宣言的定義は「Numerator/Denominator dictionary properties」および「Ratio metrics example」節。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-11">
+<p><a href="https://docs.getdbt.com/docs/dbt-ai/about-mcp">dbt Model Context Protocol server | dbt Developer Hub</a> dbt Labs（2026年11月6日更新）。AI ツールが dbt MCP サーバー経由で Semantic Layer のガバナンスされた指標定義（metrics）へ一貫してアクセスする構造は冒頭概要節。 <a href="#user-content-fnref-11" data-footnote-backref="" aria-label="Back to reference 11" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

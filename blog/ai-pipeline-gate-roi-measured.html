@@ -1,0 +1,205 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI パイプラインの検証ゲート前後を実測：1 周目進行可率は 30.0%→93.8%、総トークンの前後比較は成立しない | Meetsource</title><meta name="description" content="AI エージェントの多段パイプラインに企画段の検証ゲートを追加した前後を実測したところ、設計検証の 1 周目進行可率は 30.0%（12/40）から 93.8%（90/96）へ上昇が観測された一方、総トークンの前後比較は成立しないことが分かりました。2026 年 11 月 25 日時点の設計検証履歴 230 レコード（151 企画）と導入前トークン記録の洗い出し・Claude Code 生ログに基づく実測結果と、比較が成立しない 3 つの条件を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-pipeline-gate-roi-measured"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="「上流で止めれば安い」の答え合わせで 151 企画を掘ったら、導入前の完走比較相手は探索範囲で 1 本だけだった"><meta property="og:description" content="検証ゲート追加前後の設計検証 230 レコード（151 企画）で 1 周目進行可率は 30.0%→93.8% へ推移した一方、探索した記録の範囲で導入前の完走・公開比較相手が 1 本（61,926,805 トークン）だけだったため、総トークンの前後比較は成立しませんでした。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-pipeline-gate-roi-measured"><meta property="og:image" content="https://www.meetsource.work/blog/ai-pipeline-gate-roi-measured-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-25T16:24:15.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="「上流で止めれば安い」の答え合わせで 151 企画を掘ったら、導入前の完走比較相手は探索範囲で 1 本だけだった"><meta name="twitter:description" content="検証ゲート追加前後の設計検証 230 レコード（151 企画）で 1 周目進行可率は 30.0%→93.8% へ推移した一方、探索した記録の範囲で導入前の完走・公開比較相手が 1 本（61,926,805 トークン）だけだったため、総トークンの前後比較は成立しませんでした。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-pipeline-gate-roi-measured-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI パイプラインの検証ゲート前後を実測：1 周目進行可率は 30.0%→93.8%、総トークンの前後比較は成立しない","description":"AI エージェントの多段パイプラインに企画段の検証ゲートを追加した前後を実測したところ、設計検証の 1 周目進行可率は 30.0%（12/40）から 93.8%（90/96）へ上昇が観測された一方、総トークンの前後比較は成立しないことが分かりました。2026 年 11 月 25 日時点の設計検証履歴 230 レコード（151 企画）と導入前トークン記録の洗い出し・Claude Code 生ログに基づく実測結果と、比較が成立しない 3 つの条件を解説します。","datePublished":"2026-11-25T16:24:15.000Z","image":"https://www.meetsource.work/blog/ai-pipeline-gate-roi-measured-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-pipeline-gate-roi-measured"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"企画段に検証ゲートを追加した前後で、設計検証の 1 周目進行可率や総トークンはどう推移しましたか？","acceptedAnswer":{"@type":"Answer","text":"設計検証の 1 周目進行可率は上昇が観測されましたが、総トークンの前後比較は成立しませんでした。本パイプラインの 2026 年 11 月 25 日時点の実測（本記事除く 230 レコード / 151 企画）では、企画段の看板・素材照合ゲート追加前後で 1 周目進行可率が 30.0%（12/40）から 93.8%（90/96）、9 月 21 日以降は 97.3%（71/73）へ推移し、Hard Stop 到達も 9/76 から 1/110（9 月 21 日以降は 0/81）へ減少しました（ただし同時期の複数変更が重なるため単一ゲートの因果は切り分けられず、下流レビューの手戻りも設計検証のラウンド集計では件数として数えられません）。一方、総トークンについては、探索した記録の範囲で導入前に全工程を完走して公開に至った比較相手が基準事例 1 本（61,926,805 トークン）のみで導入前の通常系が欠測しており、導入後 10 日間に追跡できた 1 周目進行可・完走 6 本（平均 36,190,311 トークン）と並べても非対称比較にしかならないため前後比較は成立しません。"}},{"@type":"Question","name":"AI パイプラインの検証ゲート導入前後でコストを比較するとき、比較が成立するための最低条件は何ですか？","acceptedAnswer":{"@type":"Answer","text":"ゲート導入前に「通常系を含む全工程のベースライン生ログ」を固定母数で保存したうえで、導入後も工程内通過率だけでなく下流レビューでの手戻りや途中中止を含めて同一のトークン集計定義（キャッシュ書込・読出を含む 4 項合算など）で突き合わせることが、本パイプラインの経験から少なくとも必要と考える条件です。さらに同時期にモデル交代やチェックリスト改訂が重なる運用では、特定ゲート単体の削減率を切り分けられない交絡条件として境界を記録しておく必要があります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-25T16:24:15.000Z" data-astro-cid-7jjqptxk> 2026.11.26 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#quality-gate</span><span class="tag" data-astro-cid-7jjqptxk>#ai-cost-optimization</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>AI パイプラインの検証ゲート前後を実測：1 周目進行可率は 30.0%→93.8%、総トークンの前後比較は成立しない</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/ai-pipeline-gate-roi-measured-hero.webp" alt="AI パイプラインの検証ゲート前後を実測：1 周目進行可率は 30.0%→93.8%、総トークンの前後比較は成立しない" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI エージェントを用いた多段ワークフローを運用していると、「上流に検証ゲートを追加すれば下流の手戻りが減り、パイプライン全体のコストも下がるはずだ」と期待したくなります。しかし、実際に運用履歴と生ログを突き合わせて効果測定を行うと、答え合わせが成立する指標と、そもそも比較条件が満たされない指標の境界がはっきりと分かれます。</p>
+<p>多段 AI パイプラインにおける <strong>検証ゲートの前後比較</strong> とは、企画段など上流工程に追加した検証ゲート（ルールベース検査や LLM-as-a-Judge による適合確認）の前後で、設計検証の <strong>1 周目進行可率</strong> や差し戻し回数、およびパイプライン全体の <strong>総トークン</strong> がどう推移したかを、運用履歴と生ログから突き合わせて確かめる作業を指します。</p>
+<p><a href="/blog/ai-pipeline-gate-roi">前作の記事</a> では、基準事例（総計 <strong>61,926,805 トークン</strong>、うち手戻り <strong>18,840,956 トークン</strong> ＝ 30.4%）をもとに「手戻りコスト × 発生頻度」でゲート配置を決める考え方を整理しつつ、ゲート追加前後でのパイプライン全体の平均コスト変化は未計測のまま残していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>そこで、2026 年 11 月 25 日時点の設計検証履歴 <strong>230 レコード（151 企画、本記事自身を除く）</strong>、企画段ゲート追加より前のトークン記録の洗い出し、および Claude Code の生ログを突き合わせました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。その結果、答え合わせが成立したのは設計検証の工程内指標に限られました。企画段の看板・素材照合ゲートを追加した前後を比べると、設計検証の 1 周目進行可率は <strong>30.0%（12/40）</strong> から <strong>93.8%（90/96）</strong> へ上昇が観測されました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。一方で、<strong>総トークンの前後比較は成立しません</strong>。探索した記録の範囲で導入前に全工程を完走して公開に至った比較相手は基準事例の <strong>1 本（61,926,805 トークン）</strong> だけ（ほか途中まで・破棄の記録が別にある）であり、導入前の通常系が欠測しているうえに同時期の変更による交絡もあるためです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>あわせて、過去記事の記述と一次記録の食い違いを 2 点補足します。第一に、<a href="/blog/ai-pipeline-gate-roi">前作の記事</a> の本文では基準事例について「設計段階で生まれた誤りが執筆・挿絵の各工程をすり抜け、最終レビューでようやく検出」「最終レビュー 3 回目で全面見直し」と記していましたが、一次計測記録を遡ると、3 周の差し戻し（自動停止上限である Hard Stop 到達や企画からの縮小やり直しを含む）は執筆着手前の設計検証で完結しており、その後に執筆・挿絵・最終レビューを実行していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。本稿では一次記録の実態に基づき、この違いを明示したうえで扱います。第二に、同じ単一事例（企画約 88 万トークン対手戻り約 1,885 万トークン）を引いた <a href="/blog/ai-agent-supervision-cost">監視コストを扱った過去記事</a> では「後段での 1,885 万トークン規模の壊滅的な手戻りを完全に回避できるようになりました」と述べていますが、本稿の実測はこの記述を裏付けていません（企画段ゲート導入後も設計検証での要修正・中断条件 4・Hard Stop がゼロにはなっていないうえ、下流レビューの手戻りも設計検証のラウンド集計では件数として数えられず、総トークンの前後比較も成立しないため）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="計測スコープと前提条件--何を測りどの基準で数えたか">計測スコープと前提条件 ── 何を測り、どの基準で数えたか</h2>
+<p>本稿の計測対象は、自社で運営するブログ執筆パイプライン（非公開リポジトリ、以下「本パイプライン」、受託案件ではなく自社の事業サイト・業務パイプライン基盤）です。事前調査 → 企画 → 一次計測ログ整理 → 調査 → 設計・検証 → 執筆 → 挿絵 → 最終レビューの多段構成をとります。<strong>2026 年 11 月 25 日時点</strong> で、進行中の本記事自身を除く設計検証履歴は全 <strong>230 レコード（151 企画）</strong> です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。検証履歴の再集計や生ログの抽出・突合は、手元の集計スクリプトと探索サブエージェントを用いて実測しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>2026 年 11 月 25 日時点の公開済み記事数（<strong>146 本</strong>）と設計検証記録のある企画数（<strong>151 企画</strong>）は包含関係にありません。初期に公開された <strong>4 本</strong> には設計検証記録がなく、両者の積集合（公開済みかつ検証記録あり）は <strong>142 本</strong>、検証記録ありの未公開・中止企画は <strong>9 企画</strong> です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>本稿では、以下 3 系統の一次データを使用しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ol>
+<li><strong>設計検証履歴（全 230 レコード / 151 企画、本記事自身を除く）</strong>: 2026 年 7 月 19 日〜11 月 24 日</li>
+<li><strong>企画段ゲート追加より前のトークン記録の洗い出し</strong>: 振り返り記録全 <strong>25 本</strong>、中断基準・検証規約、内部学習メモ、全記事の一次計測ログ、未マージの作業ブランチを含むリポジトリの全変更履歴、関連する主要記録の本文・コメント（全記録の網羅調査ではない）、残存する生ログ・会話データベースの探索範囲</li>
+<li><strong>Claude Code セッション生ログ（JSONL、別ワークツリー実行分を含む、進行中の本記事セッション除外）</strong>: 2026 年 9 月 16 日〜11 月 24 日（うち非対称対照の具体データとして参照するのは、2026 年 9 月 23 日〜10 月 2 日の 10 日間に全工程を追跡できた 1 周目進行可の完走 <strong>6 本</strong>）</li>
+</ol>
+<p>トークン数の集計は、<strong>4 項合算</strong>（<code>入力 + 出力 + キャッシュ書込 + キャッシュ読出</code>）で統一しています。Anthropic の公式ドキュメント（Prompt caching）が示すとおり、Messages API の <code>usage</code> オブジェクトではキャッシュ書込（<code>cache_creation_input_tokens</code>）・キャッシュ読出（<code>cache_read_input_tokens</code>）・非キャッシュ入力（<code>input_tokens</code>、キャッシュから読まれずキャッシュ作成にも使われなかった最後のキャッシュブレークポイント以降の入力トークン数）が別フィールドとして返され、<code>input_tokens</code> 単独にはキャッシュ分が含まれないためです<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。また、複数モデルやキャッシュ単価改定で陳腐化するドル換算は行いません。</p>
+<p>計測する上での前提として、<strong>企画段ゲートと設計検証の稼働時期差</strong> があります。設計検証（LLM-as-a-Judge による設計書レビュー）自体は <strong>2026 年 7 月 19 日</strong> から記録が存在します<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。その後、<strong>7 月 26 日</strong> に 3 周目上限の Hard Stop・中断基準を導入、<strong>8 月 8 日</strong> に一次計測ログ整理工程を追加、<strong>8 月 17 日 JST</strong>（集計境界は <strong>8 月 16 日 15:28:30 UTC</strong>）に <strong>企画段の看板・素材照合ゲート</strong> を追加、<strong>9 月 21 日 JST</strong>（02:48 JST / 9 月 20 日 17:48 UTC）に前ラウンドの「確認済み」自己申告を検証済み扱いしない設計再検証ガードを追加しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。本稿が前後を比較する主境界は、この <strong>2026 年 8 月 17 日 JST（8 月 16 日 15:28:30 UTC）の企画段ゲート追加</strong> です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>導入前の基準となる <strong>基準事例</strong> は、企画段階の不整合が設計検証で 3 周の差し戻し（1 周目要修正 → 2 周目中断条件 4 該当・方針縮小 → 3 周目 Hard Stop 到達・人手修正で進行）を引き起こし、その後に執筆・挿絵・最終レビューを実行して公開された 1 本です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。パイプライン全 11 実行の総計は <strong>61,926,805 トークン</strong>（事前調査 1,418,939、企画 v1 <strong>882,723</strong> ＝ 1.4%、調査 v1 4,620,863、設計 v1 <strong>3,508,008</strong>、設計 v2 <strong>6,530,928</strong>、企画 v2 <strong>1,446,518</strong>、調査 v2 <strong>7,355,502</strong>、設計 v3 <strong>11,105,696</strong>〔設計 3 回計 <strong>21,144,632</strong> ＝ 34.1%〕、執筆 4,769,506、挿絵 3,184,430、最終レビュー <strong>17,103,692</strong>）、手戻り総額（設計 v1＋v2 の 10,038,936 ＋ 企画 v2＋調査 v2 の 8,802,020）は <strong>18,840,956 トークン（30.4%）</strong> でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>以降の集計で用いる指標と件数の定義は次のとおりです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>1 周目進行可率（ラウンド単位）</strong>: 検証ラウンドが「1 周目」と記載されたレコードを分母とし、そのうち判定が「進行可」となったレコードの割合（<code>1 周目かつ進行可 ÷ 1 周目レコード数</code>）。全ラウンドレコードに占める 1 周目レコード比（1 周目で要修正となった全期間 34 件を分子に含んでしまう値）とは区別します。</li>
+<li><strong>1 周目進行可率（企画単位）</strong>: 各企画の最終検証記録のうち「1 周目かつ進行可」の割合。最終検証記録に検証ラウンド欄がない <strong>14 企画</strong>（151 − 137）の内訳は、企画段ゲート導入前に同欄導入より早く終わった <strong>13 企画</strong>（54 − 41）と、導入後の書式欠落 <strong>1 企画</strong>（97 − 96）であるため、欄記載済み企画比と全企画比の両方を併記します。</li>
+<li><strong>Hard Stop 到達 1 件</strong>: 3 周目以降も重要度「高」の指摘が解消せず、自動差し戻しが打ち切られた 1 レコード（分母は企画数ではなく欄記載済みの全ラウンドレコード数）。</li>
+<li><strong>中断条件 4（再発）該当 1 件</strong>: 同一欠陥クラスの連続再発により自動差し戻し打ち切り条件に該当した 1 レコード（分母は同じく欄記載済みの全ラウンドレコード数）。</li>
+<li><strong>人手修正による進行 1 件</strong>: Hard Stop 到達後に重要度「高」の指摘を人手で修正し、執筆工程へ進める判断が記録された 1 レコード（全期間 8 件）。</li>
+<li><strong>重要度「高」の誤検出率</strong>: 誤検出欄を持つレコード群（欄なし 118 件を除外）において、誤検出として降格された重要度「高」指摘数 ÷ 同レコード群の全重要度「高」指摘数。</li>
+</ul>
+<h2 id="測れたこと--企画段ゲート前後で設計検証の-1-周目進行可率は-300-から-938-へ推移した">測れたこと ── 企画段ゲート前後で設計検証の 1 周目進行可率は 30.0% から 93.8% へ推移した</h2>
+<p>2026 年 8 月 17 日 JST の企画段ゲート追加を境界に、設計検証の 1 周目進行可率は <strong>30.0%（12/40）</strong> から <strong>93.8%（90/96）</strong> へ上昇が観測され、Hard Stop 到達も <strong>9/76</strong> から <strong>1/110</strong> へ減少しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>期間区分（UTC 境界、2026 年 11 月 25 日時点）</th><th align="right">レコード数 / 企画数</th><th align="right">1 周目進行可率（ラウンド単位）</th><th align="right">企画単位 1 周目進行可率（記載済比 / 全企画比）</th><th align="right">Hard Stop 到達</th><th align="right">中断条件 4 該当</th><th align="right">人手修正による進行</th></tr></thead><tbody><tr><td>企画段ゲート前（8 月 16 日 15:28 UTC より前）</td><td align="right">119 / 54</td><td align="right"><strong>12 / 40 (30.0%)</strong>（要修正 28）</td><td align="right">12 / 41 (29.3%) / 12 / 54 (22.2%)</td><td align="right">9 / 76</td><td align="right">11 / 68</td><td align="right">7</td></tr><tr><td>企画段ゲート後（8 月 16 日 15:28 UTC 以降）</td><td align="right">111 / 97</td><td align="right"><strong>90 / 96 (93.8%)</strong>（要修正 6）</td><td align="right">86 / 96 (89.6%) / 86 / 97 (88.7%)</td><td align="right">1 / 110</td><td align="right">4 / 110</td><td align="right">1</td></tr><tr><td>うち前作公開後（8 月 24 日 00:00 UTC 以降）※入れ子</td><td align="right">98 / 87</td><td align="right"><strong>82 / 86 (95.3%)</strong>（要修正 4）</td><td align="right">78 / 86 (90.7%) / 78 / 87 (89.7%)</td><td align="right">1 / 97</td><td align="right">4 / 97</td><td align="right">1</td></tr><tr><td>うち再検証ガード追加後（9 月 21 日 00:00 UTC 以降）※入れ子</td><td align="right">82 / 74</td><td align="right"><strong>71 / 73 (97.3%)</strong>（要修正 2）</td><td align="right">67 / 73 (91.8%) / 67 / 74 (90.5%)</td><td align="right">0 / 81 (0.0%)</td><td align="right">2 / 81</td><td align="right">0</td></tr></tbody></table>
+<p>2026 年 9 月 21 日の設計再検証ガード追加以降も、1 周目進行可率は <strong>97.3%（71/73）</strong> で推移し（最終検証記録ベースの企画単位でも、欄記載済み母数比で <strong>29.3% → 89.6% → 91.8%</strong>）、Hard Stop 到達は <strong>0 / 81（0.0%）</strong> となりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-18" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。また、重要度「高」の誤検出率も前作公開前（8 月 24 日より前）の <strong>4 / 11（36.4%）</strong>（※母数 11 件の小標本である点に留意、全指摘 8 / 61 ＝ 13.1%）から、公開後は <strong>2 / 187（1.1%）</strong>（全指摘 20 / 872 ＝ 2.3%）、9 月 21 日以降は <strong>0 / 179（0.0%）</strong>（全指摘 13 / 807 ＝ 1.6%）へと低下しています（全期間では <strong>6 / 198（3.0%）</strong>、全指摘 28 / 933 ＝ 3.0%）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-19" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>表 1 の数値を読む際には、以下の集計構造と境界を併せて押さえる必要があります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-20" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>ラウンド単位と企画単位の 4 件差</strong>: 企画段ゲート後の 3 行では、ラウンド単位の分子（90 / 82 / 71）と企画単位の分子（86 / 78 / 67）の間に一律 <strong>4 件</strong> の差があります。この 4 件差は、1 周目進行可の後に再検証へ戻った 4 企画によるものです。</li>
+<li><strong>入れ子構造と独立区間</strong>: 表中の「うち前作公開後（98 レコード / 87 企画）」と「うち再検証ガード追加後（82 レコード / 74 企画）」はいずれも「企画段ゲート後（111 レコード / 97 企画）」に含まれる入れ子（重複する累積境界）であり、相互排他な区間ではありません。独立区間 <code>2026 年 8 月 24 日 00:00 UTC 〜 9 月 21 日 00:00 UTC 未満</code> のみを切り出すと、<strong>16 レコード / 13 企画</strong>、1 周目進行可率 <strong>11 / 13（84.6%）</strong>、Hard Stop <strong>1 / 16</strong>、中断条件 4 <strong>2 / 16</strong>、人手修正による進行 <strong>1 件</strong> です。なお、進行中の本記事自身は基本集計から除外していますが、「うち前作公開後」およびこの独立区間には前作自身の検証記録（1 周目・進行可）が含まれています。</li>
+<li><strong>全期間の合算値</strong>: 全期間（2026 年 7 月 19 日〜11 月 24 日、本記事除く 230 レコード / 151 企画）の合算は、1 周目進行可率 <strong>102 / 136（75.0%）</strong>（要修正 34）、企画単位 <strong>98 / 137（71.5%）</strong>（全企画比 98 / 151 ＝ 64.9%）、Hard Stop 到達 <strong>10 / 186</strong>、中断条件 4 該当 <strong>15 / 178</strong>、人手修正による進行 <strong>8 件</strong> でした。</li>
+<li><strong>固定欄の後付け導入と境界時刻差</strong>: 各指標の分母が 230 より小さいのは、運用変化に合わせて固定欄を段階的に後付け導入したためです。検証ラウンド欄は 33 件目（7 月 26 日、有効母数 198・記載 197・欠落 1）から導入されたため、表 1「企画段ゲート前」の 1 周目進行可率 <code>12/40（30.0%）</code> の実効観測開始は 7 月 26 日であり、全 119 レコードのうち 7 月 19 日〜26 日の 32 レコードは分母に含まれません。同様に、Hard Stop 欄は 44 件目（7 月 30 日、有効母数 187・記載 186・欠落 1）、中断条件 4 欄は 52 件目（8 月 3 日、有効母数 179・記載 178・欠落 1）から導入されました。また集計境界は検証記録のタイムスタンプに合わせ UTC 基準としているため、企画段ゲート追加（JST 8 月 17 日 00:28 ＝ UTC 8 月 16 日 15:28）、前作公開（JST 8 月 24 日 00:00 対 UTC 8 月 24 日 00:00 で 9 時間差）、再検証ガード追加（JST 9 月 21 日 02:48 ＝ UTC 9 月 20 日 17:48 対 UTC 9 月 21 日 00:00 で約 6 時間差、間に該当レコード 0 件）と実コミット日時の間に時差があります。</li>
+</ul>
+<p>一方で、これらの実測値からは言えない限界が <strong>2 つ</strong> あります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-21" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。第一に、同時期に一次計測ログ整理工程の追加、別モデルによる第二意見の導入、ホストモデルの交代、チェックリスト更新が重なっているため、<strong>企画段ゲート単独の因果</strong> は切り分けられません。第二に、<strong>設計検証のラウンド集計が対象とするのは設計段で検出された差し戻しに限られ、設計検証を通過した後に下流の最終レビューで発生した手戻りはラウンド集計では件数として数えられません</strong>。</p>
+<p>外部研究の文脈と照らしても、工程単位の検証が持つ役割とコスト構造の偏りは指摘されています。Salim らによる予備研究（<em>Tokenomics</em>、ChatDev フレームワークと GPT-5 推論モデルによる 30 タスク分析の preliminary findings）では、反復的な Code Review 工程がトークン消費の平均 <strong>59.4%</strong>、入力トークンが平均 <strong>53.9%</strong> を占め、初期コード生成ではなく自動化された改善・検証に主コストが集中する可能性が示唆されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。また Guo ら（<em>AgentEval</em>、3 つの本番ワークフロー・<strong>450 テストケース、2 モデル系統、非 DAG トレース率 12% の逐次型主体</strong>）では、最終出力のみの評価（再現率 0.41）と比べ、工程依存関係を考慮した DAG 構造のステップ単位評価が <strong>2.17 倍</strong> の失敗検出再現率（0.89）を達成したと報告されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p>ただし次節で見るとおり、設計検証の 1 周目進行可率の上昇が観測できたことと、パイプライン全体の総トークンが減ったと結論できることの間には高い壁があります。</p>
+<h2 id="測れなかったこと--総トークンの前後比較はなぜ成立しないのか">測れなかったこと ── 総トークンの前後比較はなぜ成立しないのか</h2>
+<h3 id="理由-1--探索した記録の範囲で導入前の完走公開比較相手が-1-本しかない">理由 1 ── 探索した記録の範囲で、導入前の完走・公開比較相手が 1 本しかない</h3>
+<p>企画段ゲート追加（2026 年 8 月 17 日 JST / 8 月 16 日 15:28 UTC）より前のトークン・コスト記録を、振り返り記録全 <strong>25 本</strong>（7 月 26 日〜8 月 17 日の 7 本を含む）、中断基準・検証規約、内部学習メモ、全記事の一次計測ログ、未マージの作業ブランチを含むリポジトリの全変更履歴、関連する主要記録の本文・コメント（全記録の網羅調査ではない）、および残存する生ログ・会話データベースの範囲で洗い出しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-22" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>探索した記録の範囲で見つかった企画段ゲート導入前のトークン・コスト記録を分類すると、全工程を完走して公開に至った比較相手は基準事例の 1 本に限られました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-23" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>記録の分類</th><th>該当する記録の概要（導入前: 8 月 16 日 15:28 UTC より前）</th><th>観測された値と単位</th><th>全工程完走・公開の比較相手になるか</th></tr></thead><tbody><tr><td><strong>全工程完走・公開</strong></td><td>基準事例 1 本（事前調査〜最終レビューの全 11 実行を合算して公開）</td><td>総計 <strong>61,926,805 トークン</strong>（うち手戻り 18,840,956）</td><td><strong>該当（1 本のみ）</strong>。ただし設計 3 周の事例であり通常系平均ではない</td></tr><tr><td><strong>途中までで破棄・不採用</strong></td><td>① 本文 0 文字で打ち切られた破棄例（執筆前 6 工程累計）、② 執筆単工程のみの破棄例、③ 設計完了〜執筆直前までの不採用・未公開例（USD スナップショット）</td><td>① <strong>1,522 万トークン</strong>／② <strong>1,643,340 トークン</strong>／③ <strong>$23.41</strong>（執筆直前 <strong>$29.41</strong>）</td><td>該当しない（全工程完走・公開に至っていない、または単工程・USD 単位）</td></tr><tr><td><strong>パイプライン工程外の計測</strong></td><td>記事題材としての言語別実験ベンチ 3 本、開発作業の単発出力引用</td><td>ベンチ <strong>191,556・316,093・403,370 トークン</strong>／開発単発 <strong>$29.17</strong></td><td>該当しない（記事執筆パイプラインの工程消費ではない）</td></tr></tbody></table>
+<p>導入前の記録自体は基準事例以外にも複数残っていますが、いずれも「途中までで破棄・不採用」「パイプライン工程外の計測」に分かれ、全工程完走・公開の比較相手にはなりません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-24" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。このほか、当時の別環境（トークン記録機構がなかった時期）で実行され記録が残らなかった旨の廃案記録もあり、導入前の通常系を含めた総トークン分布は探索した記録の範囲からは復元できません（なお、上記探索範囲外に未発見の記録がないという保証まではできないため、この結論の射程は探索した記録の範囲に限ります）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-25" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="理由-2--導入前の通常系が欠測しており導入後の完走-6-本と並べても非対称比較にしかならない">理由 2 ── 導入前の通常系が欠測しており、導入後の完走 6 本と並べても非対称比較にしかならない</h3>
+<p><strong>2026 年 9 月 16 日より前</strong> の Claude Code 生ログ（JSONL）および <strong>2026 年 11 月 8 日より前</strong> の別の AI コーディング CLI（以下、別 CLI）の会話データベースはディスク上に存在しません（Claude Code 側の欠落理由は不明、別 CLI 側の欠落理由は未確認）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-26" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。そのため、導入前（7 月〜8 月）だけでなく導入直後（8 月 17 日〜9 月 16 日より前）の生ログも欠落しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-27" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>導入後の Claude Code 期（2026 年 9 月 16 日〜10 月 21 日）のうち、<strong>2026 年 9 月 23 日〜10 月 2 日の 10 日間</strong> に全工程を追跡できた 1 周目進行可の完走記事は <strong>6 本</strong> あります（10 月 3 日〜10 月 21 日には全工程が揃った記事がありません。なお 6 本のうち 2 本は生ログ上のコマンド記録が 7 本で、1 本は企画が事前調査内に、もう 1 本は一次計測ログ整理相当が設計工程内に統合されています）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-28" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>これら完走 <strong>6 本</strong>（軽量帯モデル〔Sonnet 系〕中心 <strong>2 本</strong>・上位帯モデル〔Opus 系〕中心 <strong>4 本</strong>）の総トークン（4 項合算）は、最小 <strong>20,328,673</strong> 〜 最大 <strong>57,073,815</strong>（最大値には公開後の書き手指摘による再レビュー <strong>4,381,166</strong> を含み、公開時点までは <strong>52,692,649</strong>）、合計 <strong>217,141,866</strong>、平均 <strong>36,190,311 トークン</strong>（公開後再レビュー除外時の平均は <strong>35,460,117 トークン</strong>）でした（設計単体は <strong>4,084,421 〜 10,172,269</strong>）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-29" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>導入後の 1 周目進行可・完走 6 本はすべて基準事例を下回っていますが、条件が揃っていないため前後比較としては成立しません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-30" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>観測群</th><th>母数・期間（2026 年 11 月 25 日時点）</th><th>設計検証の条件</th><th>総トークン（4 項合算）</th><th>前後比較に使えない理由</th></tr></thead><tbody><tr><td><strong>導入前・基準事例</strong></td><td><strong>1 本</strong>（2026 年 8 月 16 日）</td><td>設計検証 3 周・Hard Stop 到達後に完走</td><td><strong>61,926,805</strong>（うち手戻り 18,840,956）</td><td>探索範囲内で全工程完走・公開は 1 本のみで、導入前の通常系が欠測</td></tr><tr><td><strong>導入後・1 周目進行可の完走群</strong></td><td><strong>6 本</strong>（Claude Code 期のうち 2026 年 9 月 23 日〜10 月 2 日の 10 日間に集中）</td><td>6 本すべて 1 周目で進行可（Sonnet 系中心 2 本・Opus 系中心 4 本）</td><td><strong>20,328,673 〜 57,073,815</strong>（公開時点最大 52,692,649、平均 <strong>36,190,311</strong>／再レビュー除外平均 <strong>35,460,117</strong>）</td><td>設計 3 周 1 本対 1 周通過 6 本の非対称比較であり、導入直後欠測と 10 日間偏在により導入後全期間の代表値でもない</td></tr></tbody></table>
+<p>6 本中 6 本すべてが基準事例（61,926,805）を下回ったものの、比較相手は設計検証 3 周の 1 本しかなく、導入前の通常系（1 周通過など）のトークン分布が欠測しています。「導入後の 1 周目通過 6 本」と「導入前の設計 3 周 1 本」を並べる非対称比較では、導入後に総トークンが下がったとは結論できません。さらに 6 本自体が 10 日間に偏在し 1 周目進行可の記事のみであるため、導入後全期間の代表値（平均）でもありません。導入後の数値が基準事例を下回っていても、導入前の通常系ベースラインと導入後全期間の代表性が欠けている以上、総トークン削減の証明にはなりません。</p>
+<h3 id="理由-3--複合変更の交絡と金額換算補外の境界">理由 3 ── 複合変更の交絡と、金額換算・補外の境界</h3>
+<p>2026 年 7 月〜11 月の間、企画段ゲート追加と並行してモデル交代、記事題材の難度変化、チェックリストやルールの継続的な改訂、自動実行化の導入が重なっています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-31" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。そのため、特定ゲート 1 つを切り出して「単体で総トークンを何 % 減らした」という因果は算出できません。</p>
+<p>また、データ境界の外側にある欠落期間について平均トークン分布を推測・補外することは行いません。モデル種別やキャッシュ単価体系が時期・モデルごとに異なり料金改定でも陳腐化するため、ドル換算の金額 ROI にも踏み込まず、ログから再現可能なトークン数と工程内指標に議論を限定しています。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-企画段に検証ゲートを追加した前後で設計検証の-1-周目進行可率や総トークンはどう推移しましたか">Q. 企画段に検証ゲートを追加した前後で、設計検証の 1 周目進行可率や総トークンはどう推移しましたか？</h3>
+<p><strong>A.</strong> 設計検証の 1 周目進行可率は上昇が観測されましたが、総トークンの前後比較は成立しませんでした。本パイプラインの 2026 年 11 月 25 日時点の実測（本記事除く 230 レコード / 151 企画）では、企画段の看板・素材照合ゲート追加前後で 1 周目進行可率が 30.0%（12/40）から 93.8%（90/96）、9 月 21 日以降は 97.3%（71/73）へ推移し、Hard Stop 到達も 9/76 から 1/110（9 月 21 日以降は 0/81）へ減少しました（ただし同時期の複数変更が重なるため単一ゲートの因果は切り分けられず、下流レビューの手戻りも設計検証のラウンド集計では件数として数えられません）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-32" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。一方、総トークンについては、探索した記録の範囲で導入前に全工程を完走して公開に至った比較相手が基準事例 1 本（61,926,805 トークン）のみで導入前の通常系が欠測しており、導入後 10 日間に追跡できた 1 周目進行可・完走 6 本（平均 36,190,311 トークン）と並べても非対称比較にしかならないため前後比較は成立しません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-33" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="q-ai-パイプラインの検証ゲート導入前後でコストを比較するとき比較が成立するための最低条件は何ですか">Q. AI パイプラインの検証ゲート導入前後でコストを比較するとき、比較が成立するための最低条件は何ですか？</h3>
+<p><strong>A.</strong> ゲート導入前に「通常系を含む全工程のベースライン生ログ」を固定母数で保存したうえで、導入後も工程内通過率だけでなく下流レビューでの手戻りや途中中止を含めて同一のトークン集計定義（キャッシュ書込・読出を含む 4 項合算など）で突き合わせることが、本パイプラインの経験から少なくとも必要と考える条件です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-34" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。さらに同時期にモデル交代やチェックリスト改訂が重なる運用では、特定ゲート単体の削減率を切り分けられない交絡条件として境界を記録しておく必要があります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><strong>測れたこと ── 設計検証の 1 周目進行可率は企画段ゲート追加後に 30.0% から 93.8% へ上昇が観測された</strong>: 2026 年 11 月 25 日時点の 230 レコード（151 企画、本記事除く）では、企画段ゲート追加後に 1 周目進行可率（1 周目レコード内の進行可比）が 30.0%（12/40）から 93.8%（90/96）、9 月 21 日以降は 97.3%（71/73）へ推移し（企画単位・記載済み母数比は 29.3% → 89.6% → 91.8%）、Hard Stop 到達も 9/76 から 1/110（9 月 21 日以降は 0/81）へ減少しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-35" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。ただし同時期の複数変更が重なるため特定ゲート単独の純効果は切り分けられず、設計検証を通過した後に下流の最終レビューで発生した手戻りも設計検証のラウンド集計では件数として数えられません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-36" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>測れなかったこと ── 総トークンの前後比較は探索した記録の範囲で導入前の完走・公開比較相手が 1 本のみのため成立しない</strong>: 探索した記録の範囲で導入前に全工程を完走して公開に至った総トークン記録は基準事例 1 本（61,926,805 トークン）のみで、途中まで・破棄等の断片記録は全工程完走・公開の比較相手になりません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-37" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。2026 年 9 月 16 日より前の Claude Code 生ログ不在により導入前の通常系が欠測しているため、導入後 10 日間の 1 周目進行可・完走 6 本（20,328,673 〜 57,073,815〔公開時点最大 52,692,649〕、平均 36,190,311／再レビュー除外平均 35,460,117）がすべて基準事例を下回っていても、非対称比較かつ導入後全期間の代表値ではないため前後比較は成立しません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-38" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>前作・過去記事の記述との差を補足したうえで解釈する</strong>: 前作本文の「最終レビューで検出」という記述と一次記録（執筆着手前の設計検証 3 周・Hard Stop）には食い違いがあり、また過去記事の「壊滅的な手戻りを完全に回避できるようになりました」という記述も本記事の実測では裏付けていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-39" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>実務で検証ゲートの効果測定を行うなら、導入前のベースライン生ログ確保と下流手戻りを含めた計測設計を先に組む</strong>: 今後の推奨事項として、検証ゲートを追加する前に通常系を含む全工程の生ログを固定母数で保存し、工程内の通過率と下流レビューの手戻りを同じトークン集計定義（4 項合算など）で併測する設計を先に用意しておくべきです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-40" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</li>
+</ul>
+<p>AI エージェントを用いた多段ワークフローの設計、検証ゲートの運用設計、およびログに基づく効果測定基盤の整備については、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>筆者のブログ執筆パイプライン（非公開リポジトリ）における一次計測記録（2026 年 7 月〜11 月運用分、2026 年 11 月 25 日時点集計・2026 年 11 月 26 日検算済み）。基準事例の工程別トークン（総計 61,926,805・手戻り 18,840,956・企画 v1 882,723・設計 3 回計 21,144,632・最終レビュー 17,103,692）と前作本文・一次記録の検出段階の食い違い、2026 年 11 月 25 日時点の設計検証履歴 230 レコード（151 企画・公開 146 本との積集合 142 本・未記載 14 企画の内訳・独立区間 8 月 24 日〜9 月 20 日）の期間別 1 周目進行可率・Hard Stop・中断条件 4・誤検出率推移、企画段ゲート導入前トークン記録の洗い出し（完走・公開 1 本対途中まで・破棄等の断片記録）、導入後 10 日間の 1 周目進行可・完走 6 本（20,328,673〜57,073,815〔公開時点最大 52,692,649〕、平均 36,190,311／再レビュー除外平均 35,460,117）、および生ログ不在期間の境界。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a> <a href="#user-content-fnref-1-18" data-footnote-backref="" aria-label="Back to reference 1-18" class="data-footnote-backref">↩<sup>18</sup></a> <a href="#user-content-fnref-1-19" data-footnote-backref="" aria-label="Back to reference 1-19" class="data-footnote-backref">↩<sup>19</sup></a> <a href="#user-content-fnref-1-20" data-footnote-backref="" aria-label="Back to reference 1-20" class="data-footnote-backref">↩<sup>20</sup></a> <a href="#user-content-fnref-1-21" data-footnote-backref="" aria-label="Back to reference 1-21" class="data-footnote-backref">↩<sup>21</sup></a> <a href="#user-content-fnref-1-22" data-footnote-backref="" aria-label="Back to reference 1-22" class="data-footnote-backref">↩<sup>22</sup></a> <a href="#user-content-fnref-1-23" data-footnote-backref="" aria-label="Back to reference 1-23" class="data-footnote-backref">↩<sup>23</sup></a> <a href="#user-content-fnref-1-24" data-footnote-backref="" aria-label="Back to reference 1-24" class="data-footnote-backref">↩<sup>24</sup></a> <a href="#user-content-fnref-1-25" data-footnote-backref="" aria-label="Back to reference 1-25" class="data-footnote-backref">↩<sup>25</sup></a> <a href="#user-content-fnref-1-26" data-footnote-backref="" aria-label="Back to reference 1-26" class="data-footnote-backref">↩<sup>26</sup></a> <a href="#user-content-fnref-1-27" data-footnote-backref="" aria-label="Back to reference 1-27" class="data-footnote-backref">↩<sup>27</sup></a> <a href="#user-content-fnref-1-28" data-footnote-backref="" aria-label="Back to reference 1-28" class="data-footnote-backref">↩<sup>28</sup></a> <a href="#user-content-fnref-1-29" data-footnote-backref="" aria-label="Back to reference 1-29" class="data-footnote-backref">↩<sup>29</sup></a> <a href="#user-content-fnref-1-30" data-footnote-backref="" aria-label="Back to reference 1-30" class="data-footnote-backref">↩<sup>30</sup></a> <a href="#user-content-fnref-1-31" data-footnote-backref="" aria-label="Back to reference 1-31" class="data-footnote-backref">↩<sup>31</sup></a> <a href="#user-content-fnref-1-32" data-footnote-backref="" aria-label="Back to reference 1-32" class="data-footnote-backref">↩<sup>32</sup></a> <a href="#user-content-fnref-1-33" data-footnote-backref="" aria-label="Back to reference 1-33" class="data-footnote-backref">↩<sup>33</sup></a> <a href="#user-content-fnref-1-34" data-footnote-backref="" aria-label="Back to reference 1-34" class="data-footnote-backref">↩<sup>34</sup></a> <a href="#user-content-fnref-1-35" data-footnote-backref="" aria-label="Back to reference 1-35" class="data-footnote-backref">↩<sup>35</sup></a> <a href="#user-content-fnref-1-36" data-footnote-backref="" aria-label="Back to reference 1-36" class="data-footnote-backref">↩<sup>36</sup></a> <a href="#user-content-fnref-1-37" data-footnote-backref="" aria-label="Back to reference 1-37" class="data-footnote-backref">↩<sup>37</sup></a> <a href="#user-content-fnref-1-38" data-footnote-backref="" aria-label="Back to reference 1-38" class="data-footnote-backref">↩<sup>38</sup></a> <a href="#user-content-fnref-1-39" data-footnote-backref="" aria-label="Back to reference 1-39" class="data-footnote-backref">↩<sup>39</sup></a> <a href="#user-content-fnref-1-40" data-footnote-backref="" aria-label="Back to reference 1-40" class="data-footnote-backref">↩<sup>40</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching - Claude Platform Docs</a> Anthropic、Claude Platform Docs（2026 年 11 月 25 日確認、本文照合は 2026 年 9 月 26 日取得版）。「Tracking cache performance」節および「1-hour cache duration」節のレスポンス例における <code>usage</code> オブジェクト（<code>cache_creation_input_tokens</code>・<code>cache_read_input_tokens</code>・<code>input_tokens</code>〔キャッシュから読まれずキャッシュ作成にも使われなかった、最後のキャッシュブレークポイント以降の入力トークン数〕・<code>output_tokens</code> が別個に返される仕様）。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://arxiv.org/abs/2601.14470">Tokenomics: Quantifying Where Tokens Are Used in Agentic Software Engineering</a> Mohamad Salim, Jasmine Latendresse, SayedHassan Khatoonabadi, Emad Shihab、arXiv:2601.14470v1、2026 年 1 月 20 日。Abstract: ChatDev フレームワークと GPT-5 推論モデルによる 30 件のソフトウェア開発タスクの予備的知見（preliminary findings）で、反復的な Code Review がトークン消費の平均 59.4%、入力トークンが平均 53.9% を占め、初期コード生成ではなく自動化された改善・検証に主コストがある可能性を示唆。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://arxiv.org/abs/2604.23581">AgentEval: DAG-Structured Step-Level Evaluation for Agentic Workflows with Error Propagation Tracking</a> Dongxin Guo, Jikun Wu, Siu Ming Yiu、arXiv:2604.23581v1、2026 年 4 月 26 日。Abstract: 3 つの本番ワークフロー（450 テストケース、2 モデル系統、非 DAG トレース率 12% の逐次型主体）において、DAG 構造のステップ単位評価が最終出力のみの評価（0.41）比で 2.17 倍の失敗検出再現率（0.89）を達成した知見。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

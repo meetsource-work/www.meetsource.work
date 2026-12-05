@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Claude Code の context: fork に親の規則は届かない：SKILL.md だけの模擬走行で伝達漏れを見つける | Meetsource</title><meta name="description" content="Claude Code の context: fork は親の会話履歴や司令塔スキルの規則を引き継がない隔離実行であり、下流へ渡す規則は引数や入力ファイルへ明示する必要があります。連載執筆パイプラインで起きた「比喩の事実」の裏取り漏れと、変更後の SKILL.md 群だけを Read 限定で読ませる模擬走行で伝達漏れを実記事 0 本で検出した手順を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/claude-code-fork-skill-dry-run"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="テストも禁止語チェックも通ったのに、context: fork の執筆工程に親の規則が届いていなかった"><meta property="og:description" content="連載パイプラインの修正後、変更した SKILL.md 6 ファイルだけを Read 限定で読ませる模擬走行を回したところ、司令塔の規則が隔離実行の下流に届かない穴が実記事 0 本で見つかりました。"><meta property="og:url" content="https://www.meetsource.work/blog/claude-code-fork-skill-dry-run"><meta property="og:image" content="https://www.meetsource.work/blog/claude-code-fork-skill-dry-run-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-28T11:08:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="テストも禁止語チェックも通ったのに、context: fork の執筆工程に親の規則が届いていなかった"><meta name="twitter:description" content="連載パイプラインの修正後、変更した SKILL.md 6 ファイルだけを Read 限定で読ませる模擬走行を回したところ、司令塔の規則が隔離実行の下流に届かない穴が実記事 0 本で見つかりました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/claude-code-fork-skill-dry-run-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Claude Code の context: fork に親の規則は届かない：SKILL.md だけの模擬走行で伝達漏れを見つける","description":"Claude Code の context: fork は親の会話履歴や司令塔スキルの規則を引き継がない隔離実行であり、下流へ渡す規則は引数や入力ファイルへ明示する必要があります。連載執筆パイプラインで起きた「比喩の事実」の裏取り漏れと、変更後の SKILL.md 群だけを Read 限定で読ませる模擬走行で伝達漏れを実記事 0 本で検出した手順を解説します。","datePublished":"2026-11-28T11:08:00.000Z","image":"https://www.meetsource.work/blog/claude-code-fork-skill-dry-run-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/claude-code-fork-skill-dry-run"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Claude Code の context: fork では CLAUDE.md のルールも読まれなくなりますか？","acceptedAnswer":{"@type":"Answer","text":"いいえ、通常の context: fork スキルでは CLAUDE.md 階層は読み込まれますが、親の会話履歴や親スキル（司令塔）の本文は引き継がれません。例外として、agent: Explore や agent: Plan を指定した場合は CLAUDE.md と git status も初期読み込みから除外されます。"}},{"@type":"Question","name":"スキル修正後の模擬走行で Skill ツールではなく Read ツール限定を使うのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"当時の検収では「Skill ツールではキャッシュの旧版が載る」と判断し、変更後の 6 ファイルを絶対パスで直接 Read させました。worktree などで Skill ツールの読み込み元と変更ファイルが一致しない可能性がある状況では、絶対パスの Read で確実に新版を読ませられます。また、別のサブエージェントで新しく始める設計自体は、前回の状態や開発プロセスの文脈を持ち込まないクリーンコンテキストで評価を開始する一般原則とも合致します。"}},{"@type":"Question","name":"Read 限定の模擬走行と claude plugin eval などの実走テストはどう使い分ければよいですか？","acceptedAnswer":{"@type":"Answer","text":"スキル変更直後の伝達経路の穴探しには低コストな Read 限定の模擬走行を使い、実出力の品質やモデル変更時の回帰確認には claude plugin eval 等の実走評価を使うのが合理的です。模擬走行は「文面上の隙間」を実記事 0 本で見つけられますが、実際にモデルが指示どおりに出力するかまでは保証しないため、役割が補完関係にあります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-28T11:08:00.000Z" data-astro-cid-7jjqptxk> 2026.11.28 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#claude-code</span><span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#context-engineering</span><span class="tag" data-astro-cid-7jjqptxk>#quality-gate</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>Claude Code の context: fork に親の規則は届かない：SKILL.md だけの模擬走行で伝達漏れを見つける</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/claude-code-fork-skill-dry-run-hero.webp" alt="Claude Code の context: fork に親の規則は届かない：SKILL.md だけの模擬走行で伝達漏れを見つける" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>Claude Code の <code>context: fork</code> とは、スキル（<code>SKILL.md</code>）を親の会話履歴から切り離した独立サブエージェントとして実行する隔離機能です<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。言い換えると、親セッションでのやり取りや司令塔スキルの本文を引き継がず、別枠のコンテキストで動く仕組みです。</p>
+<p>AI エージェントのワークフローを複数スキルに分業するとき、<code>context: fork</code> による隔離実行はメイン会話のコンテキスト汚染を防ぐ有力な手段になります。しかしその裏側で、隔離された工程には親の会話履歴や司令塔スキルに書いた規則が届かず、引数欄に明示されていない項目は黙って作業対象から抜け落ちます。</p>
+<p>私が個人で運営している連載執筆パイプライン（以下、本パイプライン）では、登場人物の職業にまつわる「比喩の事実」を裏取り対象と定めていたにもかかわらず、調査工程への引数欄が無かったために技術の論点だけが調べられました。さらに引数欄を直したあとも、変更後の <code>SKILL.md</code> 群だけを <code>Read</code> ツール限定で読ませる模擬走行をサブエージェントに実行させたところ、司令塔に書いた規則が <code>context: fork</code> で動く執筆工程へ届かない穴が、実記事を 1 本も書かずに見つかりました。</p>
+<p>本記事では、この一次記録をもとに、隔離実行で規則が届かない仕組み、引数や入力ファイルへの契約の書き方、そして変更後の <code>SKILL.md</code> だけを使った模擬走行の手順と適用限界を整理します。</p>
+<h2 id="なぜ-context-fork-の工程には親の規則が届かないのか">なぜ <code>context: fork</code> の工程には親の規則が届かないのか</h2>
+<p>名前が似ていて混同しやすいのですが、スキルの <code>context: fork</code> は、会話フォーク（<code>/subtask</code> や <code>/fork</code>）とは別の機構です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。会話フォークは親の会話履歴とプロンプトキャッシュを引き継ぎますが、<code>context: fork</code> を付けたスキルは親の会話履歴も、親セッションで読んだスキルやファイルも引き継がない新規の独立サブエージェントとして起動し、<code>SKILL.md</code> 本文をタスクプロンプトとして受け取ります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。そのため、<code>SKILL.md</code> にガイドラインだけを書いて具体的なタスク指示を書かないと、サブエージェントは何をすべきか分からず意味のある出力を返しません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>通常の非フォークサブエージェントが起動時に受け取るのは、エージェント自身のシステムプロンプト、委譲タスク（<code>context: fork</code> では <code>SKILL.md</code> 本文と展開された引数）、<code>CLAUDE.md</code> 階層、事前ロード指定されたスキルです（ただし組み込みの <code>Explore</code> や <code>Plan</code> は <code>CLAUDE.md</code> と <code>git status</code> を初期読み込みから除外します）<sup><a href="#user-content-fn-2" id="user-content-fnref-2-4" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。親スキル（司令塔）の本文や、親の会話上での合意は届きません<sup><a href="#user-content-fn-2" id="user-content-fnref-2-5" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>スキルの <code>context: fork</code> は、インライン実行とも会話フォークとも異なり、親セッションの会話や親スキルの規則を遮断した状態で起動します。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>実行方式</th><th>親の会話履歴</th><th>親スキル（司令塔）の規則</th><th><code>CLAUDE.md</code> 階層</th><th>プロンプトキャッシュ共有</th></tr></thead><tbody><tr><td>インライン実行（通常スキル）</td><td>引き継ぐ</td><td>同一コンテキストで参照可能</td><td>読み込む</td><td>同一セッション内</td></tr><tr><td>会話フォーク（<code>/subtask</code>・<code>/fork</code>）</td><td>引き継ぐ</td><td>親会話上の内容を引き継ぐ</td><td>読み込む</td><td>共有する</td></tr><tr><td>スキルの <code>context: fork</code></td><td>引き継がない</td><td>引き継がない</td><td>読み込む（<code>Explore</code> / <code>Plan</code> 等は除外）</td><td>共有しない</td></tr></tbody></table>
+<p>したがって、<code>context: fork</code> の工程に守らせたい規則を親スキル側に書いても効かず、対象スキルの <code>SKILL.md</code> 本文か、明示的な引数・入力ファイルへ載せ替える必要があります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-6" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。なお、<code>CLAUDE.md</code> に集約すれば通常の <code>context: fork</code> 工程にも届きますが、全セッション・全スキルへ常時読み込まれて無関係な工程のノイズを増やすうえ、記事や場面ごとに変わる動的な判定結果までは載せられません。工程固有の契約は対象スキルの <code>SKILL.md</code> や引数・入力ファイルへ置く方が責務を分けやすくなります。</p>
+<p>本パイプライン（全体像は <a href="/blog/content-archetype-ai-pipeline">職業ドラマ連載の分業パイプラインを解説した過去記事</a> で紹介しています）では、2026年11月5日に執筆工程の <code>SKILL.md</code> へ <code>context: fork</code> を追加し、「隔離コンテキストで動くため会話履歴は参照できない。必要な情報はすべて引数と入力ファイルから得る」と明記しました。さらに 2026年11月17日には、調査工程と執筆工程へ専用エージェントを指定しています。</p>
+<p>以前の <a href="/blog/ai-reviewer-implicit-arguments">サブエージェントに親の仮説が漏洩する問題を扱った記事</a> では、参照ファイル経由で「渡したくない情報」まで届いてしまう過剰伝達が問題でした。<code>context: fork</code> で遮断を強めると、今度は逆に「渡さなければならない規則」まで遮断される構造になります。</p>
+<p>ここで、<code>context: fork</code> で隔離実行するスキルが、入力ファイルと引数から必要な制約を明示的に受け取る最小構成を確認します。</p>
+<p>ファイル: <code>.claude/skills/draft-writer/SKILL.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#1E66F5">name</span><span style="color:#179299">:</span><span style="color:#40A02B"> draft-writer</span></span>
+<span class="line"><span style="color:#1E66F5">description</span><span style="color:#179299">:</span><span style="color:#40A02B"> 構造案ファイルと記事タイトルを受け取り、隔離コンテキストで本文の下書きを生成する</span></span>
+<span class="line"><span style="color:#1E66F5">context</span><span style="color:#179299">:</span><span style="color:#40A02B"> fork</span></span>
+<span class="line"><span style="color:#1E66F5">arguments</span><span style="color:#179299">:</span></span>
+<span class="line"><span style="color:#7C7F93">  -</span><span style="color:#40A02B"> outline_path</span></span>
+<span class="line"><span style="color:#7C7F93">  -</span><span style="color:#40A02B"> output_path</span></span>
+<span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D20F39"># 執筆工程（隔離実行）</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">このスキルは隔離コンテキストで実行されるため、親セッションの会話履歴や司令塔スキルの規則は参照できない。</span></span>
+<span class="line"><span style="color:#4C4F69">必要な制約はすべて引数で渡された構造案ファイルから読み取ること。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 入力</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 構造案ファイル: $outline_path</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 出力先ファイル: $output_path</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 手順</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">1.</span><span style="color:#40A02B"> `$outline_path`</span><span style="color:#4C4F69"> を全文読み込み、各セクションの要点と場面ごとの制約（「誰の経験として言わせるか」「断定しない（調査未確認）」など）を抽出する。</span></span>
+<span class="line"><span style="color:#179299">2.</span><span style="color:#4C4F69"> 抽出された制約をすべて満たす形で記事本文を執筆する。構造案に「断定しない（調査未確認）」とある事柄は、一般事実として断定せず指定された登場人物の経験として記述する。</span></span>
+<span class="line"><span style="color:#179299">3.</span><span style="color:#4C4F69"> 完成した本文を </span><span style="color:#40A02B">`$output_path`</span><span style="color:#4C4F69"> へ書き出す。</span></span>
+<span class="line"></span></code></pre>
+<p>この構成の要点は 2 つあります。1 つ目は、フロントマターに <code>context: fork</code> と <code>arguments</code> を明示し、親の文脈に頼らず <code>$outline_path</code> を起点に動く契約を固定している点です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。2 つ目は、手順 1 で「構造案に書かれた場面ごとの制約を抽出する」と明記し、親スキルではなく入力ファイル側に制約の置き場を集約している点です。</p>
+<h2 id="引数欄に無い項目は黙って落ちる--比喩の事実の裏取り漏れ">引数欄に無い項目は黙って落ちる ── 「比喩の事実」の裏取り漏れ</h2>
+<p>隔離実行や工程分業の境界では、引数仕様に書かれていない項目が黙って抜け落ちます。本パイプラインで実際に起きたのが、登場人物の職業にまつわる「比喩の事実」の裏取り漏れでした。</p>
+<p>本パイプラインのシリーズ定義書には、技術の主張だけでなく、登場人物の職業に関する事実（たとえば通訳の現場の作法など）も調査工程で裏取りする規則が書かれていました。にもかかわらず、ある回で通訳の比喩表現（「数字は聞いたその場で確定した形でメモに書く」など）が裏取りされないまま通過してしまいました。</p>
+<p>2026年11月23日に原因をたどったところ、構造的な欠落が見つかりました。企画工程で調査対象を挙げる欄には「深掘り論点（3点以内）」しかなく、司令塔が調査工程を呼ぶ際のゲート引数にも、調査工程の <code>SKILL.md</code> の引数一覧にも、「比喩の事実」を渡す専用欄が存在していなかったのです。上流のシリーズ定義書に規則を書いても、工程間インターフェースである引数欄にスロットが無ければ、技術の論点だけが抽出・調査されてしまいます。</p>
+<p>この原因に対して、2026年11月23日に次の 3 つの一次修正を行いました。</p>
+<ol>
+<li>用語集に「比喩の事実」を定義し、裏取りしていないものは事実として言い切らず登場人物の経験として語らせる方針を明文化した。</li>
+<li>企画工程・司令塔の調査ゲート・調査工程のすべてに「比喩の事実」専用欄を追加した。さらに、 <strong>引数に欄そのものが欠落している場合は「なし」とみなさず、欠落を報告して終了する</strong> 規定を入れた（裏取り不要のシリーズで欄が存在し値が「なし」と明示された場合のみ対象外とする）。</li>
+<li>司令塔に「調査工程の後（構造案・本文）で新しく入った比喩の事実は、事実として言い切らず、登場人物の経験として語らせる」という規則を追加した。</li>
+</ol>
+<p>ここで残っていた盲点が、3 番目の規則の置き場所でした。司令塔に規則を書き足した時点で修正は完了したように見え、自動テストと禁止語照合も通過していました。しかし、執筆工程は <code>context: fork</code> で動いており、司令塔の規則を読めません。</p>
+<p>なお、スキルの引数仕様では <code>$ARGUMENTS</code> や位置引数 <code>$N</code>、名前付き引数 <code>arguments</code> によって展開挙動が異なります（位置引数 <code>$1</code> は値が無いとリテラル文字列のまま残るのに対し、名前付き引数は空文字に展開されます）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。そのため、引数が空であることと欄そのものが欠落していることを区別する契約を、<code>SKILL.md</code> 側の手順として明記しておく必要があります。</p>
+<p>以下は、調査工程の <code>SKILL.md</code> で専用引数欄の欠落と明示的な「なし」を区別し、黙殺を防ぐ契約の記述例です。</p>
+<p>ファイル: <code>.claude/skills/fact-research/SKILL.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#1E66F5">name</span><span style="color:#179299">:</span><span style="color:#40A02B"> fact-research</span></span>
+<span class="line"><span style="color:#1E66F5">description</span><span style="color:#179299">:</span><span style="color:#40A02B"> 企画で抽出された深掘り論点と比喩の事実を一次資料で裏取りし、調査結果ファイルへ書き出す</span></span>
+<span class="line"><span style="color:#1E66F5">context</span><span style="color:#179299">:</span><span style="color:#40A02B"> fork</span></span>
+<span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D20F39"># 調査工程（裏取り）</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">渡された引数テキスト </span><span style="color:#40A02B">`$ARGUMENTS`</span><span style="color:#4C4F69"> に含まれる項目を一次資料で裏取りし、結果を出力ファイル本文へ保存する。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 引数フォーマット検証</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#40A02B">`$ARGUMENTS`</span><span style="color:#4C4F69"> の中に以下の 2 欄がすべて含まれているかを確認する。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#40A02B"> `- **深掘り論点**:`</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#40A02B"> `- **比喩の事実**:`</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">1.</span><span style="color:#40A02B"> `- **比喩の事実**:`</span><span style="color:#4C4F69"> の欄そのものが欠落している場合は、「なし」とみなして続行せず、欠落している旨を報告して終了する。</span></span>
+<span class="line"><span style="color:#179299">2.</span><span style="color:#40A02B"> `- **比喩の事実**: なし`</span><span style="color:#4C4F69"> と明示されている場合のみ、比喩の事実の裏取りをスキップする。</span></span>
+<span class="line"><span style="color:#179299">3.</span><span style="color:#4C4F69"> 値が記載されている場合は、技術の深掘り論点とは別に、比喩の事実を 1 件ずつ一次資料で裏取りする。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 出力</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">裏取り結果（確認済み／未確認／登場人物の経験として語らせる判定）を、次工程が参照する調査結果ファイルの本文へ必ず書き出す。</span></span>
+<span class="line"></span></code></pre>
+<p>この契約では、「欄が無い」ケースをエラー終了とし、「欄があり値が <code>なし</code>」のケースだけを明示的な対象外として分離しています。また、出力セクションで「判定結果を調査結果ファイルの本文へ書き出す」と指定することで、セッションをまたぐ後続工程が参照できる経路を確保しています。</p>
+<h2 id="変更後の-skillmd-だけを読ませる模擬走行で届かない規則を見つける">変更後の <code>SKILL.md</code> だけを読ませる模擬走行で「届かない規則」を見つける</h2>
+<p>一次修正の検収では、自動テストの実行も禁止語照合も通過していました。それでも「文面どおりに工程を流したとき、本当に規則が下流へ届くか」を確かめるため、2026年11月23日に机上の模擬走行を実施しました。</p>
+<p>このとき、<code>Skill</code> ツールで実際のスキルを呼び出すのではなく、変更後の 6 ファイルを絶対パスで直接 <code>Read</code> させる方式を選びました。当時の検収プロンプトでは「<code>Skill</code> ツールではキャッシュの旧版が載る」と判断して絶対パス <code>Read</code> を指定しています。また、別のサブエージェントで新しく始める設計自体は、前回の状態や開発プロセスの文脈を持ち込まないクリーンコンテキストで評価を開始し、<code>SKILL.md</code> の記述だけに従わせる一般原則とも合致します<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>具体的には、新しい汎用サブエージェントを起動し、 <strong>使うツールを <code>Read</code> だけに限定</strong> したうえで、変更後の関連 6 ファイル（司令塔・企画・調査・設計の <code>SKILL.md</code>、用語集、シリーズ定義書）を絶対パスで全文読み込ませ、4 つの具体的な境界場面でどう振る舞うかを問う模擬走行を実行させました。</p>
+<p>すると、4 場面のうち場面 4（「設計工程で構造案を作成している途中で、調査工程で調べていない新しい比喩の事実を入れたくなった場合」）において、サブエージェントは次の 2 つの穴を指摘しました。</p>
+<ol>
+<li>設計工程の照合ステップが突き合わせているのは「技術の主張」だけで、比喩の事実は照合対象外になっていた。</li>
+<li>司令塔に書いた「登場人物の経験として語らせる」という規則について、それを構造案のどこにどう書いて <code>context: fork</code> で動く執筆工程へ渡すかが未定義だった。</li>
+</ol>
+<p>実記事を 1 本も書かずに、司令塔の規則が隔離実行の下流へ届かない構造的な穴が見つかった瞬間でした。この検出を受けて、直ちに次の 2 点を修正しました。</p>
+<ol>
+<li>設計工程の照合ステップに「比喩の事実を調査結果と一つずつ突き合わせる」を追加し、調査未確認や「経験として語らせる」判定のものは、構造案の該当場面に「誰の経験として言わせるか」と「断定しない（調査未確認）」を明記する契約へ改めた（理由として、執筆工程は隔離実行で司令塔の規則を読めず、構造案に書かれた指示しか届かない旨も記載した）。</li>
+<li>調査工程が、比喩の事実の判定結果を保存ファイル本文に書き出すよう追記し、セッションをまたいだ設計工程が照合できるようにした。</li>
+</ol>
+<p>読者が自分のスキル群の変更検収にそのまま応用できるよう、<code>Read</code> 限定の模擬走行をサブエージェントへ指示するプロンプトの最小例を示します。</p>
+<p>ファイル: <code>prompts/skill-dry-run.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#4C4F69">あなたはスキル仕様の机上検収を担当するサブエージェントです。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 制約</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 使用してよいツールは </span><span style="color:#40A02B">`Read`</span><span style="color:#4C4F69"> のみとします。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#40A02B"> `Skill`</span><span style="color:#4C4F69"> ツールは使用しないでください（セッション開始時の読み込み状態や worktree 外の旧版ではなく、変更後のファイル本文だけで判断するため）。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> ファイルの編集やコマンド実行は行わないでください。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 読み込むファイル（すべて絶対パスで全文 Read すること）</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">1.</span><span style="color:#40A02B"> `/path/to/repo/.claude/skills/orchestrator/SKILL.md`</span></span>
+<span class="line"><span style="color:#179299">2.</span><span style="color:#40A02B"> `/path/to/repo/.claude/skills/planning/SKILL.md`</span></span>
+<span class="line"><span style="color:#179299">3.</span><span style="color:#40A02B"> `/path/to/repo/.claude/skills/fact-research/SKILL.md`</span></span>
+<span class="line"><span style="color:#179299">4.</span><span style="color:#40A02B"> `/path/to/repo/.claude/skills/outline-design/SKILL.md`</span></span>
+<span class="line"><span style="color:#179299">5.</span><span style="color:#40A02B"> `/path/to/repo/.claude/skills/draft-writer/SKILL.md`</span></span>
+<span class="line"><span style="color:#179299">6.</span><span style="color:#40A02B"> `/path/to/repo/docs/glossary.md`</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 模擬走行する場面</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">読み込んだ文面だけに従った場合、以下の各場面でどの工程がどう振る舞うかを追い、指示が途切れる箇所や未定義の契約を報告してください。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 場面 1: 企画工程から調査工程へ渡す引数に </span><span style="color:#40A02B">`比喩の事実`</span><span style="color:#4C4F69"> 欄そのものが欠落している場合</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 場面 2: </span><span style="color:#40A02B">`比喩の事実: なし`</span><span style="color:#4C4F69"> と明示して調査工程へ渡した場合</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 場面 3: 調査工程で「未確認」と判定された比喩の事実が設計工程へ渡った場合</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 場面 4: 設計工程の途中で、調査工程で調べていない新しい比喩の事実を構造案へ追加したくなった場合（執筆工程は </span><span style="color:#40A02B">`context: fork`</span><span style="color:#4C4F69"> で動く前提）</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 報告形式</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">場面ごとに「到達できるか／途切れるか」を明記し、途切れる場合は「どのファイルのどの工程で、どの規則・引数・出力形式が欠けているか」を箇条書きで示してください。</span></span>
+<span class="line"></span></code></pre>
+<p>このプロンプトでは、<code>Read</code> 限定かつ <code>Skill</code> ツール不使用を明示することで、親の会話の記憶を断った状態で「文面だけで伝達経路が閉じているか」を検証しています。特に場面 4 のように「工程の途中で新しく入った項目が、隔離実行の下流へどう渡るか」を問うことで、親スキル止まりの規則を浮かび上がらせやすくなります。</p>
+<h2 id="メリットの裏にあるトレードオフと適用限界">メリットの裏にあるトレードオフと適用限界</h2>
+<p><code>Read</code> 限定の模擬走行と下流契約の明示は実記事 0 本で伝達漏れを検出できましたが、万能ではありません。一次記録の範囲から見える限界とトレードオフを 4 点挙げます。</p>
+<ul>
+<li><strong>模擬走行の検出力は「場面の問い方」に依存する</strong>: 今回の模擬走行では、変更後 6 ファイルを読み込ませたうえで 4 つの具体的な境界場面を呼び出し側から提示しました。穴を見つけた場面 4 の問い無しで、エージェントが自律的に同じ伝達漏れへ気づいたかは切り分けていません。想定していないエッジケースは机上模擬でも漏れます。</li>
+<li><strong>修正後の実執筆での出力確認は未検証である</strong>: 設計工程の構造案へ書き出す契約へ直したあと、実際の連載記事執筆（設計工程から執筆工程）を実機で回して「経験として語らせる」指示が出力本文に反映されたかは、本記録の時点で未検証です。模擬走行で確かめられるのは「文面上の伝達経路が閉じているか」であり、「実走でモデルが指示どおりに出力するか」までは保証しません。</li>
+<li><strong><code>context: fork</code> と専用エージェント指定の交絡は切り分けていない</strong>: 本パイプラインでは <code>context: fork</code> に加えて専用エージェント指定も併用していたため、隔離コンテキストとカスタムエージェント定義のどちらがどの程度影響したかの切り分け実験は行っていません。また、模擬走行をせずに次記事を実走させた場合にどの工程で欠陥が顕在化したかも未計測です。</li>
+<li><strong>下流へ契約を明示するほど同期コストが増える</strong>: 親スキルに 1 箇所書くだけで済ませていた規則を、企画・調査・設計・執筆の各 <code>SKILL.md</code> と中間ファイル形式へ展開すると、仕様変更時に複数ファイルを同期させる手間が増えます。書いた指示を下流が読まなくなるドリフトは、以前 <a href="/blog/ai-worker-doc-impl-mismatch">手順書と実装の食い違いを点検した記事</a> で扱った課題とも共通します。</li>
+</ul>
+<p>運用面の気がかりも残っています。今回の検証方法自体を私から細かく指定したわけではなく、これまでの蓄積からエージェント側が組み立てた側面があります。学んだことを自動的に積んでいく仕組みは作ったものの、それが実際にどのように影響しているのかはいまいち計り切れず、今後マシンの買い替えなどでこれまでの学習内容がどうなってしまうのか心配でもあります。</p>
+<h2 id="前提が変われば結論はどう変わるか">前提が変われば結論はどう変わるか</h2>
+<p>スキルやプラグインの評価基盤は急速に整いつつあります。Claude Code v2.1.269 以降では <code>claude plugin eval</code> が提供されており、個人・プロジェクトの <code>CLAUDE.md</code> や設定、他スキルを一切読み込まないクリーン隔離環境で、プラグインあり／なしの対照比較や CI での閾値判定（<code>--trust-plugin</code>・<code>--json</code>・<code>--threshold</code>）を回せるようになっています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。また、<code>skill-creator</code> でもチーム固有ワークフローへの忠実度（Encoded preference 型スキル）を評価する仕組みが整備されつつあり<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>、手動チェックを独立スキルや PR ゲートへ昇格させる検証ループの型も示されています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>こうした自動 eval が普及すれば、定型的な発火テストや回帰チェックを毎回手作業で模擬走行する必要は薄れます。一方で、「隔離された工程にどの入力ファイル・引数欄経由で規則を届けるか」という工程間インターフェースの設計と、仕様変更直後に実走コストを掛けず文面の隙間を素早く洗う机上模擬の価値は、自動 eval の前段に置く軽量なチェックとして引き続き残ります。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-claude-code-の-context-fork-では-claudemd-のルールも読まれなくなりますか">Q. Claude Code の <code>context: fork</code> では <code>CLAUDE.md</code> のルールも読まれなくなりますか？</h3>
+<p><strong>A.</strong> いいえ、通常の <code>context: fork</code> スキルでは <code>CLAUDE.md</code> 階層は読み込まれますが、親の会話履歴や親スキル（司令塔）の本文は引き継がれません。例外として、<code>agent: Explore</code> や <code>agent: Plan</code> を指定した場合は <code>CLAUDE.md</code> と <code>git status</code> も初期読み込みから除外されます。</p>
+<h3 id="q-スキル修正後の模擬走行で-skill-ツールではなく-read-ツール限定を使うのはなぜですか">Q. スキル修正後の模擬走行で <code>Skill</code> ツールではなく <code>Read</code> ツール限定を使うのはなぜですか？</h3>
+<p><strong>A.</strong> 当時の検収では「<code>Skill</code> ツールではキャッシュの旧版が載る」と判断し、変更後の 6 ファイルを絶対パスで直接 <code>Read</code> させました。worktree などで <code>Skill</code> ツールの読み込み元と変更ファイルが一致しない可能性がある状況では、絶対パスの <code>Read</code> で確実に新版を読ませられます。また、別のサブエージェントで新しく始める設計自体は、前回の状態や開発プロセスの文脈を持ち込まないクリーンコンテキストで評価を開始する一般原則とも合致します。</p>
+<h3 id="q-read-限定の模擬走行と-claude-plugin-eval-などの実走テストはどう使い分ければよいですか">Q. <code>Read</code> 限定の模擬走行と <code>claude plugin eval</code> などの実走テストはどう使い分ければよいですか？</h3>
+<p><strong>A.</strong> スキル変更直後の伝達経路の穴探しには低コストな <code>Read</code> 限定の模擬走行を使い、実出力の品質やモデル変更時の回帰確認には <code>claude plugin eval</code> 等の実走評価を使うのが合理的です。模擬走行は「文面上の隙間」を実記事 0 本で見つけられますが、実際にモデルが指示どおりに出力するかまでは保証しないため、役割が補完関係にあります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><code>context: fork</code> は会話フォークとは別機構であり、親の会話履歴や親スキル（司令塔）の本文を引き継がないため、下流工程に守らせたい規則は対象スキルの <code>SKILL.md</code> か引数・入力ファイルへ明示する必要がある。</li>
+<li>工程間の引数仕様に専用欄が無い項目は黙って作業対象から落ちやすいため、欄を分けたうえで「欄そのものが欠落している場合は『なし』とみなさず報告して終了する」契約を置くと見落としを防ぎやすい。</li>
+<li>スキル変更後の検収では、別サブエージェントにツールを <code>Read</code> だけに制限して変更後ファイル群を読ませる机上模擬を行うことで、実走コストを掛けずに「親から子へ届かない規則」を検出できる。</li>
+<li>机上模擬は提示した境界場面の設計に依存し、実際の執筆出力で指示が効くかまでは保証しないため、文面の伝達経路チェックとして位置づけ、実走評価や実機確認と組み合わせて運用する。</li>
+</ul>
+<p>AI エージェントのスキル分業設計、コンテキスト隔離に伴う品質ゲートの整備、ワークフローの検証設計について、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://code.claude.com/docs/en/skills">Extend Claude with skills</a> Anthropic、Claude Code Docs（参照日: 2026-11-28）。<code>context: fork</code> が会話フォークではなく会話履歴を見ない独立サブエージェントであること・ガイドラインのみでは出力しないことは <code>Run skills in a subagent</code>、<code>arguments</code> / <code>$ARGUMENTS</code> / <code>$N</code> の展開仕様は <code>Frontmatter reference</code>・<code>Pass arguments to skills</code>。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a> Anthropic、Claude Code Docs（参照日: 2026-11-28）。非フォークサブエージェントの起動時コンテキスト構成と <code>Explore</code> / <code>Plan</code> が <code>CLAUDE.md</code>・<code>git status</code> を省略する仕様は <code>Manage subagent context</code> → <code>What loads at startup</code>、会話フォーク（<code>/subtask</code>・<code>/fork</code>）と非フォークサブエージェントの比較表は <code>Fork the current conversation</code> → <code>How forks differ from other subagents</code>。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-2-4" data-footnote-backref="" aria-label="Back to reference 2-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-2-5" data-footnote-backref="" aria-label="Back to reference 2-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-2-6" data-footnote-backref="" aria-label="Back to reference 2-6" class="data-footnote-backref">↩<sup>6</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://agentskills.io/skill-creation/evaluating-skills">Evaluating skill output quality</a> Agent Skills 公式ドキュメント（参照日: 2026-11-28）。各 eval 実行をクリーンコンテキストで開始し <code>SKILL.md</code> の記述だけに従わせる原則は <code>Running evals</code> → <code>Spawning runs</code>。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://code.claude.com/docs/en/plugin-evals">Test plugins with evals</a> Anthropic、Claude Code Docs（参照日: 2026-11-28）。Claude Code v2.1.269+ 要件は <code>Requirements</code>、CI オプション（<code>--trust-plugin</code>・<code>--json</code>・<code>--threshold</code>）は <code>Run evals in CI</code>、個人・プロジェクトの <code>CLAUDE.md</code> や他スキルを読み込まない隔離実行は <code>What a run can access</code> → <code>How runs are isolated</code>。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills">Improving skill-creator: Test, measure, and refine Agent Skills</a> Anthropic、2026年3月3日。Capability uplift と Encoded preference の 2 類型は <code>Two kinds of skills</code>、eval による検証は <code>Using evals to test and improve skills</code>。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://claude.com/resources/articles/building-verification-loops-in-claude-code-with-skills">Building verification loops in Claude Code with skills</a> Delba de Oliveira（Anthropic）、2026年7月22日。手動チェックを検証ループ化・PR ゲートへ昇格させる配置パターンは <code>Match the check to where it runs</code>。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

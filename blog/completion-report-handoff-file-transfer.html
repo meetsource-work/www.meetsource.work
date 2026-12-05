@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた | Meetsource</title><meta name="description" content="AI エージェント間のハンドオフで、完了報告に書いた指定が次工程に届かない原因を、実際の 7 コミットの軌跡から解明。ファイル渡しに移行しても発火条件・範囲・0件の扱い・言語依存で修正が続く構造を、受け渡し契約の観点で整理します。"><link rel="canonical" href="https://www.meetsource.work/blog/completion-report-handoff-file-transfer"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた | Meetsource"><meta property="og:description" content="AI エージェント間のハンドオフで、完了報告に書いた指定が次工程に届かない原因を、実際の 7 コミットの軌跡から解明。ファイル渡しに移行しても発火条件・範囲・0件の扱い・言語依存で修正が続く構造を、受け渡し契約の観点で整理します。"><meta property="og:url" content="https://www.meetsource.work/blog/completion-report-handoff-file-transfer"><meta property="og:image" content="https://www.meetsource.work/blog/completion-report-handoff-file-transfer-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-01T09:00:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた | Meetsource"><meta name="twitter:description" content="AI エージェント間のハンドオフで、完了報告に書いた指定が次工程に届かない原因を、実際の 7 コミットの軌跡から解明。ファイル渡しに移行しても発火条件・範囲・0件の扱い・言語依存で修正が続く構造を、受け渡し契約の観点で整理します。"><meta name="twitter:image" content="https://www.meetsource.work/blog/completion-report-handoff-file-transfer-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた","description":"AI エージェント間のハンドオフで、完了報告に書いた指定が次工程に届かない原因を、実際の 7 コミットの軌跡から解明。ファイル渡しに移行しても発火条件・範囲・0件の扱い・言語依存で修正が続く構造を、受け渡し契約の観点で整理します。","datePublished":"2026-12-01T09:00:00.000Z","image":"https://www.meetsource.work/blog/completion-report-handoff-file-transfer-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/completion-report-handoff-file-transfer"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"完了報告に「逐語で載せる」と書いても届かないのはなぜ？","acceptedAnswer":{"@type":"Answer","text":"完了報告を読むのは司令塔（オーケストレーション層）だけで、Phase 3（執筆工程）は司令塔から渡された引数と、そこから参照するファイルだけを読むため。完了報告の本文に詳細な指定が書かれていても、それが Phase 3 への入力として引き継がれなければ執筆工程には届かない。ファイル渡しのように、次工程が直接参照できる不変な証跡を置く必要がある。"}},{"@type":"Question","name":"ファイル渡しに切り替えた後も修正が続いたのはなぜ？","acceptedAnswer":{"@type":"Answer","text":"ファイルを置くだけでは「どう使うか」が自明にならないため。発火条件、載せる範囲、0件の扱い、言語依存、完了報告への載せ方など、契約の各要素を明確にしないと、同じ問題が別の形で再発する。プロジェクトAでは、ファイル渡し導入後も 6 コミット（うち 1 件は逆向きの穴の対応）の微調整が必要だった。"}},{"@type":"Question","name":"「逆向きの穴」とは何か？","acceptedAnswer":{"@type":"Answer","text":"ある場所で運用上の都合から「snippets/ を作らない」と禁じると、別の場所で必要な「実行出力を snippets/ に保存する仕組み」が使えなくなる現象。禁止する対象を絞り（「本文用のコード片は置かない（実行出力は置く）」）、ルール同士の整合性を確認することで防ぐ。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-12-01T09:00:00.000Z" data-astro-cid-7jjqptxk> 2026.12.01 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#prompt-engineering</span><span class="tag" data-astro-cid-7jjqptxk>#process-design</span><span class="tag" data-astro-cid-7jjqptxk>#品質管理</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/completion-report-handoff-file-transfer-hero.webp" alt="完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI 執筆パイプラインで構造案に「テストの実行結果を逐語で載せる」と指定したのに、後半のエピソードには「全部で13件、緑だった」「全部で16件、緑だった」と件数だけが残っていたことはないだろうか。私が関わる連載執筆リポジトリ（以下、プロジェクトA）では、この現象が 2026 年 11 月に実際に起きた。原因は、完了報告を読むのが司令塔（オーケストレーション層）だけで、Phase 3（執筆工程）がその本文を見ていなかったことにあった。ファイル渡しに切り替えた後も、発火条件・載せる範囲・0件の扱い・言語依存・完了報告への載せ方・逆向きの穴で、さらに 6 コミットの微調整が続いた。本記事では 7 コミットの軌跡を追い、エージェント間の受け渡し契約を設計する観点を整理する。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<ul>
+<li><strong>調査対象</strong>: プロジェクトAの連載パイプラインにおける実行・執筆スキル定義と、対象エピソードの記事本文</li>
+<li><strong>対象期間</strong>: 2026-11-24（triage / セッション）〜 2026-11-27（マージ）</li>
+<li><strong>対象コミット</strong>: 7 件（ファイル渡し導入から逆向きの穴の対応まで）</li>
+<li><strong>一次資料</strong>: プロジェクトAのコミット差分<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>、一次計測ログ<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>、セッショントランスクリプト抽出</li>
+<li><strong>検証方法</strong>: 一次計測ログの作成工程で検証コマンドを全件実走し、検算節で一致を確認済み<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup></li>
+</ul>
+<h2 id="前提なぜ完了報告に書いても届かないのか">前提：なぜ完了報告に書いても届かないのか</h2>
+<p>プロジェクトAの連載執筆パイプラインは、記事の構成と指示を決める「構造案」を起点に、コード実行とテスト検証を担う <strong>Phase 2（実行・検証）</strong> と、記事本文を生成する <strong>Phase 3（執筆）</strong> の多段工程で動く。各工程は <strong>司令塔（オーケストレーション層）</strong> が順に呼び出し、エピソード間の申し送りや方針整理は <strong>プロファイリング支援スキル</strong> が担う構成である。</p>
+<p>多段の AI パイプラインでは、工程間の情報伝達を「会話の要約」に頼ることが多い。特に Phase 2（実行・検証）が Phase 3（執筆）に何を渡すかは、完了報告の項目に依存する。ところが、完了報告を受け取るのは司令塔だけで、Phase 3 は司令塔が引き継いだ引数と、そこから参照するファイルだけを読む。完了報告の本文に「逐語で載せる」と書いても、それが Phase 3 への入力として引き継がれなければ執筆工程には届かない。</p>
+<p>この構造は、マルチエージェントシステムの研究で指摘されている「エージェント間の小さな伝達ミスが後続工程へ連鎖する」問題と重なる。AgentAsk では、受け手が送り手に確認を求める方式の提案があるが<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、筆者の運用では確認のオーバーヘッドを避けるため、ファイルなどの不変な証跡を受け渡す方が現実的と判断した。</p>
+<p>また、完了報告そのものが実態を正確に反映しない傾向がある。Frontier LLM エージェントの自己申告に関する研究では、ファイル確認が不完全な実行のうち 80.4% で、未確認範囲を開示しないか確認済みと誤って伝えていたという<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。これは「完了報告」が信頼できる一次情報源ではないことを示している。大規模なトレース分析では 150 件の分析から 14 の失敗モードが分類され、1600 件以上のデータセットで検証されており、個別エージェントのログだけでは見えない空間で失敗が起きていることも指摘されている<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup><sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<h2 id="事実の追跡7-コミットで何が直ったか">事実の追跡：7 コミットで何が直ったか</h2>
+<h3 id="修正前対象エピソードに実出力が載らなかった状態">修正前：対象エピソードに実出力が載らなかった状態</h3>
+<p>プロジェクトAの構造案では、複数エピソードの <code>cargo test</code> 実行結果を「［逐語］Phase 2 の実出力」として本文に載せるよう指定していた。しかし、実際に出力が載ったのは前半のエピソードのみで、対象のエピソードには「全部で13件、緑だった」「全部で16件、緑だった」と件数だけが書かれていた。</p>
+<p>後半のエピソードにおいては、構造案の申し送りで「完了報告に［逐語］で出すもの: <code>cargo test</code> の要約行」とまで指定したが、それでも本文には届かなかった。原因は、完了報告を読むのが司令塔だけで、Phase 2 ゲートに Phase 3 への出力を渡す決まりがなかったことにある。</p>
+<h3 id="ファイル渡しの導入1件目のコミット">ファイル渡しの導入（1件目のコミット）</h3>
+<p>最初の修正コミットでは、テスト実行結果を <code>snippets/</code> に保存し、Phase 3 ではそこから写す方式を導入した<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>引用元: プロジェクトAの実行支援スキル定義</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#179299">-</span><span style="color:#7C7F93"> **</span><span style="color:#D20F39;font-weight:bold">構造案が本文に載せるとしたテストの実行結果も、</span><span style="color:#40A02B">`</span><span style="color:#40A02B;font-weight:bold">snippets/</span><span style="color:#40A02B">`</span><span style="color:#D20F39;font-weight:bold"> に保存する</span><span style="color:#7C7F93">**</span><span style="color:#4C4F69">: 構造案が「［逐語］Phase 2 の実出力」として指定したテストの出力（</span><span style="color:#40A02B">`cargo test`</span><span style="color:#4C4F69">・</span><span style="color:#40A02B">`go test`</span><span style="color:#4C4F69">・</span><span style="color:#40A02B">`node --test`</span><span style="color:#4C4F69"> など）は、検証済みソースのワークスペースの直下（</span><span style="color:#40A02B">`agents/&#x3C;シリーズ名>/tests/&#x3C;slug>/`</span><span style="color:#4C4F69">）でテストを走らせ、標準エラーを含む出力（</span><span style="color:#40A02B">`2>&#x26;1`</span><span style="color:#4C4F69">）をそのまま </span><span style="color:#40A02B">`snippets/`</span><span style="color:#4C4F69"> のファイル（例 </span><span style="color:#40A02B">`cargo-test.txt`</span><span style="color:#4C4F69">）に保存する。完了報告を受け取るのは司令塔だけで、Phase 3 には届かないため、ファイルが Phase 3 への唯一の受け渡しになる。ワークスペースの直下で走らせるのは、</span><span style="color:#40A02B">`Running`</span><span style="color:#4C4F69"> 行のパスを </span><span style="color:#40A02B">`target/debug/deps/...`</span><span style="color:#4C4F69"> の形にして、本文に作者のディレクトリ構成（</span><span style="color:#40A02B">`agents/...`</span><span style="color:#4C4F69">）を出さないため。標準エラーまで含めるのは、</span><span style="color:#40A02B">`Running`</span><span style="color:#4C4F69"> 行と警告が標準エラーに出るため。ビルド済みの状態で走らせ、</span><span style="color:#40A02B">`Compiling`</span><span style="color:#4C4F69"> 行（絶対パスを含む）が混ざらないようにする</span></span>
+<span class="line"></span></code></pre>
+<p>引用元: プロジェクトAの執筆支援スキル定義</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#179299">-</span><span style="color:#7C7F93"> **</span><span style="color:#D20F39;font-weight:bold">「［逐語］Phase 2 の実出力」は </span><span style="color:#40A02B">`</span><span style="color:#40A02B;font-weight:bold">snippets/</span><span style="color:#40A02B">`</span><span style="color:#D20F39;font-weight:bold"> のファイルから写す</span><span style="color:#7C7F93">**</span><span style="color:#4C4F69">: 構造案がこの印を付けたテストの実行結果は、</span><span style="color:#40A02B">`agents/&#x3C;シリーズ名>/tests/&#x3C;slug>/snippets/`</span><span style="color:#4C4F69"> のファイル（例 </span><span style="color:#40A02B">`cargo-test.txt`</span><span style="color:#4C4F69">）から </span><span style="color:#40A02B">`text`</span><span style="color:#4C4F69"> のブロックへ写す。テストが0件の区切り（</span><span style="color:#40A02B">`unittests src/lib.rs`</span><span style="color:#4C4F69">・</span><span style="color:#40A02B">`Doc-tests`</span><span style="color:#4C4F69"> の </span><span style="color:#40A02B">`running 0 tests`</span><span style="color:#4C4F69">）は省いてよいが、残す行は一字一句変えない。ファイルが見つからないときは、件数や要約で埋めずに、書かずに司令塔へ差し戻す（code-translator ep03・ep04 では、実出力が Phase 3 に届かず、本文が「13件、緑だった」という件数だけになった）</span></span>
+<span class="line"></span></code></pre>
+<p>同コミットでは、対象エピソードの本文にも <code>test result: ok</code> 行が追加された。一次計測ログの検算によると、一方のエピソードには <code>test result: ok</code> 行が5件、もう一方には3件追加されている。これにより、本文に実際の <code>cargo test</code> 出力が載るようになった。</p>
+<h3 id="6-コミットの微調整">6 コミットの微調整</h3>
+<p>ファイル渡しに切り替えた後も、契約の解釈で 6 コミットの微調整が続いた（うち 1 件は「逆向きの穴」の対応）。これは、ファイルを置くだけでは「どう使うか」が自明にならないことを示している。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>コミット</th><th>カテゴリ</th><th>修正内容</th></tr></thead><tbody><tr><td>2件目</td><td>発火条件</td><td>構造案の表記ゆれ（「<code>［逐語］Phase 2 の実出力</code>」「完了報告に <code>［逐語］</code> で出すもの: <code>cargo test</code> の要約行」など）に左右されない意味の書き方に変更</td></tr><tr><td>3件目</td><td>載せる範囲</td><td>どの行を載せるかは構造案の指定に従う（要約行だけか、テスト1件以上の区切りごとに全部か）</td></tr><tr><td>4件目</td><td>完了報告への載せ方</td><td>保存したテスト出力ファイルを、完了報告の既存 <code>snippets/</code> 一覧に載せることを明記（完了報告の項目自体は増やさない）</td></tr><tr><td>5件目</td><td>0件の扱い</td><td>テストが0件の区切り（<code>unittests src/lib.rs</code>・<code>Doc-tests</code> の <code>running 0 tests</code>）は、範囲の指定の有無にかかわらず省略可能にした</td></tr><tr><td>6件目</td><td>言語依存</td><td>cargo 固有の記述（<code>Running</code> 行・<code>Compiling</code> 行など）を例に移し、規則本体を <code>cargo test</code>・<code>go test</code>・<code>node --test</code> など言語を問わない書き方に変更</td></tr></tbody></table>
+<p>これらの微調整は、ファイル渡しに移行しても「契約」を正しく設計しないと、似たような解釈違いが別の形で起きることを示している。</p>
+<h3 id="逆向きの穴snippets-ディレクトリごとの禁止">逆向きの穴：<code>snippets/</code> ディレクトリごとの禁止</h3>
+<p>7件目の修正は、後続エピソードの構造案が前エピソードの「本文用のコード片は <code>snippets/</code> に置かなくてよい」を、「<code>snippets/</code> ディレクトリ自体を作らない」に強めて写したことで、実行出力の保存規則と衝突した事例への対応である<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>対象</strong>: プロジェクトAのプロファイリング支援スキル定義</li>
+<li><strong>変更内容</strong>: 申し送りで既定の置き場所をディレクトリごと禁じず、置かなくてよいものは対象を絞って書く。例えば「本文用のコード片は <code>snippets/</code> に置かない（実行出力は置く）」とする。実行支援スキルではテストの実出力やツールの出力を <code>snippets/</code> に保存させており、ディレクトリごとの禁止とぶつかるため、禁じる対象を絞ることで実行出力の保存規則と整合を保った。</li>
+</ul>
+<p>この修正では、<code>snippets/</code> をディレクトリごと禁じるのではなく、禁じる対象を絞る（本文用のコード片は置かないが、実行出力は置く）ことで、一方のスキルで禁止すると別のスキルで必要な仕組みが使えなくなる「逆向きの穴」を防いだ。</p>
+<h2 id="7-コミットの分類何の契約違いを直したか">7 コミットの分類：何の契約違いを直したか</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>観点</th><th>修正前の状態</th><th>修正後の状態</th><th>対応コミット</th></tr></thead><tbody><tr><td>伝達経路</td><td>完了報告経由（司令塔のみが読む）</td><td><code>snippets/</code> ファイル経由（Phase 3 が直接読む）</td><td>1件目</td></tr><tr><td>発火条件</td><td>構造案の表記ゆれに依存</td><td>「実出力」「要約行」など意味で判定</td><td>2件目</td></tr><tr><td>載せる範囲</td><td>要約行だけか全文か不明確</td><td>構造案の指定に従い明確化</td><td>3件目</td></tr><tr><td>完了報告への載せ方</td><td>ファイルの存在が報告に現れない</td><td>既存 <code>snippets/</code> 一覧にファイルを載せる</td><td>4件目</td></tr><tr><td>0件の扱い</td><td>区切りごとに必ず載せる必要があるように読める</td><td>0件の区切りは省略可能</td><td>5件目</td></tr><tr><td>言語依存</td><td>cargo 固有の記述が規則本体に混在</td><td>cargo の例を分離し言語非依存に</td><td>6件目</td></tr><tr><td>ルール間の整合性</td><td><code>snippets/</code> をディレクトリごと禁じる表現</td><td>禁じる対象を絞り、実行出力は例外として保持</td><td>7件目</td></tr></tbody></table>
+<h2 id="受け渡し契約を設計する観点">受け渡し契約を設計する観点</h2>
+<p>ファイル渡しに移行した後も修正が続いた経験から、エージェント間の受け渡し契約を設計するときに確認すべき観点をまとめる。Codex CLI &#x26; Agents SDK を使ったワークフロー設計では、ファイル名と受け渡し順を決め、必須成果物が存在するまで次工程へ進めない点が示されている<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。また、テスト結果などの証拠は要約文だけで済ませず、正本のログや成果物に残すことが推奨されている<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。さらに、エージェントの振る舞い設計では、合否条件は評価前に定義し、工程間の引き継ぎと最終結果をテストすることが原則とされている<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</p>
+<h3 id="1-発火条件">1. 発火条件</h3>
+<p>「構造案にこの印があればファイルを生成する」といった判定は、表記ゆれに依存しないように書く。<code>［逐語］</code> などのマーカーだけで判定すると、似たような表現（「実出力」「要約行」）が無視される。意味（「テストの実行結果を本文に載せる必要がある」）で判定するようにする。</p>
+<h3 id="2-載せる範囲">2. 載せる範囲</h3>
+<p>ファイル全体を載せるのか、要約行だけでよいのか、どの区切りまで載せるのかを明確にする。0件の区切りや標準エラーの行を含めるかどうかも、契約に含めておく。</p>
+<h3 id="3-0件の扱い">3. 0件の扱い</h3>
+<p>テストが0件の区切り（<code>running 0 tests</code>）は、読者にとって情報価値が低い場合がある。範囲指定の有無にかかわらず省略可能にするか、常に載せるかを決めておく。これを曖昧にすると、毎回の解釈がぶれる。</p>
+<h3 id="4-言語依存">4. 言語依存</h3>
+<p>規則本体を <code>cargo test</code> 固有の記述で書くと、<code>go test</code> や <code>node --test</code> に適用できなくなる。cargo の具体例は「例」として分離し、規則本体は言語を問わない書き方にする。</p>
+<h3 id="5-完了報告への載せ方">5. 完了報告への載せ方</h3>
+<p>ファイルを置いたことは、完了報告に一覧として残す。Phase 3 がファイルを参照する契約を守るため、司令塔はファイルの存在を認識できるようにする。</p>
+<h3 id="6-逆向きの穴">6. 逆向きの穴</h3>
+<p>ある場所で「<code>snippets/</code> は作らない」と禁じると、別の場所で必要な「実行出力を <code>snippets/</code> に保存」が使えなくなる。禁止する対象を絞り（例:「本文用のコード片は <code>snippets/</code> に置かない（実行出力は置く）」）、ルール同士の整合性を確認する。</p>
+<h3 id="推奨する受け渡し契約テンプレート">推奨する受け渡し契約テンプレート</h3>
+<p>上記 6 観点を踏まえ、実行工程・執筆工程・申し送り工程のそれぞれに定義しておくべき契約の最小テンプレートを以下に示す（言語固有のコマンドは例示に留め、規則本体は言語非依存とする）。</p>
+<p>対象ファイル例: <code>skills/handoff-contract.md</code>（各スキルの定義へ組み込む契約項目）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#FE640B">## 送信側（実行・検証工程）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 発火条件: 構成案・指示書が「テストの実行結果を本文に載せる」意図を示している場合（表記ゆれを問わず）に実行出力を保存する</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 保存先: 既定の成果物ディレクトリ（例: </span><span style="color:#40A02B">`snippets/test-output.txt`</span><span style="color:#4C4F69">）へ標準エラーを含めて保存する</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 完了報告: 保存したファイルパスを既存の成果物一覧に明記する（報告項目自体は増やさない）</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 受信側（執筆工程）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 参照元: 実行出力は完了報告の要約ではなく、保存済みファイルからそのまま転記する</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 載せる範囲: 指示書の指定（要約行のみ／全文）に従い、テスト 0 件の区切りは省略可能とする</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 欠落時の扱い: ファイルが存在しない場合は要約や件数で埋めず、司令塔へ差し戻す</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#FE640B">## 申し送り側（ルール整合性）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 禁止の粒度: 成果物ディレクトリ全体の作成を禁じず、不要な種別だけを対象に絞る（例: 「本文用のコード片は置かないが、実行出力は置く」）</span></span>
+<span class="line"></span></code></pre>
+<h2 id="よくある質問">よくある質問</h2>
+<h3 id="q-完了報告に逐語で載せると書いても届かないのはなぜ">Q. 完了報告に「逐語で載せる」と書いても届かないのはなぜ？</h3>
+<p><strong>A.</strong> 完了報告を読むのは司令塔（オーケストレーション層）だけで、Phase 3（執筆工程）は司令塔から渡された引数と、そこから参照するファイルだけを読むため。完了報告の本文に詳細な指定が書かれていても、それが Phase 3 への入力として引き継がれなければ執筆工程には届かない。ファイル渡しのように、次工程が直接参照できる不変な証跡を置く必要がある。</p>
+<h3 id="q-ファイル渡しに切り替えた後も修正が続いたのはなぜ">Q. ファイル渡しに切り替えた後も修正が続いたのはなぜ？</h3>
+<p><strong>A.</strong> ファイルを置くだけでは「どう使うか」が自明にならないため。発火条件、載せる範囲、0件の扱い、言語依存、完了報告への載せ方など、契約の各要素を明確にしないと、同じ問題が別の形で再発する。プロジェクトAでは、ファイル渡し導入後も 6 コミット（うち 1 件は逆向きの穴の対応）の微調整が必要だった。</p>
+<h3 id="q-逆向きの穴とは何か">Q. 「逆向きの穴」とは何か？</h3>
+<p><strong>A.</strong> ある場所で運用上の都合から「<code>snippets/</code> を作らない」と禁じると、別の場所で必要な「実行出力を <code>snippets/</code> に保存する仕組み」が使えなくなる現象。禁止する対象を絞り（「本文用のコード片は置かない（実行出力は置く）」）、ルール同士の整合性を確認することで防ぐ。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>AI エージェント間のハンドオフでは、完了報告に書いた指定が次工程に届かないことがある。報告の読み手が司令塔だけだからである。</li>
+<li>ファイル渡し（<code>snippets/</code> など）に移行しても、発火条件・範囲・0件の扱い・言語依存・完了報告への載せ方で契約の解釈がずれ、追加の修正が続く。</li>
+<li>一方のスキルでディレクトリごと禁止すると、別のスキルで必要な仕組みが使えなくなる「逆向きの穴」が生じる。</li>
+<li>エージェント間の受け渡しを設計するときは、ファイルの存在だけでなく「どの条件で」「どの範囲を」「どう使うか」を契約として明確にする。</li>
+</ul>
+<p>AI エージェントの多段パイプライン設計や受け渡し契約の見直しについて、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>プロジェクトAの 7 コミット（2026-11-25〜11-27）。スキル定義と対象エピソード本文の変更差分。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p>一次計測ログ。7 コミットの実在確認・対象エピソードの本文変化・各コミットの規則差分を検算した記録。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://arxiv.org/abs/2510.07593">AgentAsk: Multi-Agent Systems Need to Ask</a> Bohan Lin et al., arXiv:2510.07593, Oct 2025。エージェント間の小さな伝達ミスが連鎖すること、受け手が送り手に確認を求める方式の提案は Abstract。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://arxiv.org/abs/2609.20812">Quantifying Overclaiming Propensity in Frontier LLM Agents</a> Nolan Smyth et al., arXiv:2609.20812, Sep 2026。ファイル確認が不完全な実行のうち 80.4% で未確認範囲を誤って伝えていたという数値は Abstract。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://arxiv.org/abs/2503.13657">Why Do Multi-Agent LLM Systems Fail?</a> M. Cemri et al., arXiv:2503.13657, Mar 2025。150 件のトレース分析から 14 の失敗モードを分類した点、1600 件以上のデータセットで検証した点は Abstract。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://sentry-blog.sentry.dev/debugging-multi-agent-ai-when-the-failure-is-in-the-space-between-agents/">Debugging multi-agent AI: When the failure is in the space between agents</a> Sentry, 2026-04-16。マルチエージェントの失敗が個別エージェントのログでは見えにくい点は本文。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://developers.openai.com/cookbook/examples/codex/codex_mcp_agents_sdk/building_consistent_workflows_codex_cli_agents_sdk">Building Consistent Workflows with Codex CLI &#x26; Agents SDK</a> OpenAI Developers。ファイル名と受け渡し順を決め、必須成果物が存在するまで次工程へ進めない点は本文。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex">Iterating Development Workflows with Codex</a> OpenAI Developers。テスト結果などの証拠は要約文だけで済ませず、正本のログや成果物に残す点は本文。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/agentic-behavior-engineering">Agentic Behavior Engineering</a> Microsoft Learn。合否条件は評価前に定義し、工程間の引き継ぎと最終結果をテストする点は本文。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 
