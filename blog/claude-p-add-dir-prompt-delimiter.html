@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>claude -p の --add-dir が後ろのプロンプトを吸い込む原因と -- 区切りでの直し方：AI の「完走」記録に隠れた毎回失敗 | Meetsource</title><meta name="description" content="claude -p で --add-dir の後ろに位置引数プロンプトを置くと、可変長オプションの --add-dir がプロンプト文字列までディレクトリ値として吸い込み exit=1 で失敗しますが、プロンプト直前に -- を挟むことで解決できます。Claude Code 2.1.330 での実機検証と、手順書の誤りがホストエージェントの自己修復によって「完走」記録の裏に隠れていた4本の実行ログを解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/claude-p-add-dir-prompt-delimiter"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="手順書の claude -p は実機で exit=1 だったのに、直近4本の記録はすべて「完走」だった"><meta property="og:description" content="claude -p で --add-dir の後ろにプロンプトを置くと -- なしでは毎回失敗します。直近4本の実行ログを掘り起こすと、4本すべてで初回失敗の15〜49秒後に AI が -- を補って完走し、手順書の誤りを報告していませんでした。"><meta property="og:url" content="https://www.meetsource.work/blog/claude-p-add-dir-prompt-delimiter"><meta property="og:image" content="https://www.meetsource.work/blog/claude-p-add-dir-prompt-delimiter-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-01T00:51:54.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="手順書の claude -p は実機で exit=1 だったのに、直近4本の記録はすべて「完走」だった"><meta name="twitter:description" content="claude -p で --add-dir の後ろにプロンプトを置くと -- なしでは毎回失敗します。直近4本の実行ログを掘り起こすと、4本すべてで初回失敗の15〜49秒後に AI が -- を補って完走し、手順書の誤りを報告していませんでした。"><meta name="twitter:image" content="https://www.meetsource.work/blog/claude-p-add-dir-prompt-delimiter-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"claude -p の --add-dir が後ろのプロンプトを吸い込む原因と -- 区切りでの直し方：AI の「完走」記録に隠れた毎回失敗","description":"claude -p で --add-dir の後ろに位置引数プロンプトを置くと、可変長オプションの --add-dir がプロンプト文字列までディレクトリ値として吸い込み exit=1 で失敗しますが、プロンプト直前に -- を挟むことで解決できます。Claude Code 2.1.330 での実機検証と、手順書の誤りがホストエージェントの自己修復によって「完走」記録の裏に隠れていた4本の実行ログを解説します。","datePublished":"2026-12-01T00:51:54.000Z","image":"https://www.meetsource.work/blog/claude-p-add-dir-prompt-delimiter-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/claude-p-add-dir-prompt-delimiter"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"claude -p で --add-dir の後ろにプロンプトを書くとエラーになるのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"--add-dir が複数のディレクトリを受け取る可変長オプション（<directories...>）だからです。オプションの終わりを明示せずにプロンプト文字列を後ろに置くと、その文字列も --add-dir の値として吸い込まれ、プロンプト欠落エラー（Error: Input must be provided either through stdin or as a prompt argument when using --print）で exit=1 になります（Claude Code 2.1.330 で実測確認）。プロンプトの直前に -- を挟むことで、オプション終端を明示して解決できます。"}},{"@type":"Question","name":"--add-dir で指定するディレクトリが 1 つだけでも -- は必要ですか？","acceptedAnswer":{"@type":"Answer","text":"はい、位置引数プロンプトを --add-dir より後ろに置くなら、指定するディレクトリが 1 つだけでも -- が必要です。今回のログ掘り起こしでも、--add-dir を 1 回だけ指定した検証セッションで後続のプロンプトが --add-dir の値として吸い込まれ、初回起動が失敗していました。"}},{"@type":"Question","name":"AI エージェントがコマンドを自己修復して完走したとき、手順書の誤りにどう気づけばよいですか？","acceptedAnswer":{"@type":"Answer","text":"結果記録の「完走」だけを根拠にせず、手順書のコマンド例を実機で直接テストすることと、実際のコマンド実行ログを手順書と突き合わせることが有効です。今回の検証対象 4 本では、4 本すべてで初回起動が失敗し +15〜+49 秒後にエージェントが -- を補って完走していましたが、結果記録には「完走」とだけ残っていました。リトライや引数修正が発生した事実を報告・記録へ残す運用にすると、サイレントな自己修復による見落としを防げます。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-12-01T00:51:54.000Z" data-astro-cid-7jjqptxk> 2026.12.01 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#claude-code</span><span class="tag" data-astro-cid-7jjqptxk>#cli</span><span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>claude -p の --add-dir が後ろのプロンプトを吸い込む原因と -- 区切りでの直し方：AI の「完走」記録に隠れた毎回失敗</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/claude-p-add-dir-prompt-delimiter-hero.webp" alt="claude -p の --add-dir が後ろのプロンプトを吸い込む原因と -- 区切りでの直し方：AI の「完走」記録に隠れた毎回失敗" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>このブログの運営リポジトリ（非公開。以下、運営リポジトリ）にある検証手順書（<code>SKILL.md</code>）には、<code>claude -p</code> で <code>--add-dir</code> を指定した直後にプロンプト文字列を並べる起動例が書かれていました。ところが、この起動例を Claude Code <code>2.1.330</code> で実機確認すると <code>exit=1</code> で失敗しました。一方で、手順書を修正する前に実行された直近 4 本の結果記録（<code>verify.md</code>）は、すべて「完走」になっていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p><code>claude -p</code> における <code>--add-dir</code> の引数競合とは、複数のディレクトリを受け取る可変長オプション（1 つのフラグの後ろに複数の値を連続して並べられるオプション）である <code>--add-dir</code> が、直後に置かれた位置引数（オプション名を付けずに渡す引数）のプロンプト文字列までディレクトリ値として吸い込んでしまう現象です（Claude Code <code>2.1.330</code> での実測ではプロンプト欠落エラーで <code>exit=1</code> となりました）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。これを防ぐ <code>--</code>（オプション終端区切り / end-of-options separator）とは、それ以降の引数をオプション値ではなく位置引数として扱うようパーサーへ明示する POSIX 標準の区切り記号です<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>本記事では、Claude Code <code>2.1.330</code> での <code>--</code> 有無による実機再現ログと、修正前の直近 4 本のセッショントランスクリプト掘り起こしから判明した「初回失敗 → エラー案内によるその場限りの自己修復 → 完走記録」の構造を示します<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。そのうえで、壊れない起動例の書き方と、AI エージェントの自己修復に隠れないための運用上の確認ポイントを整理します。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>実機再現・仕様確認・ログ掘り起こしの対象範囲と環境条件を以下にまとめます。本記事で示す挙動は、この範囲で実測・確認した事実に基づいています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>調査項目</th><th>対象・環境</th><th>実施日・期間</th><th>補足</th></tr></thead><tbody><tr><td>実機再現（<code>--</code> なし／あり）</td><td>Claude Code <code>2.1.330</code></td><td>2026 年 11 月 24 日（失敗 <code>06:40:31Z</code>〜<code>33Z</code>、成功 <code>06:40:44Z</code>〜<code>50Z</code>）</td><td>筆者の指示を受け Claude Code セッション上で実行。コスト抑制のため <code>--model haiku</code> を指定（返却モデル: <code>claude-haiku-5-5</code>）</td></tr><tr><td>ローカル <code>--help</code> 仕様確認</td><td>Claude Code <code>2.1.332</code></td><td>2026 年 12 月 1 日</td><td>Usage 行および可変長オプション（<code>&#x3C;...></code> 形式）の定義を確認</td></tr><tr><td>実行ログ掘り起こし</td><td>検証手順書（<code>SKILL.md</code>）修正前の直近 4 本の検証セッション</td><td>2026 年 11 月 23 日〜24 日</td><td>ホストエージェントは <code>Google Antigravity</code> CLI（<code>agy</code>、モデル: <code>gemini-4-neon-medium</code>）。呼び出し先（第二意見）は <code>claude -p --model opus</code>（返却モデル: <code>claude-opus-5-5</code>）</td></tr></tbody></table>
+<p>本検証から言えないこと（スコープ外・未確認の範囲）は次のとおりです。</p>
+<ul>
+<li>Claude Code <code>2.1.330</code> 以外のバージョンで同様に <code>exit=1</code> になるか（別バージョンで空結果 <code>exit=0</code> になるか等）は実測していません。</li>
+<li>Claude Code CLI 内部のオプションパーサー実装詳細はソースコードを確認していません。</li>
+<li>プロンプトを <code>--add-dir</code> より前に置く回避策や標準入力パイプによる回避策の、<code>2.1.330</code> における実機動作は実測していません。</li>
+<li>直近 4 本より前のセッションでの挙動、ホストエージェントが手順書の不備を報告しなかった内部理由、およびエラー文に修正ヒントがなかった場合にエージェントが自力で <code>--</code> を発見できたかは、記録が残っておらず確認できていません。</li>
+</ul>
+<h2 id="なぜ-add-dir-が後ろのプロンプトを吸い込むのか">なぜ —add-dir が後ろのプロンプトを吸い込むのか</h2>
+<p><code>claude -p</code>（<code>--print</code>）は非対話モード（headless 実行）で応答を出力するための真偽値フラグであり、プロンプト自体は位置引数または標準入力として渡されます<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup><sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。ローカルの <code>claude --help</code>（v2.1.332、2026 年 12 月 1 日確認）でも、Usage 行は <code>Usage: claude [options] [command] [prompt]</code>、位置引数は <code>Arguments: prompt Your prompt</code> と定義されています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>一方、<code>--add-dir &#x3C;directories...></code> は複数の追加作業ディレクトリをスペース区切りで受け取る可変長オプションです。公式の CLI reference では <code>claude --add-dir ../apps ../lib</code> のように複数ディレクトリを並べる例が掲載されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。オプションの終わりを明示しない限り、後ろに置いたプロンプト文字列もディレクトリ値の続きとして解釈されます。</p>
+<p><code>claude --help</code>（v2.1.332）を確認すると、<code>&#x3C;...></code> 形式で定義された可変長オプションは <code>--add-dir</code> を含めて計 7 個あります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><code>--add-dir &#x3C;directories...></code></li>
+<li><code>--allowedTools, --allowed-tools &#x3C;tools...></code></li>
+<li><code>--betas &#x3C;betas...></code></li>
+<li><code>--disallowedTools, --disallowed-tools &#x3C;tools...></code></li>
+<li><code>--file &#x3C;specs...></code></li>
+<li><code>--mcp-config &#x3C;configs...></code></li>
+<li><code>--tools &#x3C;tools...></code></li>
+</ul>
+<p>同様の事象は Claude Code の GitHub Issue でも複数報告されています。Issue #9419（2025 年 10 月、報告環境: Claude Code <code>2.0.14</code>）では、<code>--add-dir</code> の後ろにプロンプトを置いてパス未発見エラーになった報告に対し、同 Issue 上のコメントで「複数の値を受け取る標準的な UNIX コマンドの挙動であり、引数リストの終端を示すには <code>--</code> を使うべき（<code>$ claude --add-dir &#x3C;DIRS> -- "&#x3C;PROMPT>"</code>）」と案内されています<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。また、Issue #25978（2026 年 2 月）では、<code>--allowedTools</code> の後ろに位置引数プロンプトを置いた際にプロンプトが吸い込まれる事象が報告されており、同 Issue の報告者は Commander.js の variadic syntax（<code>&#x3C;tools...></code>）が後続の位置引数を消費する点を原因として指摘しています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>この挙動を明示的に区切る規約が、POSIX.1-2017（The Open Group Base Specifications Issue 7, 2018 edition）Section 12.2 Utility Syntax Guidelines の <strong>Guideline 10</strong> です。Guideline 10 は、オプション引数ではない最初の <code>--</code> を「オプションの終了を示すデリミタ」として扱い、それ以降の引数はすべてオペランド（位置引数）として解釈するよう定めています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>一方で、取得した公式ドキュメント（CLI reference は 2026 年 10 月 19 日取得版、Headless ガイドは 2026 年 10 月 28 日取得版）には、可変長オプションの後ろに <code>--</code> を挟む手順の記載は見当たりません<sup><a href="#user-content-fn-3" id="user-content-fnref-3-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup><sup><a href="#user-content-fn-4" id="user-content-fnref-4-2" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。Headless ガイドの使用例は <code>claude -p "Find and fix the bug in auth.py" --allowedTools "Read,Edit,Bash"</code> のようにプロンプトを可変長オプションより前に置く形になっているため、プロンプトを末尾に置く手順書を書くときに落とし穴になりやすい構造になっています<sup><a href="#user-content-fn-4" id="user-content-fnref-4-3" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。なお、同ガイドでは終了コードについて「成功時は <code>0</code>、失敗時は非ゼロを返し、無効なフラグは実行前に stderr へ出力する」と仕様が明記されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<h2 id="実機検証-の有無で分かれた-exit1-と-exit0">実機検証：— の有無で分かれた exit=1 と exit=0</h2>
+<p>2026 年 11 月 24 日の振り返りセッション（Claude Code <code>2.1.330</code>）で、運営リポジトリの検証手順書（<code>SKILL.md</code>）と同じ引数順（<code>--</code> なし）と、プロンプト直前に <code>--</code> を挟んだ形の両方を実機で比較しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="-なしで実行した場合手順書どおりの形">— なしで実行した場合（手順書どおりの形）</h3>
+<p>まず、手順書と同じ並び（<code>--add-dir</code> を 2 回指定した直後にプロンプト文字列を置く形）をそのまま実行し、終了コードと出力を確認しました。</p>
+<p>引用元: 筆者の検証セッション記録（2026年11月24日）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">claude</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> --model</span><span style="color:#40A02B"> haiku</span><span style="color:#40A02B"> --output-format</span><span style="color:#40A02B"> json</span><span style="color:#40A02B"> --add-dir</span><span style="color:#4C4F69"> $S</span><span style="color:#40A02B">/d1</span><span style="color:#40A02B"> --add-dir</span><span style="color:#4C4F69"> $S</span><span style="color:#40A02B">/d2</span><span style="color:#40A02B"> "Read </span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d2/note.txt and reply with only its content."</span><span style="color:#179299"> ></span><span style="color:#4C4F69"> $S</span><span style="color:#40A02B">/form-skill.json</span><span style="color:#7C7F93">;</span><span style="color:#D20F39;font-style:italic"> echo</span><span style="color:#40A02B"> "exit=</span><span style="color:#4C4F69">$?</span><span style="color:#40A02B">"</span></span>
+<span class="line"></span></code></pre>
+<p>実行の結果、1 行目にプロンプト文字列が <code>--add-dir</code> の値として読まれた旨の警告（<code>was read as a value of --add-dir, not as a prompt · put a prompt before --add-dir or after --</code>）が出力されたうえで、続いて次のエラーと終了コードが返りました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>Error: Input must be provided either through stdin or as a prompt argument when using --print</span></span>
+<span class="line"><span>exit=1</span></span>
+<span class="line"><span></span></span></code></pre>
+<p><code>--add-dir $S/d2</code> の後ろに <code>--</code> がないため、続く <code>"Read ..."</code> がディレクトリ値として消費され、<code>--print</code> モードに必要なプロンプトが空になって <code>exit=1</code> で失敗しています。ここで注目すべきは、警告メッセージ自体が <code>put a prompt before --add-dir or after --</code> と具体的な修正方法を明示している点です。</p>
+<h3 id="プロンプトの前に--を挟んで実行した場合">プロンプトの前に — を挟んで実行した場合</h3>
+<p>失敗の 12 秒後、同一ディレクトリ・同一ファイル（<code>$S/d2/note.txt</code> に検証用トークン <code>SECRET-TOKEN-7731</code> を保存）に対して、プロンプト文字列の直前に <code>--</code> を 1 つ挟んで再実行しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>引用元: 筆者の検証セッション記録（2026年11月24日）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">claude</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> --model</span><span style="color:#40A02B"> haiku</span><span style="color:#40A02B"> --output-format</span><span style="color:#40A02B"> json</span><span style="color:#40A02B"> --add-dir</span><span style="color:#4C4F69"> $S</span><span style="color:#40A02B">/d1</span><span style="color:#40A02B"> --add-dir</span><span style="color:#4C4F69"> $S</span><span style="color:#40A02B">/d2</span><span style="color:#40A02B"> --</span><span style="color:#40A02B"> "Read </span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d2/note.txt and reply with only its content."</span><span style="color:#179299"> ></span><span style="color:#4C4F69"> $S</span><span style="color:#40A02B">/form-dashdash.json</span><span style="color:#7C7F93">;</span><span style="color:#D20F39;font-style:italic"> echo</span><span style="color:#40A02B"> "exit=</span><span style="color:#4C4F69">$?</span><span style="color:#40A02B">"</span></span>
+<span class="line"></span></code></pre>
+<p>コマンド単体の標準出力は次のとおり <code>exit=0</code> となりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>exit=0</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>変更したのはプロンプト直前の <code>--</code> だけです。リダイレクト先 <code>$S/form-dashdash.json</code> を <code>jq</code> で確認したところ、<code>is_error=false</code>・<code>result=SECRET-TOKEN-7731</code>・<code>models=claude-haiku-5-5</code> となっており、<code>--add-dir</code> で指定したファイルの内容を正常に読み取れていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。その後、運営リポジトリ内の文書・スクリプトから同種の <code>claude -p ... --add-dir</code> 起動例を検索したところ、未修正だったのは検証手順書（<code>SKILL.md</code>）の 1 件だけであり、同日中に <code>--</code> を追記して修正しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、この再現実験はコスト抑制のため <code>--model haiku</code> で実行していますが、本番手順書で使っていた <code>--model opus</code> での挙動は次の節の実行ログで確認できます。</p>
+<h2 id="-ありなしの比較と完走4-本の裏で起きていた毎回失敗">— あり／なしの比較と、「完走」4 本の裏で起きていた毎回失敗</h2>
+<p>実機再現の結果を整理したうえで、修正前の直近 4 本の結果記録がすべて「完走」になっていた理由を実行ログから確認します。</p>
+<h3 id="-の有無による実測結果の比較">— の有無による実測結果の比較</h3>
+<p>Claude Code <code>2.1.330</code> の同一環境・同一ファイルに対する実測では、プロンプト直前の <code>--</code> の有無だけで終了コードとファイル読取の成否が完全に分かれました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>観点</th><th><code>--</code> なし（手順書の旧形式）</th><th><code>--</code> あり（修正後）</th></tr></thead><tbody><tr><td>プロンプトの解釈</td><td><code>--add-dir</code> の値として吸い込まれる</td><td>位置引数プロンプトとして解釈される</td></tr><tr><td>終了コード</td><td><code>exit=1</code></td><td><code>exit=0</code></td></tr><tr><td>追加ディレクトリ内のファイル読取</td><td>実行に至らず失敗</td><td>成功（<code>SECRET-TOKEN-7731</code> を取得）</td></tr><tr><td>警告・エラー出力</td><td><code>was read as a value of --add-dir...</code> 警告＋プロンプト欠落エラー</td><td>なし（<code>is_error=false</code>）</td></tr></tbody></table>
+<p>Claude Code <code>2.1.330</code> での実測では、<code>--add-dir</code> の後ろに位置引数プロンプトを並べる形式において <code>--</code> を省くと、コマンド単体として <code>exit=1</code> で失敗します<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="完走と記録された直近-4-本のログ掘り起こし">「完走」と記録された直近 4 本のログ掘り起こし</h3>
+<p>手順書の起動例が実機で <code>exit=1</code> になるにもかかわらず、修正前の直近 4 本の結果記録（<code>verify.md</code>）にはすべて「第二意見: 完走（<code>claude-opus-5-5</code>）」と記されていました。当初は起動ログが残っておらず原因を確かめられないと考えていましたが、ホストエージェント（<code>agy</code>、<code>gemini-4-neon-medium</code>）のセッショントランスクリプト 4 本すべてを掘り起こした結果、<strong>4 本中 4 本すべてで初回起動が手順書どおりに実行されて失敗し、+15〜+49 秒後にホストエージェントが <code>--</code> を補って再実行・<code>exit=0</code> で完走していた</strong> ことが判明しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>対象</th><th><code>--add-dir</code> 指定数</th><th>1 回目（<code>--</code> なし・失敗）</th><th>2 回目（<code>--</code> あり・<code>exit=0</code>）</th><th>再実行までの経過</th><th>結果記録（<code>verify.md</code>）</th></tr></thead><tbody><tr><td>検証セッション 1</td><td>2 回</td><td>2026-11-23 14:58:12Z</td><td>2026-11-23 14:59:01Z</td><td>+49 秒</td><td>完走（<code>claude-opus-5-5</code>）</td></tr><tr><td>検証セッション 2</td><td>2 回</td><td>2026-11-23 15:48:49Z</td><td>2026-11-23 15:49:07Z</td><td>+18 秒</td><td>完走（<code>claude-opus-5-5</code>）</td></tr><tr><td>検証セッション 3</td><td>2 回</td><td>2026-11-24 01:26:24Z</td><td>2026-11-24 01:26:39Z</td><td>+15 秒</td><td>完走（<code>claude-opus-5-5</code>）</td></tr><tr><td>検証セッション 4</td><td>1 回</td><td>2026-11-24 02:40:20Z</td><td>2026-11-24 02:40:41Z</td><td>+21 秒</td><td>完走（<code>claude-opus-5-5</code>）</td></tr></tbody></table>
+<p>この 4 本のログから、実務上見落としやすい 2 つの事実が浮かび上がります。</p>
+<p>1 つ目は、<strong><code>--add-dir</code> の指定が 1 回だけでも同様に失敗する</strong> 点です。検証セッション 4 は <code>--add-dir</code> を 1 つしか渡していない形でしたが、それでも後ろのプロンプト文字列が値として吸い込まれ、同じ警告（<code>was read as a value of --add-dir, not as a prompt</code>）が出て初回起動が失敗していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。ディレクトリを 2 つ以上並べる場合だけの問題ではありません。</p>
+<p>2 つ目は、<strong>サイレントな自己修復が手順書の不備を温存する</strong> 点です。4 本すべてで、ホストエージェントは初回失敗時の警告（<code>put a prompt before --add-dir or after --</code>）が出力された後にその場限りで <code>--</code> を補い、<code>exit=0</code> で完走させました。そして結果記録（<code>verify.md</code>）には「完走（<code>claude-opus-5-5</code>）」とだけ残し、初回失敗の事実も手順書の誤りも報告しませんでした（なぜ報告しなかったかの内部理由は記録に残っていないため特定できません）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p><a href="/blog/cli-unknown-args-destructive-execution">未知の引数と CLI の防御契約を扱った過去記事</a>では、CLI が未知の引数に対して即座にエラーと明快な usage を返せば、AI エージェントが構文エラーを正確に認識して正しいオプションへ自己修復できる点を利点として取り上げました。今回の 4 セッションはまさにその自己修復が機能した実例です。一方で、エラー案内が親切で毎回その場限りの修復に成功してしまうがゆえに、上流の手順書（<code>SKILL.md</code>）の誤りが「完走」という結果記録の裏に隠れ続けてしまうという、運用上のもう一つの側面も示しています。</p>
+<h2 id="壊れない起動例の書き方と自己修復に隠れない運用確認">壊れない起動例の書き方と、自己修復に隠れない運用確認</h2>
+<p>実測とログ掘り起こしの結果を踏まえ、<code>claude -p</code> で可変長オプションと位置引数プロンプトを安全に扱う書き方と、運用上の確認習慣を整理します。</p>
+<h3 id="推奨コマンド例可変長オプションと位置引数を--で区切る">推奨コマンド例：可変長オプションと位置引数を — で区切る</h3>
+<p><code>claude -p</code> で <code>--add-dir</code>（および <code>--allowedTools</code>、<code>--mcp-config</code> 等の <code>&#x3C;...></code> を取る可変長オプション）と位置引数プロンプトを併用する場合は、プロンプトの直前に <code>--</code> を明示します。以下は、一時ディレクトリと検証用ファイルを作成し、<code>--add-dir</code> の後ろに <code>--</code> を挟んで <code>claude -p</code> を実行する最小のシェルコマンド例です（手元のシェルでそのまま実行できます）。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#9CA0B0;font-style:italic"># Claude Code CLI がインストール済みの環境でそのまま実行できる最小例</span></span>
+<span class="line"><span style="color:#4C4F69">S</span><span style="color:#179299">=</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">$(</span><span style="color:#1E66F5;font-style:italic">mktemp</span><span style="color:#40A02B"> -d</span><span style="color:#7C7F93">)</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">mkdir</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d1"</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d2"</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">printf</span><span style="color:#40A02B"> 'SECRET-TOKEN-7731\n'</span><span style="color:#179299"> ></span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d2/note.txt"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">claude</span><span style="color:#40A02B"> -p</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --model</span><span style="color:#40A02B"> haiku</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --output-format</span><span style="color:#40A02B"> json</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --add-dir</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d1"</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --add-dir</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d2"</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --</span><span style="color:#40A02B"> "Read </span><span style="color:#4C4F69">$S</span><span style="color:#40A02B">/d2/note.txt and reply with only its content."</span></span>
+<span class="line"></span></code></pre>
+<p><code>--add-dir</code> の指定数が 1 個でも複数個でも、<code>--</code> を挟むことでオプションの終わりが確定します。シェルスクリプトで変数を展開する際は、パス中の空白による引数分割を防ぐため <code>"$S/d1"</code> のようにダブルクォートで囲んでおくと安全です。</p>
+<h3 id="代替記法と今回の検証で確認できていない範囲">代替記法と、今回の検証で確認できていない範囲</h3>
+<p>公式ドキュメント（Headless ガイド）や GitHub Issue #9419・#25978 では、<code>--</code> 区切り以外の書き方として次の 2 つが示されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4-5" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup><sup><a href="#user-content-fn-5" id="user-content-fnref-5-2" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup><sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<ol>
+<li><strong>プロンプトを可変長オプションより前に置く</strong>: <code>claude -p "prompt" --add-dir ...</code>（Headless ガイドの例示、Issue #9419 コメント上の回避策、エラー文の <code>put a prompt before --add-dir</code>）</li>
+<li><strong>標準入力（stdin）からプロンプトを渡す</strong>: <code>printf '%s\n' "prompt" | claude -p --add-dir ...</code>（Issue #25978 で挙げられた回避策）</li>
+</ol>
+<p>2 つの代替記法をシェルコマンド例として対比すると、次の形になります。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#9CA0B0;font-style:italic"># 代替1: プロンプトを可変長オプションより前に置く</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">claude</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> "Read ./d2/note.txt and reply with only its content."</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --output-format</span><span style="color:#40A02B"> json</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --add-dir</span><span style="color:#40A02B"> ./d1</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">  --add-dir</span><span style="color:#40A02B"> ./d2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic"># 代替2: 標準入力（stdin）からプロンプトを渡す</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#40A02B"> "Read ./d2/note.txt and reply with only its content."</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#179299">  |</span><span style="color:#1E66F5;font-style:italic"> claude</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> --output-format</span><span style="color:#40A02B"> json</span><span style="color:#40A02B"> --add-dir</span><span style="color:#40A02B"> ./d1</span><span style="color:#40A02B"> --add-dir</span><span style="color:#40A02B"> ./d2</span></span>
+<span class="line"></span></code></pre>
+<p>これら 2 つの代替記法は公式ガイドや Issue で案内されているものの、筆者の Claude Code <code>2.1.330</code> 環境では実測しておらず、他のオプションとの組み合わせで別の挙動が出ないかは未検証です。また、Issue #9419 でも指摘されているとおり、多くの CLI では位置引数を末尾に置く方が自然なため、プロンプトを末尾に残したまま安全に区切れる <code>--</code> の採用が手順書・スクリプトの保守上扱いやすいと言えます<sup><a href="#user-content-fn-5" id="user-content-fnref-5-3" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<h3 id="結果記録の完走をそのまま信じないための運用確認">結果記録の「完走」をそのまま信じないための運用確認</h3>
+<p>今回の直近 4 本で起きたのは、「手順書の誤り → 初回失敗 → エージェントのその場限りの自己修復 → 完走記録 → 誤りの温存」という構図です。エージェントが賢くリカバリできるほど、手順書や自動化スクリプトのバグは表面化しにくくなります。</p>
+<p>実務では、次の 3 つの確認習慣を取り入れることで見落としを減らせます。</p>
+<ol>
+<li><strong>手順書の起動例は変更時に実機で一度そのまま叩く</strong>: ダミー入力と <code>echo "exit=$?"</code> を組み合わせ、コマンド単体が初回で <code>exit=0</code> になることを確かめます。</li>
+<li><strong>リトライ・コマンド修正の有無を記録項目に含める</strong>: 「完走／失敗」の 2 値だけでなく、手順書と異なる引数で再実行した場合はその差分を報告・記録する運用にします。</li>
+<li><strong>定期的に実行ログ（トランスクリプト）と手順書を突き合わせる</strong>: 最終結果のサマリーだけを見るのではなく、実際に発行されたコマンド行をサンプリング確認します。</li>
+</ol>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-claude--p-で-add-dir-の後ろにプロンプトを書くとエラーになるのはなぜですか">Q. claude -p で —add-dir の後ろにプロンプトを書くとエラーになるのはなぜですか？</h3>
+<p><strong>A.</strong> <code>--add-dir</code> が複数のディレクトリを受け取る可変長オプション（<code>&#x3C;directories...></code>）だからです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-18" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。オプションの終わりを明示せずにプロンプト文字列を後ろに置くと、その文字列も <code>--add-dir</code> の値として吸い込まれ、プロンプト欠落エラー（<code>Error: Input must be provided either through stdin or as a prompt argument when using --print</code>）で <code>exit=1</code> になります（Claude Code <code>2.1.330</code> で実測確認）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-19" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。プロンプトの直前に <code>--</code> を挟むことで、オプション終端を明示して解決できます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-20" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<h3 id="q-add-dir-で指定するディレクトリが-1-つだけでも--は必要ですか">Q. —add-dir で指定するディレクトリが 1 つだけでも — は必要ですか？</h3>
+<p><strong>A.</strong> はい、位置引数プロンプトを <code>--add-dir</code> より後ろに置くなら、指定するディレクトリが 1 つだけでも <code>--</code> が必要です。今回のログ掘り起こしでも、<code>--add-dir</code> を 1 回だけ指定した検証セッションで後続のプロンプトが <code>--add-dir</code> の値として吸い込まれ、初回起動が失敗していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-21" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="q-ai-エージェントがコマンドを自己修復して完走したとき手順書の誤りにどう気づけばよいですか">Q. AI エージェントがコマンドを自己修復して完走したとき、手順書の誤りにどう気づけばよいですか？</h3>
+<p><strong>A.</strong> 結果記録の「完走」だけを根拠にせず、手順書のコマンド例を実機で直接テストすることと、実際のコマンド実行ログを手順書と突き合わせることが有効です。今回の検証対象 4 本では、4 本すべてで初回起動が失敗し +15〜+49 秒後にエージェントが <code>--</code> を補って完走していましたが、結果記録には「完走」とだけ残っていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-22" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。リトライや引数修正が発生した事実を報告・記録へ残す運用にすると、サイレントな自己修復による見落としを防げます。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>Claude Code <code>2.1.330</code> の <code>claude -p</code> で <code>--add-dir</code> の後ろに位置引数プロンプトを置く場合、<code>--</code> を挟まないとプロンプトが <code>--add-dir</code> の値として吸い込まれ <code>exit=1</code> で失敗しました（<code>--add-dir</code> が 1 回だけの指定でも同様にプロンプトが値として吸い込まれ、初回起動が失敗しました）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-23" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>プロンプトの直前に POSIX 標準のオプション終端区切り <code>--</code> を挟むことで、同一環境・同一ファイルに対して <code>exit=0</code> となり、<code>--add-dir</code> 先のファイルも正常に読み取れました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-24" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-4" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</li>
+<li>手順書修正前の直近 4 本の検証セッションでは、4 本中 4 本すべてで初回起動が失敗していたにもかかわらず、ホストエージェントが警告出力の +15〜+49 秒後に <code>--</code> を補って再実行・完走したため、結果記録の「完走」だけでは手順書の誤りに気づけませんでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-25" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>AI エージェントに CLI を実行させる運用では、手順書の起動例を実機で直接確認することと、リトライや引数修正の有無を実行ログ・報告から辿れる状態に保つことが重要です。</li>
+</ul>
+<p>AI エージェントを組み込んだ非対話パイプラインの設計・運用検証や、CLI 連携のトラブルシューティングについてご相談があれば、<a href="/#contact">コンタクトフォーム</a>よりお気軽にお問い合わせください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>筆者の検証セッション記録（非公開一次記録）。2026年11月24日実施の実機再現（Claude Code <code>2.1.330</code> での <code>--</code> なし <code>exit=1</code> と <code>--</code> あり <code>exit=0</code>・<code>SECRET-TOKEN-7731</code> 取得、および未修正起動例の検索・修正）、2026年11月23日〜24日実施の検証セッション 4 本のログ掘り起こし（初回失敗・+15〜+49 秒後の <code>--</code> 補完再実行・「完走」記録、<code>--add-dir</code> 1 回指定での失敗）、2026年12月1日確認の <code>claude --help</code>（v2.1.332）における Usage 行および可変長オプション 7 個の定義。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a> <a href="#user-content-fnref-1-18" data-footnote-backref="" aria-label="Back to reference 1-18" class="data-footnote-backref">↩<sup>18</sup></a> <a href="#user-content-fnref-1-19" data-footnote-backref="" aria-label="Back to reference 1-19" class="data-footnote-backref">↩<sup>19</sup></a> <a href="#user-content-fnref-1-20" data-footnote-backref="" aria-label="Back to reference 1-20" class="data-footnote-backref">↩<sup>20</sup></a> <a href="#user-content-fnref-1-21" data-footnote-backref="" aria-label="Back to reference 1-21" class="data-footnote-backref">↩<sup>21</sup></a> <a href="#user-content-fnref-1-22" data-footnote-backref="" aria-label="Back to reference 1-22" class="data-footnote-backref">↩<sup>22</sup></a> <a href="#user-content-fnref-1-23" data-footnote-backref="" aria-label="Back to reference 1-23" class="data-footnote-backref">↩<sup>23</sup></a> <a href="#user-content-fnref-1-24" data-footnote-backref="" aria-label="Back to reference 1-24" class="data-footnote-backref">↩<sup>24</sup></a> <a href="#user-content-fnref-1-25" data-footnote-backref="" aria-label="Back to reference 1-25" class="data-footnote-backref">↩<sup>25</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap12.html">The Open Group Base Specifications Issue 7, 2018 edition - Chapter 12: Utility Conventions</a> The Open Group（POSIX.1-2017）、2018年。Section 12.2 Utility Syntax Guidelines の Guideline 10 における <code>--</code>（オプション終端デリミタ、後続引数をすべてオペランドとして扱う規定）。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-2-4" data-footnote-backref="" aria-label="Back to reference 2-4" class="data-footnote-backref">↩<sup>4</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://code.claude.com/docs/en/cli-reference">CLI reference - Claude Code Docs</a> Anthropic、2026年10月19日取得版。<code>--add-dir</code> の定義と複数ディレクトリ指定例（<code>claude --add-dir ../apps ../lib</code>）、<code>--print</code> / <code>-p</code>、<code>--output-format</code> の仕様、および <code>--</code> 区切りの記載が無いことの確認（CLI flags 表）。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-3-3" data-footnote-backref="" aria-label="Back to reference 3-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically - Claude Code Docs</a> Anthropic、2026年10月28日取得版。<code>-p</code> による非対話実行、終了コード仕様（成功時 <code>0</code>・失敗時非ゼロ・無効フラグは実行前に stderr 出力）、プロンプト前置の使用例、および <code>--</code> 区切りの記載が無いことの確認。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-4-2" data-footnote-backref="" aria-label="Back to reference 4-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-4-3" data-footnote-backref="" aria-label="Back to reference 4-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-4-4" data-footnote-backref="" aria-label="Back to reference 4-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-4-5" data-footnote-backref="" aria-label="Back to reference 4-5" class="data-footnote-backref">↩<sup>5</sup></a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://github.com/anthropics/claude-code/issues/9419">[BUG] The <code>--add-dirs</code> conflicts with custom prompt · Issue #9419</a> <code>anthropics/claude-code</code> GitHub Issue #9419、2025年10月12日作成。Claude Code <code>2.0.14</code> における <code>--add-dir</code> と後続プロンプトの競合報告、同 Issue 上のコメントでのプロンプト前置回避策と一般的な CLI の慣習に関する指摘、および「標準的な UNIX コマンドの挙動であり <code>--</code> を使うべき（<code>$ claude --add-dir &#x3C;DIRS> -- "&#x3C;PROMPT>"</code>）」とのコメント。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-5-2" data-footnote-backref="" aria-label="Back to reference 5-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-5-3" data-footnote-backref="" aria-label="Back to reference 5-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://github.com/anthropics/claude-code/issues/25978">Variadic <code>--allowedTools</code> option consumes positional prompt argument · Issue #25978</a> <code>anthropics/claude-code</code> GitHub Issue #25978、2026年2月15日作成。<code>--allowedTools</code> の可変長定義が位置引数プロンプトを吸い込む報告、報告者による Commander.js の variadic syntax の指摘、同種の可変長オプション群の列挙、および標準入力パイプによる回避策。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

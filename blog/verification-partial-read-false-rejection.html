@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>「原典に無い」と落とした主張が、原典の Examples 節にあった ── AI 検収の部分読みによる誤棄却と否定判定の記録作法 | Meetsource</title><meta name="description" content="AI 検収が正しい主張を誤棄却する原因の 1 つは、原典を grep などで部分読みしたまま「原典に無い」と判定することにあります。2 系統の AI が書いた仕様をフラグ説明だけで否定し、共通ルールに書いて 53 分後に覆された一次記録から、否定判定に残す 3 項目と後段検証の設計を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/verification-partial-read-false-rejection"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="2 系統の AI がそろって書いた仕様を「共通の誤り」と落としたら、公式ページの Examples 節に載っていた"><meta property="og:description" content="フラグ説明とコマンド行を含む grep 6 行だけで「原典に無い」と判定し、約 5 分で共通ルールに書き込んで 53 分後に訂正した記録。否定判定のどこに穴が開いたかを辿ります。"><meta property="og:url" content="https://www.meetsource.work/blog/verification-partial-read-false-rejection"><meta property="og:image" content="https://www.meetsource.work/blog/verification-partial-read-false-rejection-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-22T10:38:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="2 系統の AI がそろって書いた仕様を「共通の誤り」と落としたら、公式ページの Examples 節に載っていた"><meta name="twitter:description" content="フラグ説明とコマンド行を含む grep 6 行だけで「原典に無い」と判定し、約 5 分で共通ルールに書き込んで 53 分後に訂正した記録。否定判定のどこに穴が開いたかを辿ります。"><meta name="twitter:image" content="https://www.meetsource.work/blog/verification-partial-read-false-rejection-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"「原典に無い」と落とした主張が、原典の Examples 節にあった ── AI 検収の部分読みによる誤棄却と否定判定の記録作法","description":"AI 検収が正しい主張を誤棄却する原因の 1 つは、原典を grep などで部分読みしたまま「原典に無い」と判定することにあります。2 系統の AI が書いた仕様をフラグ説明だけで否定し、共通ルールに書いて 53 分後に覆された一次記録から、否定判定に残す 3 項目と後段検証の設計を解説します。","datePublished":"2026-11-22T10:38:00.000Z","image":"https://www.meetsource.work/blog/verification-partial-read-false-rejection-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/verification-partial-read-false-rejection"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI の調査結果を原典と照合するとき、grep だけで判定してはいけないのですか？","acceptedAnswer":{"@type":"Answer","text":"肯定の判定なら grep で見つけた 1 か所を根拠にできますが、「原典に無い」という否定の判定は grep の出力だけで下さないほうが安全です。今回、出力にはコマンド例の行まで出ていたのに、その行が何を示す例かを書いた前後の行が出ておらず、正しい主張を落としました。否定するときは前後の行を出すか、該当コマンドの節を通して読み、読んだ範囲を判定に添えます。"}},{"@type":"Question","name":"「原典に無い」と判定した内容を、共通ルールやプロンプトに反映するのはいつがよいですか？","acceptedAnswer":{"@type":"Answer","text":"その判定が独立した検証を通ってからです。今回は判定が事前調査書に書かれてから約 5 分で共通の指示書に例として入り、外すまでに 53 分かかりました。その間に覆したのは、前提を書いた工程とは別に、原典へ当たり直した後段の検証でした。"}},{"@type":"Question","name":"AI 検収の過剰棄却とハルシネーションの見逃しは、何が違うのですか？","acceptedAnswer":{"@type":"Answer","text":"向きが逆です。見逃しは偽の主張を「ある」と通す誤りで、過剰棄却は正しい主張を「無い」と落とす誤りです。引用検証の評価研究でも、正しく裏付けられた引用を落とす率を、見逃しとは別に測っています。過剰棄却は「注意事項」の形で残るので、下流で疑われずに再利用されやすい点にも注意が要ります（今回の 1 件での観察）。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-22T10:38:00.000Z" data-astro-cid-7jjqptxk> 2026.11.22 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#quality-gate</span><span class="tag" data-astro-cid-7jjqptxk>#citation-verification</span><span class="tag" data-astro-cid-7jjqptxk>#ファクトチェック</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>「原典に無い」と落とした主張が、原典の Examples 節にあった ── AI 検収の部分読みによる誤棄却と否定判定の記録作法</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/verification-partial-read-false-rejection-hero.webp" alt="「原典に無い」と落とした主張が、原典の Examples 節にあった ── AI 検収の部分読みによる誤棄却と否定判定の記録作法" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI エージェントの調査出力を公式ドキュメントやソースコードに当てて採否を決める検収（照合と判定の工程）では、嘘や誇張を見逃さない方向ばかりが語られがちです。しかし実際には、逆向きの誤り——検収する側が正しい主張を誤って落としてしまう誤りも起きます。2026 年 11 月 19 日、このブログの執筆を回しているパイプライン（以下、パイプライン）で <code>mise</code>（mise-en-place）の記事を事前調査した際、Gemini 系と Codex 系の 2 つの調査エンジンがそろって「<code>mise prune --dry-run</code> で保持の理由が分かる」と書きました。これに対し、検収役を務める Claude Code は「両者に共通する誤り: 『<code>mise prune --dry-run</code> で保持理由が分かる』。原典の説明は “Show what would change” だけです」と判定しました。ところが、公式ドキュメントの Examples 節には、まさにその用途と出力例が載っていたのです<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p><strong>AI 検収の誤棄却（false rejection、過剰棄却）</strong> とは、検収する側が、原典に裏付けのある正しい主張を「原典に無い」「根拠が無い」と判定して落とすことです。文献上は <code>over-rejection</code> とも呼ばれる現象で<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>、要するに「嘘を通す誤りの裏返しで、本当のことを嘘扱いする誤り」を指します。本記事では、この 1 件のセッション記録をもとに、<code>grep</code> 出力の一部だけを見た判定がなぜ共通ルールや下流の設計書まで広がったのかを辿り、否定判定を下すときに残すべき 3 項目と、後段で誤った前提を覆せる構造を整理します。</p>
+<h2 id="検収役の-grep-はexamples-節のコマンド行を出しながら説明を切り落とした">検収役の grep は、Examples 節のコマンド行を出しながら説明を切り落とした</h2>
+<p>本記事では、原典の一部だけを見て判定することを <strong>部分読み</strong> と呼びます。今回の誤判定の直接の根拠になったのは、公式ドキュメントの保存コピー（以下、本文キャッシュ）に対する 1 本の <code>grep</code> の出力 6 行だけでした。</p>
+<p>次の抜粋は、当時の検証セッションで複数の照合コマンドを連ねて実行した中から、当該ページに対する <code>grep</code> とその標準出力（先頭 15 行制限に対して 6 行が出力された）だけを取り出したものです。この <code>grep</code> は前後文脈のオプション（<code>-A</code> / <code>-B</code> / <code>-C</code>）を付けずに実行されていました。</p>
+<p>引用元: 筆者の検証セッションの記録（2026-11-19）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>grep -n -i -E 'tracked|dry-run|configs' "$C/5af0a48ece0601e2.md" | head -15</span></span>
+<span class="line"><span>12:mise records each config file it loads (in ~/.local/state/mise/tracked-configs) and each tool stub it runs (in ~/.local/state/mise/tracked-stubs). `mise prune` deletes installed versions that none of them selects. A config that requests `node = "20"` keeps only the 20.x version it resolves to. Versions installed only for `mise exec &#x3C;TOOL>@&#x3C;VERSION>` or through `MISE_&#x3C;TOOL>_VERSION` are deleted. Versions that a running process was started from are kept, so a long-running program keeps its files.</span></span>
+<span class="line"><span>14:It also forgets tracked, trusted, and ignored config files that no longer exist. Pass `--tools` or `--configs` to do only one of the two. List the versions it would delete with `mise ls --prunable`.</span></span>
+<span class="line"><span>22:- **`-n --dry-run`** — Show what would change without changing anything</span></span>
+<span class="line"><span>23:- **`--configs`** — Only forget tracked, trusted, and ignored config files that no longer exist</span></span>
+<span class="line"><span>24:- **`--dry-run-code`** — Like --dry-run, but exit with code 1 if there are tools to prune</span></span>
+<span class="line"><span>34:mise prune --dry-run</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>この出力で注目したいのは、6 行目の <code>34:mise prune --dry-run</code> です。検収役の Claude Code は Flags 節しか見ていなかったわけではありません。<code>grep</code> の結果には、Examples 節の内側にあるコマンド行（L34）もすでに出ていました。しかし、その行が何を示す例なのかを書いた前後の行は出力に含まれていませんでした。</p>
+<p>実際の公式ドキュメントにおける該当箇所（Flags 節の <code>-n --dry-run</code> 行と、その後の Examples 節の冒頭。途中の他フラグ説明は省略）は次のとおりです。</p>
+<p>引用元: mise 公式ドキュメント「mise prune」（<a href="https://mise.jdx.dev/cli/prune.html%EF%BC%89">https://mise.jdx.dev/cli/prune.html）</a></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#179299">-</span><span style="color:#7C7F93"> **</span><span style="color:#40A02B">`</span><span style="color:#40A02B;font-weight:bold">-n --dry-run</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">**</span><span style="color:#4C4F69"> — Show what would change without changing anything</span></span>
+<span class="line"><span style="color:#FE640B">## Examples</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">Preview what would be deleted and why</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93">```</span></span>
+<span class="line"><span style="color:#4C4F69">mise prune --dry-run</span></span>
+<span class="line"><span style="color:#4C4F69">mise node@20.0.0 is prunable: node is required at 20.19.5 by ~/src/app/mise.toml</span></span>
+<span class="line"><span style="color:#4C4F69">mise node@20.0.0 [dryrun]  remove ~/.local/share/mise/installs/node/20.0.0, ~/.cache/mise/node/20.0.0</span></span>
+<span class="line"><span style="color:#7C7F93">```</span></span>
+<span class="line"></span></code></pre>
+<p>（注: 上記の例示出力は公式ドキュメントに掲載された出力例の引用であり、手元環境で実行して得た出力ではありません。）</p>
+<p>見比べると、何が落ちたかがはっきりします。<code>## Examples</code> の見出し、<code>Preview what would be deleted and why</code> という小見出し、そして実行例の 2 行目にある <code>mise node@20.0.0 is prunable: node is required at 20.19.5 by ~/src/app/mise.toml</code> には、検索語に指定した <code>tracked</code>・<code>dry-run</code>・<code>configs</code> のいずれも文字列として含まれていません。そのため、前後行を出さない <code>grep</code> では見出しと出力例が丸ごと抜け落ち、コマンド行だけが孤立して表示されました。また、本文キャッシュの全文を開くことも行われませんでした。</p>
+<p>実装側のソースコード（<code>src/cli/prune.rs</code>）でも、この出力例の仕様は裏付けられています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。削除候補の理由を表示する <code>explain_removal</code> 関数のコメントには <code>Report the other side instead: the versions of the same tool that were kept and the files that kept them.</code> とあり、残る版がある場合には <code>"{style} is prunable: {short} is required at {}"</code> という形式で、同じツールの保持されている版とそれを要求している設定ファイルを出力する実装になっています。</p>
+<p>ただし、セッション記録の制約として、<code>grep</code> に前後文脈を付けなかったこと・全文を開かなかったこと・そのセッションで 8 本 38 URL の照合をまとめて処理していた分量のうち、どれが誤判定の主因だったかまでは切り分けられていません。記録から言えるのは、前後の行が出力に含まれないまま、Flags 節の説明だけを根拠に「誇張」と判定されたという事実です。</p>
+<h2 id="誤った原典に無いは5-分後に共通ルールへ別の経路で設計書の-5-か所へも届いた">誤った「原典に無い」は、5 分後に共通ルールへ、別の経路で設計書の 5 か所へも届いた</h2>
+<p>否定の判定は「注意事項」の形をとるため、いったん書き留められるとそのまま信頼されて再利用されやすくなります。今回の誤判定は、同じ記事の文書ラインと、全記事が参照する共通ルールという 2 つの経路へ入りました。下流の設計書まで広がったのは前者の経路であり、2 つの経路が混ざったわけではありません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>時刻（2026-11-19 JST）</th><th>起きたこと</th><th>どの文書か</th></tr></thead><tbody><tr><td>11:56</td><td>「保持理由の根拠にしない」を注意事項として記載</td><td>事前調査書</td></tr><tr><td>12:01</td><td>「<code>--dry-run</code> で理由まで分かる」を効果の盛りの悪い例に追加</td><td>事前調査用の指示書</td></tr><tr><td>12:40 頃</td><td>ソースを読んだうえで「保持元を表示しない」と記録</td><td>調査記録</td></tr><tr><td>12:53</td><td>独立検証の指摘を受け、誤前提の 5 か所を書き換え</td><td>設計書</td></tr><tr><td>12:54</td><td>誤った例を削除し「Examples 節まで読む」へ改定・訂正注記</td><td>指示書・事前調査書</td></tr></tbody></table>
+<h3 id="事前調査書に根拠にしないと書かれ4-分-54-秒後に指示書の例になった">事前調査書に「根拠にしない」と書かれ、4 分 54 秒後に指示書の例になった</h3>
+<p>照合が行われ、誤判定が下されたのは 11 時 44 分頃でした。その後の 11 時 56 分 13 秒、調査方針の承認を受けて本番実行された事前調査で、Claude Code は事前調査書に「公式の説明は “Show what would change without changing anything” だけ。保持理由の根拠にしない」と書き留めました。</p>
+<p>さらにその <strong>4 分 54 秒後</strong> の 12 時 01 分 07 秒、2 つの調査エンジンの使い分けを正式に採用する指示を受けた改訂で、パイプライン全体の共通ルールである事前調査用の指示書（スキル定義、以下「指示書」）の検収注意欄に、「『<code>--dry-run</code> で理由まで分かる』のような、コマンドの効果の盛りを疑う」という一文が悪い例として追加されました。なお、このときユーザーが口頭・テキストで指示したのは使い分けの正式採用だけであり、個別の例示まで承認していたかどうかは記録からは分かりません。使い分けの改訂と同時に例が追加されたのが実態です。また、同じ日に別で記録された運営上の決定記録には、この例は入っていませんでした。</p>
+<h3 id="ソースコードを読んだ調査工程も同じ結論を書いた">ソースコードを読んだ調査工程も、同じ結論を書いた</h3>
+<p>続いて同じ記事のパイプラインが進み、12 時 40 分頃の調査工程（別の系統のモデルが担当）でもこの論点が調べられました。注目すべきは、その調査工程が公式ドキュメントだけでなくソースコードの <code>src/cli/prune.rs</code> を読んだうえで、なお「<code>mise prune --dry-run</code> が保持理由を出力する対象は <code>to_delete</code>（削除予定の版）に限られており、参照元が残って保持された版については保持元を表示しない実装になっていました」と記録した点です。</p>
+<p>この記述は <code>to_delete</code> に限るというソースコードの読みとして組み立てられており、前段の事前調査書の影響を受けたのか、それともソースを独立に読み違えたのかは切り分けられません。いずれにせよ、続く設計書の初版はこの調査記録を引き継ぎ、表の前置き・表の <code>--dry-run</code> 行・表の下の留保・FAQ・まとめの <strong>計 5 か所</strong> に「<code>mise prune --dry-run</code> は保持の理由を出さない」と記述しました。</p>
+<h3 id="並列の検証役-2-つのうち覆したのは-1-つだった">並列の検証役 2 つのうち、覆したのは 1 つだった</h3>
+<p>設計書を点検する検証工程では、別系統のモデル（Gemini 系）による第二意見と、Claude Code のサブエージェントが並列で走りました。両者とも、誤った前提を含んだ設計書を入力として受け取っています。</p>
+<p>結果は 2 つに割れました。第二意見の側は、実行中プロセスの版を表示する <code>explain_running</code> 関数との食い違いだけを重要度「低」として挙げつつ、「設定ファイルによる保持理由（<code>explain_kept</code>）を出さないことは事実ですが」と記し、誤った前提を維持しました。</p>
+<p>一方、サブエージェント側は重要度「高」として上記の 5 か所を挙げました。そして <code>src/cli/prune.rs</code> にある <code>explain_removal</code> のコメントと、公式ドキュメントの Examples 節（<code>Preview what would be deleted and why</code> や <code>node is required at 20.19.5 by ~/src/app/mise.toml</code>）を直接引き、「原典と食い違う」と指摘したのです。なお、片方が覆せて他方が見落とした理由がモデルの差によるものかプロンプトの与え方の差によるものかは、切り分けていません。</p>
+<p>この指摘を受けた設計担当のエージェントは、原典とソースコードのキャッシュを直接引き直し、12 時 53 分 13 秒に設計書の 5 か所を「削除予定の版ごとに、同じツールの残る版とそれを要求しているファイルを示す」という仕様どおりの記述へ書き換えました。</p>
+<h3 id="53-分後指示書はexamples-節まで読むへ書き換わった">53 分後、指示書は「Examples 節まで読む」へ書き換わった</h3>
+<p>設計工程の完了出力を確認した親セッションの Claude Code は、12 時 54 分 12 秒に本文キャッシュの <code>and why</code> 前後を直接出力して Examples 節を確かめ、指示書と事前調査書を訂正しました。指示書に誤った例が入ってから <strong>53 分 5 秒後</strong> のことです。</p>
+<p>指示書からは「<code>--dry-run</code> で理由まで分かる」という悪い例が削除され、代わりに「照合では、本文キャッシュのオプション説明だけでなく Examples 節まで読む」という条文が入りました。同じ修正コミットの中で、事前調査書にも元の記述を残したまま「上の判定は誤り。公式 prune ページの Examples 節に “Preview what would be deleted and why” の例があり……検収で Examples 節を読み落とした」という訂正注記が追記されました。</p>
+<p>なお、誤った例が指示書に入っていた約 53 分の間に、他の記事の検収がこの例を参照したかどうかは記録が無く確かめられていません。また、この一連の経緯を経て書き直された <code>mise prune --dry-run</code> の仕様は、公開済みの <a href="/blog/mise-tracked-configs-stale-worktree">mise の設定から外したツールが消えない理由</a> の記事に正しく反映されています。</p>
+<h2 id="原典に無いという判定はなぜ部分読みに弱いのか">「原典に無い」という判定は、なぜ部分読みに弱いのか</h2>
+<p>今回の出来事から見えるのは、肯定の判定と否定の判定では、根拠として成立するために必要な「読む範囲」が根本的に違うという点です。</p>
+<h3 id="あるは-1-か所で成立し無いは範囲全体を要する">「ある」は 1 か所で成立し、「無い」は範囲全体を要する</h3>
+<p>「原典にある」という肯定の判定は、該当箇所を 1 つ示せば成立します。読み手もその示された 1 か所を開くだけで真偽を確かめられます。</p>
+<p>対して「原典に無い」という否定の判定は、読むべき範囲——少なくとも対象コマンドのページ全体や全節——を読み切ったときにしか成立しません。しかも、判定文の中に「どこまで読んだか」が残っていなければ、後から別の人間やエージェントが見ても、その否定が本当に網羅確認の結果なのか、それとも一部の抜粋だけを見た結果なのかを確かめられません。今回の判定文である「原典の説明は “Show what would change” だけです」には、実行したのが <code>grep</code> 1 本・出力 6 行だけであるという読んだ範囲が書かれていませんでした。</p>
+<p>2 つの誤りは向きが逆で、下流での扱われ方も違います。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>観点</th><th>見逃し（偽の主張を通す）</th><th>誤棄却（正しい主張を落とす）</th></tr></thead><tbody><tr><td>判定の形</td><td>「原典にある」「裏付けあり」</td><td>「原典に無い」「盛りである」</td></tr><tr><td>成立に要る読む範囲</td><td>根拠の 1 か所</td><td>読むべき範囲の全体</td></tr><tr><td>判定の確かめ方</td><td>示された箇所を見る</td><td>読んだ範囲を見ないと確かめられない</td></tr><tr><td>下流での扱われ方（今回の 1 件で観察したこと）</td><td>—</td><td>「注意事項」として事前調査書・指示書に入り、調査記録と設計書が前提にした</td></tr></tbody></table>
+<p>※ 「下流での扱われ方」は今回の 1 件における観察であり、見逃し側の下流での挙動は本事例に記録が無いため空欄としています。</p>
+<p>否定判定は、根拠を示す代わりに読んだ範囲を示さないと、確かめようのない判定になります。</p>
+<h3 id="評価研究も過剰棄却を見逃しとは別の向きとして測っている">評価研究も、過剰棄却を見逃しとは別の向きとして測っている</h3>
+<p>この「正しい引用や根拠を誤って落とす向きの誤り」は、外部の LLM 引用検証の評価研究でも、見逃しとは切り分けて測るべき指標として報告されています。各研究で陽性クラスの定義（「支持ありを陽性」とするか「偽の引用を陽性」とするか）が逆になるため、以下では指標名だけでなく「正しい引用を誤って落とす率」としての意味を添えて整理します。</p>
+<p>深層調査システムの引用品質を評価した研究<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>では、引用の事実的な裏付け（<code>factual support</code>）の判定において、正しく裏付けられた引用を誤って落とす率（同論文の偽陰性率 FNR）が 8 モデルで 0.183〜0.470 に分布しました。著者らは考察節で、スコアの低さが偽の引用を通す誤りではなく「真に支持された引用の過剰棄却（<code>over-rejection of genuinely supported citations</code>）」を反映していると述べ、同程度の総合スコア（F1）であっても方向別の偏りが大きく異なるため、単一の F1 はこの偏りを隠すと指摘しています。</p>
+<p>また、引用検証ベンチマーク HALLMARK<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup> では、複数の文献データベース（CrossRef・OpenAlex・arXiv）を検索するツール拡張エージェントが、いずれか 1 つでヒットしないだけで偽と判定する <code>any-no-match</code> 挙動により、実在する文献を偽と誤判定する率（同論文の偽陽性率 FPR）が膨らむと報告されています。原因は各データベースの収録範囲が部分的で重ならないことにあり、著者らは 1 か所だけの不在は保留または人のレビューに回すよう推奨しています。付録の検証では、エージェント本体ではなくタイトル一致による決定論的な代理照合で集計規則だけを比べた場合、すべての情報源で見つからないとき（<code>consensus absence</code>）だけ偽と判定すると誤判定率が約 15 分の 1 に下がる一方、検出率も大きく落ちる（<code>at a recall cost</code>）ため、不在の合意をメタデータの矛盾検出と組み合わせる設計を推しています。検索 1 回の結果に無いことを原典に無いこととみなした点では、今回の <code>grep</code> の挙動と同じ形をしています。</p>
+<p>誤棄却を構造的に抑える実装例としては、GPTZero の技術報告<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>が挙げられます。同システムは判定を <code>exist</code>・<code>exist with minor issues</code>・<code>fake</code>・<code>unknown</code>・<code>unsure</code> の 5 クラスに分け、確かめられないものを <code>fake</code> にせず <code>unknown</code> に逃がす設計を採ることで、実在する文献 419 件に対する偽判定（誤棄却）を 2 件（0.5%）に抑えています。</p>
+<p>さらに、与える情報量の差を見た研究<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>では、あるモデルが「完全に裏付けられている」と正しく判定できた率が、タイトルのみの条件で 36.3%、タイトル・要旨・本文抜粋の条件で 62.9%、PDF 全文を与えた条件では 55.6% となりました。誤り分析では、正答率の低いモデルが「完全に裏付けあり」の多くを「部分的に裏付けあり」へ落としており、1 つの文に複数の小主張が含まれて検証すべき範囲が曖昧なときにこの誤りが多く起きていました。全文を与えた条件が抜粋より低い点からも、ただ入力を増やせば判定が安定するわけではないことがうかがえます。</p>
+<p>もっとも、これら外部研究が測っているのは主に文献や引用の自動検証であり、今回の「開発エージェントが <code>grep</code> で本文キャッシュを部分読みした」場面と同一ではありません。別の場面においても、落とす向きの誤りは見逃しとは別に測る価値があると報告されている、という範囲で参照すべき知見です。</p>
+<h3 id="全文を毎回読めば解決するのか">全文を毎回読めば解決するのか</h3>
+<p>「最初から原典の全文を毎回読めば済む話ではないか」という反論は自然に出てきます。しかし、今回の一次記録はこの問いに対して 2 つの事実を示しています。</p>
+<p>1 つ目は、下流の調査工程がソースコード <code>src/cli/prune.rs</code> を読んだうえで、なお「保持元を表示しない」という誤った結論を書いていたことです。読む対象をドキュメントから実装コードへ広げた工程でも、同じ誤った結論が出ました。</p>
+<p>2 つ目は、誤りを覆したのが、前提を書いた工程とは別の検証だった点です。覆したサブエージェントも誤った前提の入った設計書を入力として受け取ったうえで、原典とソースコードに当たり直して食い違いを見つけました。一方で、同じ設計書を受け取った並列のもう 1 つの検証役は誤った前提を維持しています。後段に検証を置いても、1 本あれば必ず止まるとは言えません。</p>
+<p>コストの面も見落とせません。今回の照合セッションは 1 回で 8 本分の記事・38 URL を処理していました。すべての原典を毎回全文で読み込むと、調査件数に比例してコンテキストとコストが膨らみます。</p>
+<p>そこで現実的な折り合いの付け方として、肯定と否定でコストの配分を変える方針を提案します。肯定の判定は根拠の 1 か所を示せば足りるため軽く済ませ、<strong>「原典に無い」という否定の判定を下すときだけ、読んだ範囲を記録に残すか、前後や関連節まで範囲を広げて読み直す</strong> のです。</p>
+<h2 id="否定判定を下すときに残す記録と後段で覆せる構造">否定判定を下すときに残す記録と、後段で覆せる構造</h2>
+<p>では、実務の検収フローで否定判定の誤棄却と伝播を抑えるには、何を仕組みに落とせばよいでしょうか。今回の事例と記録作法の視点から 2 点を整理します。</p>
+<h3 id="原典に無いと書くときに残す-3-項目">「原典に無い」と書くときに残す 3 項目</h3>
+<p>エージェントや人間が原典を照合して「無い」「誇張である」と書くときは、否定の根拠の代わりに次の 3 項目を残します。今回の判定文に当てはめると、何が記録として欠けていたかが明確になります。</p>
+<ul>
+<li><strong>参照した節名</strong>: 例「Flags 節の <code>-n --dry-run</code> の行」。Examples 節や Usage 節のように、コマンド説明文の外で用途を示す節を見たかどうかまで明記します</li>
+<li><strong>実行した検索と、出力に含めた範囲</strong>: 例「<code>grep -n -i -E 'tracked|dry-run|configs'</code>、前後文脈なし、先頭 15 行」。<code>-C</code> などで前後の行を出したかも添えます</li>
+<li><strong>否定の対象</strong>: 例「<code>--dry-run</code> が保持理由を示す記述は、Flags 節の説明文には無い」。「原典に無い」と「この節に無い」を言い換えて区別します</li>
+</ul>
+<p>この 3 項目が判定文に添えられていれば、今回の判定は「Flags 節の説明文に無い」という範囲の狭い判定として読まれ、Examples 節を確認すれば覆せることが文面から判別できたはずです。</p>
+<p>この記録の重要性は、LLM エージェントの検証に関するサーベイ論文<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>でも裏付けられています。同論文は、エージェントの実行過程全体を記録する <code>execution provenance</code> と、そのうち証拠と主張の支持関係を取り出す <code>evidence tracing</code> を区別し、最終回答の正誤だけではどの証拠が主張を支えどこで失敗したかを検証できないと整理しています。否定判定に確認範囲を添えることは、まさに証拠と主張の間の来歴を残す作業に当たります。</p>
+<h3 id="検収中の暫定判定をその場で共通ルールにしない">検収中の暫定判定を、その場で共通ルールにしない</h3>
+<p>もう 1 つの教訓は、伝播を止める手順です。今回、誤った否定は事前調査書に書かれてから 4 分 54 秒で共通の指示書の悪い例になり、外すまでに 53 分かかりました。</p>
+<p>検収のチェックシート自体は振り返りを通じて段階的に厚くしていくものですが、<strong>検収の途中で出た暫定の判定をその場で共通ルールの例に上げず、独立した検証を通ってから反映する</strong> という順序を挟むことを提案します。AI や Web の二次解説を鵜呑みにせず一次情報で確かめる姿勢は、調査結果だけでなく、検収役自身が下した「原典に無い」という判定にも当てはまります。なお、今回の修正コミットで指示書を「Examples 節まで読む」へ改定した効果については、まだその後の実績を測っていません。</p>
+<h2 id="前提が変わっても残るもの">前提が変わっても残るもの</h2>
+<p>今後、長文コンテキストを低コストで扱える環境が広がれば、<code>grep</code> で数行だけを抜いて原典を照合する場面自体は減るかもしれません。それでも、ソースコードを読んだ調査工程でも同じ誤った結論が出たように、読む量を増やすだけでは否定判定の誤りは無くならない可能性があります（この見通しは今後の環境変化に対する推測であり、読む量の増加で誤りがどれだけ減るかの実測値は持っていません）。</p>
+<p>環境やコストの前提が変わっても実務で手元に残るのは、「否定判定ほど、どこまで読んだかの範囲を添えて『この節に無い』と表現する」という記録の作法と、「上流の文書に載った前提を、下流の独立した検証で原典に当たり直して覆せる構造を保つ」という 2 点です。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-の調査結果を原典と照合するときgrep-だけで判定してはいけないのですか">Q. AI の調査結果を原典と照合するとき、grep だけで判定してはいけないのですか？</h3>
+<p><strong>A.</strong> 肯定の判定なら <code>grep</code> で見つけた 1 か所を根拠にできますが、「原典に無い」という否定の判定は <code>grep</code> の出力だけで下さないほうが安全です。今回、出力にはコマンド例の行まで出ていたのに、その行が何を示す例かを書いた前後の行が出ておらず、正しい主張を落としました。否定するときは前後の行を出すか、該当コマンドの節を通して読み、読んだ範囲を判定に添えます。</p>
+<h3 id="q-原典に無いと判定した内容を共通ルールやプロンプトに反映するのはいつがよいですか">Q. 「原典に無い」と判定した内容を、共通ルールやプロンプトに反映するのはいつがよいですか？</h3>
+<p><strong>A.</strong> その判定が独立した検証を通ってからです。今回は判定が事前調査書に書かれてから約 5 分で共通の指示書に例として入り、外すまでに 53 分かかりました。その間に覆したのは、前提を書いた工程とは別に、原典へ当たり直した後段の検証でした。</p>
+<h3 id="q-ai-検収の過剰棄却とハルシネーションの見逃しは何が違うのですか">Q. AI 検収の過剰棄却とハルシネーションの見逃しは、何が違うのですか？</h3>
+<p><strong>A.</strong> 向きが逆です。見逃しは偽の主張を「ある」と通す誤りで、過剰棄却は正しい主張を「無い」と落とす誤りです。引用検証の評価研究でも、正しく裏付けられた引用を落とす率を、見逃しとは別に測っています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。過剰棄却は「注意事項」の形で残るので、下流で疑われずに再利用されやすい点にも注意が要ります（今回の 1 件での観察）。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>「原典に無い」という否定判定は、読むべき範囲をすべて読んだときにしか成立しない。前後文脈なしの <code>grep</code> 出力だけで下すと、検索語を含まない見出しや出力例が落ちる</li>
+<li>否定判定には、参照した節名・実行した検索と出力に含めた範囲・否定の対象（どの節に無いのか）の 3 項目を添える</li>
+<li>検収の途中で出た判定は、独立した検証を通るまで共通ルールの例にしない。今回の 1 件では、誤った判定が事前調査書に書かれてから約 5 分で共通の指示書に入り、設計書の 5 か所へは指示書ではなく事前調査書の側から広がった</li>
+<li>読む量を増やすだけでは誤りは消えないことがある。今回、ソースコードを読んだ調査工程も同じ誤った結論を書き、覆したのは、前提を書いた工程とは別に原典へ当たり直した後段の検証だった（並列の 2 つのうち 1 つ）</li>
+</ul>
+<p>AI エージェントを組み込んだ多段の検証パイプラインや、品質ゲートの設計について、<a href="/#contact">コンタクトフォーム</a> からご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://mise.jdx.dev/cli/prune.html">mise prune | mise-en-place</a> mise 公式ドキュメント（jdx/mise）、2026 年 11 月 21 日公開版（2026 年 11 月 22 日取得確認。Flags 節および Examples 節の該当文面は 2026 年 11 月 19 日取得のキャッシュと同一）。Flags 節の <code>-n --dry-run</code> の説明（“Show what would change without changing anything”）、Examples 節の「Preview what would be deleted and why」および <code>mise prune --dry-run</code> の出力例。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://arxiv.org/html/2607.08700v1">Do You Need a Frontier Model as a Citation Verifier? Benchmarking Rubric LLMs for Deep-Research Source Attribution</a> Ethan Leung, Elias Lumer, Corey Feld, Austin Huber, Vamse Kumar Subbiah, Kevin Paul、arXiv プレプリント v1（2026 年 7 月 9 日投稿）。<code>factual support</code> の偽陰性率 0.183〜0.470 および F1 と方向別偏りの指摘は §5.1 Directional Bias、<code>over-rejection of genuinely supported citations</code> の指摘は §5.2 Difficulty by Adversarial Strategy。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://github.com/jdx/mise/blob/main/src/cli/prune.rs">jdx/mise <code>src/cli/prune.rs</code></a> jdx/mise リポジトリ main ブランチ、2026 年 11 月 19 日取得。<code>explain_removal</code> のコメント（<code>Report the other side instead: …</code>）と出力形式 <code>"{style} is prunable: {short} is required at {}"</code>、および <code>explain_running</code> の定義。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://arxiv.org/html/2607.18360v2">HALLMARK: How to Diagnose LLM Citation Verifiers and When to Deploy Them</a> Kayoon Kim, Wieland Brendel, Patrik Reizinger、arXiv プレプリント v2（2026 年 10 月 11 日投稿）。<code>any-no-match</code> による偽陽性率の膨張・収録範囲の非重複・単一不在の保留推奨は §4.4 Failure modes (failure mode (i))。決定論的な代理照合（<code>deterministic title-match proxy</code>）による <code>consensus absence</code> と約 15 分の 1 の比較および検出率低下（<code>at a recall cost</code>）は付録 D の Table 21。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://gptzero.me/news/how-does-gptzeros-hallucination-check-detector-work-a-technical-report">How does GPTZero’s Hallucination Check detector work: A technical report</a> GPTZero、Nazar Shmatko、2026 年 5 月 12 日。5 クラスの分類（<code>exist</code>・<code>exist with minor issues</code>・<code>fake</code>・<code>unknown</code>・<code>unsure</code>）と <code>unknown</code> への退避設計、クリーンセット（実在する文献 419 件）における誤判定 2 件（0.5%）は同報告の分類定義節および Table 2 を含む評価結果節。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12919499/">Detecting Reference Errors in Scientific Literature with Large Language Models</a> Tianmai M Zhang, Neil F Abernethy、AMIA Annual Symposium Proceedings（AMIA Annu Symp Proc）、2026 年 2 月 14 日公開、2025:1549–1556（PubMed Central 掲載）。与える情報量ごとの <code>Fully substantiated</code> 正解率（タイトルのみ 36.3%、タイトル＋要旨＋抜粋 62.9%、PDF 全文 55.6%）は Table 5、小主張が複数含まれる場合の誤り分析（「完全に裏付けあり」を「部分的」と判定する傾向）は Table 5 直後の段落と Table 6。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://arxiv.org/html/2606.04990v6">From Agent Traces to Trust: A Survey of Evidence Tracing and Execution Provenance in LLM Agents</a> Yiqi Wang, Jiaqi Zhang, Zhangkai Wu, Taotao Cai, Zirui Liu, Zequn Sun, Mingkai Zheng, Manqing Dong, Yu-Xuan Qiu, Xuefei Yin, Yanming Zhu、arXiv プレプリント v6（2026 年 10 月 15 日投稿）。<code>execution provenance</code> と <code>evidence tracing</code> の区別、および最終回答の正誤だけでは証拠の支持関係と失敗箇所を検証できないという問題設定は要旨（Abstract）。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

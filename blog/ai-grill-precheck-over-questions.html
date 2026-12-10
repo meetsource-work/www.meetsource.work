@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI の設計詰問（/grill-with-docs）で「推奨どおり」ばかりになるのはなぜか？5セッション6件の実測と問いの前の実物照合 | Meetsource</title><meta name="description" content="Claude Code 上の /grill-with-docs 実務5セッション6件（計36問）を逐語ログから検算したところ、6件中4件は全問が推奨どおりで通過した一方、全6件で問いの前に Issue と実物を照合する報告が前提の確認や訂正を担っていました。/grill-me との違いと、問いの前に実物照合フェーズを独立させる手順を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-grill-precheck-over-questions"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="AI の設計詰問（/grill-with-docs）6件を逐語ログで検算したら、4件は全問「推奨どおり」で通っていた"><meta property="og:description" content="毎回「推奨どおり」と答えるだけで意味があるのか疑問に思い、5セッション6件・計36問の逐語ログを検算しました。分岐ゼロと記憶していた案件のズレと、全6件で問いの前に起きていた実物照合の実態をまとめています。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-grill-precheck-over-questions"><meta property="og:image" content="https://www.meetsource.work/blog/ai-grill-precheck-over-questions-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-08T18:30:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AI の設計詰問（/grill-with-docs）6件を逐語ログで検算したら、4件は全問「推奨どおり」で通っていた"><meta name="twitter:description" content="毎回「推奨どおり」と答えるだけで意味があるのか疑問に思い、5セッション6件・計36問の逐語ログを検算しました。分岐ゼロと記憶していた案件のズレと、全6件で問いの前に起きていた実物照合の実態をまとめています。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-grill-precheck-over-questions-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI の設計詰問（/grill-with-docs）で「推奨どおり」ばかりになるのはなぜか？5セッション6件の実測と問いの前の実物照合","description":"Claude Code 上の /grill-with-docs 実務5セッション6件（計36問）を逐語ログから検算したところ、6件中4件は全問が推奨どおりで通過した一方、全6件で問いの前に Issue と実物を照合する報告が前提の確認や訂正を担っていました。/grill-me との違いと、問いの前に実物照合フェーズを独立させる手順を解説します。","datePublished":"2026-12-08T18:30:00.000Z","image":"https://www.meetsource.work/blog/ai-grill-precheck-over-questions-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-grill-precheck-over-questions"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"/grill-me と /grill-with-docs の違いは何ですか？","acceptedAnswer":{"@type":"Answer","text":"どちらも質問ループの本体は grilling スキルですが、/grill-me はリポジトリ不要でファイルを書き出さない stateless な構成（可搬性が高い）であるのに対し、/grill-with-docs は domain-modeling を併用して確定した用語を即時に GLOSSARY.md へ書き出し、一定の条件を満たす決定のみ docs/adr/ へ ADR として残す stateful な構成です。既存のコードやドキュメントと突き合わせて設計を詰めたい実務案件では /grill-with-docs、構想段階の軽量な壁打ちでは /grill-me が向いています。"}},{"@type":"Question","name":"AI に設計を詰問させても「推奨どおり」ばかりになるとき、何を見直すべきですか？","acceptedAnswer":{"@type":"Answer","text":"問いの数を増やしたり口調を辛口にしたりする前に、問いに入る前の「Issue と実物の食い違い報告」が独立して機能しているかを見直すことから始めるのが現実的です。当社の 5 セッション 6 件（計 36 問）の実測では、6 件中 4 件は全問が推奨どおりで通過したものの、全 6 件で問いの前の実物照合が前提の確認や訂正を担っていました。そのうえで、質問フェーズは既存ツールの再利用や将来の変更余地など、ファイル照合だけでは決めきれない判断に絞ります。"}},{"@type":"Question","name":"問いの前に Issue と実物の食い違いを報告させるには、どう指示すればよいですか？","acceptedAnswer":{"@type":"Answer","text":"2026年12月6日閲覧時点の grilling/SKILL.md は事実確認をエージェントの責務と定めている一方、出力形式は質問ブロックのみを定義しているため、プロジェクトの CLAUDE.md 等に「Q1 を出す前に『確定した事実』と『Issue と実物の食い違い』を別セクションで報告し、前提が崩れる場合は論点の立て直しを提案する」と明記して前段フェーズを独立させます。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-12-08T18:30:00.000Z" data-astro-cid-7jjqptxk> 2026.12.09 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#claude-code</span><span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#process-design</span><span class="tag" data-astro-cid-7jjqptxk>#verification</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>AI の設計詰問（/grill-with-docs）で「推奨どおり」ばかりになるのはなぜか？5セッション6件の実測と問いの前の実物照合</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/ai-grill-precheck-over-questions-hero.webp" alt="AI の設計詰問（/grill-with-docs）で「推奨どおり」ばかりになるのはなぜか？5セッション6件の実測と問いの前の実物照合" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>Claude Code のような AI コーディングエージェントに設計詰問（壁打ち）スキルを組み込んで運用していると、提案される選択肢に対して毎回「推奨どおり」と返すだけになり、「この往復に時間をかける価値は本当にあるのか」と疑問が湧くことがあります。</p>
+<p><code>/grill-with-docs</code> とは、<code>mattpocock/skills</code> が提供するスキルで、AI エージェントがコードベースやドキュメントを参照しながら設計案をラウンド形式で詰問（インタビュー）し、確定した用語を用語集へ即時に書き出し、一定の条件を満たす重要な決定を ADR（Architecture Decision Record：アーキテクチャ決定記録）として残す仕組みです<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。導入時の所感は <a href="/blog/mattpocock-skills-impression">mattpocock/skills の導入レポート</a> にまとめましたが、今回はその継続運用として実務のセッションログを検算しました。</p>
+<p>2026年10月〜11月に Claude Code 上で実行した <code>/grill-with-docs</code> の 5 セッション・6 件の Issue（計 36 問）を逐語ログから検算したところ、 <strong>6 件中 4 件は全問が「推奨どおり」で通過</strong> した一方、 <strong>全 6 件で問いの前に Issue と実物を照合する報告が行われ、前提の訂正・衝突の発見・実態の確認を担っていた</strong> ことが分かりました<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>本記事では、実測データと <code>/grill-me</code>・<code>/grill-with-docs</code> の仕組みを踏まえ、詰問の問いを増やしたり口調を辛口にしたりする前に、問いの前段として「Issue と実物の食い違い報告」を独立した成果物として出させる運用手順を整理します。</p>
+<h2 id="検証対象と集計条件学びメモを生ログで検算した経緯">検証対象と集計条件：学びメモを生ログで検算した経緯</h2>
+<p>今回の実測は、非公開リポジトリ 2 件で実施した <code>/grill-with-docs</code> の逐語ログ 5 本を対象としています。対象範囲と集計定義は次のとおりです<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<ul>
+<li><strong>対象ツール</strong>: Claude Code 上の <code>/grill-with-docs</code>（<code>mattpocock/skills</code>）</li>
+<li><strong>対象期間</strong>: 2026年10月3日〜2026年11月25日</li>
+<li><strong>対象リポジトリ種別</strong>: 自社のブログ執筆パイプライン（非公開、以下「リポジトリA」：2026年10月3日の 2 セッション・3 件）および連載記事の執筆用リポジトリ（非公開、以下「リポジトリB」：2026年11月24日〜25日の 3 セッション・3 件）</li>
+<li><strong>サンプル規模</strong>: 5 セッション・6 件の Issue・計 36 問</li>
+<li><strong>集計定義</strong>: 1 つのラウンドまたは問いに対し、ユーザーが推奨選択肢の採用または代替案・条件の提示として返した応答を逐語ログ（セッショントランスクリプト）から集計。1 問 1 答形式（案件2・案件3）とラウンド一括回答形式（案件1・案件4・案件5・案件6）が混在するため、全体比較は Issue 単位（6 件中 4 件が全問推奨どおり、2 件で分岐・条件追加あり）で行う</li>
+</ul>
+<p>当初、日々の学びメモには案件1を「分岐はゼロ」、案件2・案件3を「推奨どおり 10 回」、リポジトリB を「4 件・5〜9 問（推奨以外は 1 問だけ）」と記録していました。記事化にあたり元の逐語ログ 5 本を検証コマンドで全件検算したところ、次の 3 点のズレが見つかり訂正しました<sup><a href="#user-content-fn-3" id="user-content-fnref-3-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<ol>
+<li><strong>リポジトリA の連続 2 件（案件2・案件3）</strong>: 「推奨どおり 10 回」→ 実測は <strong>9 回</strong> （4 問＋5 問、最終承認 2 回を別計上）</li>
+<li><strong>リポジトリA の 1 件（案件1）</strong>: 「分岐はゼロ」→ 実測は第 1・第 2・第 4 ラウンドが推奨どおり系 3 回、 <strong>第 3 ラウンド後に既存仕組みの活用を問う発言が 2 回</strong></li>
+<li><strong>リポジトリB の連続案件</strong>: 「4 件・5〜9 問」→ 逐語ログで検算できたのは <strong>3 件・3〜9 問</strong> （3 問・5 問・9 問、計 17 問。案件4 の Q8 の条件追加は当初メモにも記録済み）</li>
+</ol>
+<p>なお、今回の 6 件の実測からは次の点は言えません。事実と推測を分けるため、制約として明示しておきます。</p>
+<ul>
+<li>問いの前の実物照合が無かった場合に、人間が推奨以外を選んだかどうか（未計測の反実仮想）</li>
+<li>「推奨どおり」が多かった理由が、事前照合によって論点が絞られていたためか、問いの質によるものか、元々の論点が小さかったためか（切り分けていない交絡要因）</li>
+<li>事前照合の振る舞いにおける、スキル本来の挙動と当時の運用環境固有の指示・習慣の影響の切り分け</li>
+<li>ユーザーが「推奨どおり」と答えた際の内面的動機（ログに記録が無い）</li>
+</ul>
+<h2 id="grill-with-docs-と-grill-me-の違いと設計上の前提">/grill-with-docs と /grill-me の違いと設計上の前提</h2>
+<p>実測結果を見る前に、対象スキルの公式仕様と、なぜ「推奨どおり」が起きやすい構造になっているかを整理します。なお、以下で参照する <code>SKILL.md</code> と AI Hero の解説はいずれも開発者 Matt Pocock 氏自身の一次情報（2026年12月6日閲覧時点）であり、実測時点（2026年10月〜11月）に実行環境で読み込まれていた版との細かな文面差は確認していません。</p>
+<p><code>/grill-with-docs</code>（<code>disable-model-invocation: true</code>）の本体プロンプトは <code>grilling</code> と <code>domain-modeling</code> の 2 つのスキルを呼び出す 1 行構成で、質問ループは <code>grilling</code>、ドキュメント書き出しは <code>domain-modeling</code> に委譲されます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。一方、<code>/grill-me</code>（<code>disable-model-invocation: true</code>）は <code>grilling</code> のみを呼び出す 1 行構成です<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p><code>/grill-me</code> と <code>/grill-with-docs</code> は質問ループの本体（<code>grilling</code>）を共有しています。<code>/grill-me</code> の公式解説では「可搬性（リポジトリが要るかどうか）」が唯一の違いと説明されており、その結果として <code>/grill-with-docs</code> はリポジトリ内に <code>GLOSSARY.md</code> や ADR を書き出す状態保持（stateful 性）を持つ構成になっています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-4" id="user-content-fnref-4-2" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup><sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>比較軸</th><th><code>/grill-me</code></th><th><code>/grill-with-docs</code></th></tr></thead><tbody><tr><td>構成スキル</td><td><code>grilling</code> のみ<sup><a href="#user-content-fn-4" id="user-content-fnref-4-3" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup></td><td><code>grilling</code> ＋ <code>domain-modeling</code><sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></td></tr><tr><td>状態保持（ファイル書き出し）</td><td>stateless（書き出しなし）<sup><a href="#user-content-fn-5" id="user-content-fnref-5-2" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup></td><td>stateful（確定した用語は即時に <code>GLOSSARY.md</code> へ書き出し、3 条件（変更が困難・文脈なしでは驚く・実質的なトレードオフがある）を満たす決定のみ <code>docs/adr/</code> へ ADR として記録）<sup><a href="#user-content-fn-2" id="user-content-fnref-2-4" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup></td></tr><tr><td>必要な前提環境</td><td>リポジトリ不要（可搬性が高い）<sup><a href="#user-content-fn-5" id="user-content-fnref-5-3" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup></td><td>書き込み可能なリポジトリと依存スキル（<code>grilling</code>・<code>domain-modeling</code>）。既存ドキュメントの事前準備は不要<sup><a href="#user-content-fn-2" id="user-content-fnref-2-5" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup></td></tr><tr><td>想定される使いどころ</td><td>構想段階の壁打ち・リポジトリ外の設計検討<sup><a href="#user-content-fn-4" id="user-content-fnref-4-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup><sup><a href="#user-content-fn-5" id="user-content-fnref-5-4" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup></td><td>仕様化・チケット化前の設計詰め（ビルドチェーンの先頭）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-6" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup></td></tr></tbody></table>
+<p>したがって、既存のコードやドキュメントと突き合わせながら設計の前提を検証したい実務案件では <code>/grill-with-docs</code> が対象になります<sup><a href="#user-content-fn-2" id="user-content-fnref-2-7" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>質問ループを担う <code>grilling/SKILL.md</code> と公式解説には、今回の実測と深く関わる 3 つの規定と観察点があります。</p>
+<ol>
+<li><strong>事実確認はエージェントの責務</strong>: <code>grilling/SKILL.md</code> は <code>Finding _facts_ is your job, never the user's.</code> と明記し、ファイルシステムやツールから調べられる事実はサブエージェント等で自ら調べ、ユーザーに聞いてはならないと定めています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。AI Hero の <code>/grill-with-docs</code> 解説でも「コードベースを読めば答えられる質問は聞かずに解決する」「既存用語集と異なる定義に異議を唱える」を動作サインに挙げています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-8" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</li>
+<li><strong>「はい＝推奨採用」の構造</strong>: 設計木（<code>design tree</code>）をラウンド単位で進め、各問に推奨回答（<code>➡️</code>）を添えたうえで、<code>Word each question so "yes" accepts your recommended answer.</code>（「はい」が推奨回答の採用になるよう問いを組み立てる）と規定しています<sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</li>
+<li><strong>出力フォーマットの枠</strong>: 2026年12月6日閲覧時点の <code>grilling/SKILL.md</code> で定義されている出力形式は <code>❓ **Q1**</code> 形式の質問と推奨回答のブロックのみであり、問いの前に「Issue 原案と実物の食い違い報告」を独立した前段成果物として出力する枠は明文化されていません<sup><a href="#user-content-fn-6" id="user-content-fnref-6-3" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</li>
+</ol>
+<p>一方で、AI Hero の <code>/grill-me</code> 解説は、40 問すべてに同意し続ける受動状態（<code>passivity</code>）を失敗モードとして挙げ、「ユーザーからの押し返しがゼロのセッションは不要だったセッション（<code>A session with no pushback from you is a session you didn't need.</code>）」と述べています<sup><a href="#user-content-fn-5" id="user-content-fnref-5-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。この基準に照らすと、全問「推奨どおり」で通過したセッションは一見すると不要に見えます。しかし、実務ログの中身を確かめると別の側面が見えてきます。</p>
+<h2 id="実測結果の全体像5セッション6件計36問の比較">実測結果の全体像：5セッション6件・計36問の比較</h2>
+<p>5 セッション・6 件（計 36 問）を並べると、6 件中 4 件は全問が推奨どおりで通過した一方、問いの前の実物照合と実態・食い違いの報告は 6 件すべてで行われていました<sup><a href="#user-content-fn-3" id="user-content-fnref-3-4" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>案件（時期・対象）</th><th>質問数</th><th>推奨どおり通過</th><th>分岐・条件追加</th><th>問いの前に報告された実物照合・食い違い</th></tr></thead><tbody><tr><td><strong>案件1</strong>（2026-10-03・リポジトリA）</td><td>4 ラウンド 10 問</td><td>第 1・2・4 ラウンド（推奨どおり系 3 回）</td><td>あり（第 3 ラウンド後に既存仕組みの活用を問う発言 2 回）</td><td>全 80 本を対象にした事前チェック結果（不一致 103 件/21 ファイル、キャッシュ未取得 351 件、対象外を除いた 39 件）と既存規律 4 点を「確定した事実」として報告</td></tr><tr><td><strong>案件2</strong>（2026-10-03・リポジトリA）</td><td>4 問（1 問 1 答）</td><td>全 4 問（4 回）</td><td>なし</td><td>既存記事・企画書の実態（対象欄が無い旧企画 34 本など）を確認し、Issue 原案の論点の立て方を問いの前に訂正（Q4 前にも公開記事の残存記述を報告）</td></tr><tr><td><strong>案件3</strong>（2026-10-03・リポジトリA）</td><td>5 問（1 問 1 答）</td><td>全 5 問（5 回、うち Q4 は拡張含む）</td><td>なし</td><td>過去の検証履歴にある指摘 7 件を「事実を新しく入れた修正」4 件と「削る・範囲を狭める・書式を直す修正」3 件に分類して報告</td></tr><tr><td><strong>案件4</strong>（2026-11-24・リポジトリB）</td><td>9 問（2 ラウンド）</td><td>8 問</td><td>あり（Q8 のみ将来の変更余地を残す条件を追加）</td><td>確定事実 3 点（一括起票のため起票時照合がコードに対して成り立たない点、参照元エピソードのズレ、対象語が地の文のみで用語集にも機械判定欄にも無い点）を報告</td></tr><tr><td><strong>案件5</strong>（2026-11-24・リポジトリB）</td><td>5 問</td><td>全 5 問</td><td>なし</td><td>ヘッダ画像 4 枚を目視確認し、Issue の指摘を追認したうえで各話の札の枚数・位置（机の立て札 1 枚、右上の吊り札 2 枚・4 枚、左下の札 3 枚、技法の絵の吊り札 2 枚）を報告</td></tr><tr><td><strong>案件6</strong>（2026-11-25・リポジトリB）</td><td>3 問</td><td>全 3 問</td><td>なし</td><td>用語集・シリーズの設計文書・公開済み本文と突き合わせ、「Issue と本文の食い違い」4 点（特定表現の出現範囲が全 4 話ではなく 3 話のみ、用語集との衝突など）を報告し、追加先の変更を提案</td></tr></tbody></table>
+<p>質問フェーズで人間が推奨と異なる判断を返したのは 6 件中 2 件にとどまりましたが、6 件すべてで問いに入る前の実物照合が前提の確認・補正を担っていました<sup><a href="#user-content-fn-3" id="user-content-fnref-3-5" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。なお、案件5は Issue の指摘に食い違いは無く画像で追認して実態の枚数・位置を補った例であり、案件1は同一セッション内でエージェント自身が起票した Issue に対する前提確認である点には留意が必要です<sup><a href="#user-content-fn-3" id="user-content-fnref-3-6" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<h3 id="問いの前に起きていた実物照合の3パターン">問いの前に起きていた実物照合の3パターン</h3>
+<p>全 6 件の事前照合を内容で分けると、次の 3 パターンに整理できます<sup><a href="#user-content-fn-3" id="user-content-fnref-3-7" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<ol>
+<li><strong>パターン 1：Issue 原案の論点の立て方そのものを訂正した例（案件2）</strong>
+<ul>
+<li>質問に入る前に既存記事と企画書の実態（対象欄が無い旧企画 34 本など）を調べ、「論点の立て方を 1 つ変えたほうがよいと判断しました」と Issue 原案の前提を修正しました。さらに Q4 の前にも公開記事に残る同形の記述を指摘しています。</li>
+</ul>
+</li>
+<li><strong>パターン 2：本文・コード・用語集との衝突を掘り起こし、置き場所や前提を変えた例（案件4・案件6）</strong>
+<ul>
+<li>案件4では、Issue に書かれていた候補案の 1 つが「全話一括起票のためコードについて成り立たない」こと、参照元エピソードが直前の話ではなく 2 つ前だったこと、対象語が用語集にも機械判定欄にも無いことの 3 点を確定事実として共有しました。</li>
+<li>案件6では、用語集・シリーズの設計文書・公開済み本文との照合から「Issue と本文の食い違い」4 点（特定表現が全 4 話ではなく 1〜3 話のみに出現すること、表現方針が用語集と衝突すること等）を挙げ、Issue のままではなく追加先を変える案を問いの前に提示しました。</li>
+</ul>
+</li>
+<li><strong>パターン 3：実測データや画像ファイルを直接確認し、現状を確定させた例（案件1・案件3・案件5）</strong>
+<ul>
+<li>案件1では全 80 本を対象にした事前チェック結果（不一致 103 件/21 ファイル、キャッシュ未取得 351 件、対象外を除いた 39 件）と既存規律 4 点を数値付きで提示しました。</li>
+<li>案件3では過去の検証履歴の指摘 7 件を修正種別（4 件と 3 件）に分類して前提を揃えました。</li>
+<li>案件5ではテキストだけでなくヘッダ画像 4 枚を直接読み込み、Issue の指摘を追認したうえで各話の札の枚数と配置を確認してから問いに入っています。</li>
+</ul>
+</li>
+</ol>
+<h2 id="推奨どおりで通った4件と人間の判断が入った2件の違い">推奨どおりで通った4件と、人間の判断が入った2件の違い</h2>
+<p>全問が推奨どおりで通った 4 件（案件2・案件3・案件5・案件6）に対し、人間の判断が介入した 2 件（案件1・案件4）では何が起きていたのかを対比します<sup><a href="#user-content-fn-3" id="user-content-fnref-3-8" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<ul>
+<li><strong>案件1（第 3 ラウンド後）</strong>: 第 1・第 2・第 4 ラウンドは推奨どおり系で通過しました（なお、第 1 ラウンドで添えた補足コメントが第 2 ラウンドの選択肢の向きを変えています）。一方、第 3 ラウンド（Q7〜Q9）の後には、同一リポジトリ内の既存検証工程をサブエージェントとして呼ぶ案と、別リポジトリにある既存の URL 検証スクリプトを再利用できないかを問う発言が 2 回入りました。</li>
+<li><strong>案件4（Q8）</strong>: 全 9 問中 8 問は推奨どおりで通りましたが、Q8 だけ「直さないで良いが、必要になったら直すことは妨げないようにする」と、今は変更しないが将来の変更余地を残す条件を追加しました。</li>
+</ul>
+<p>今回の 6 件の観察範囲では、対象ファイルや用語集の照合で前提が固まる論点はエージェントの推奨案がそのまま採用されやすい傾向がありました。一方、人間が介入した 2 件は性質の異なる 2 通りに分かれます。1 つは、案件1のように「同一リポジトリ内の既存工程や別リポジトリの既存スクリプトを再利用できないか」と手元の資産の活用経路を問う場面です。もう 1 つは、案件4のように「今は直さないが将来の変更余地を塞がない」という運用方針上の制約を置く場面です。</p>
+<p>AI Hero の <code>/grill-me</code> 解説が述べる「押し返しゼロのセッションは不要だったセッション」という基準<sup><a href="#user-content-fn-5" id="user-content-fnref-5-6" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>だけで見ると、全問推奨どおりだった 4 件は不要に見えます。しかし実際には、4 件すべてで問いの前の実物照合が前提の訂正や状態確定を担っていました<sup><a href="#user-content-fn-3" id="user-content-fnref-3-9" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>ただし、6 件の実測からは「事前照合があったから推奨どおりになった」という因果関係までは分離できません。個人的な所感としては、<code>/grill-me</code> のような設計詰問が力を発揮するのはコードなどの調査対象がすでにたくさんある場合だと感じており、既存に合わせる方向であれば推奨どおりでも空振りにはならないのだろうと見ています。逆に言えば、推奨案が合わないときは、方向性が既存コードや仕様・要件に合っていない可能性があるのではないかと感じています。</p>
+<p>関連する学術研究の知見も、問いの前に実物の証拠を集める手順設計の方向性と整合します（ただしコードスメル検出や商用開発全般の研究であり、今回の自社実測の直接の原因証明ではありません）。</p>
+<ul>
+<li><strong>開発者-エージェント間の認識ずれ（Tang ら 2026）</strong>: 1,639 リポジトリ・20,574 セッションの観測研究では、認識ずれ（<code>misalignment</code>）エピソードの <strong>90.50%</strong> が不可逆な破壊ではなく労力と信頼のコストを課しており、可視的解決の <strong>91.49%</strong> が明示的なユーザー訂正（<code>explicit user correction</code>）を必要としていました<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。Issue と実物の食い違いを実装前に拾う動きは、この認識ずれを早い段階で可視化する働きと重なります。</li>
+<li><strong>証拠先行推論による同調バイアスの抑制（Fahad ら 2026、Belozerov ら 2025）</strong>: MLCQ データセットを用いたコードスメル検出の検証では、誤導的プロンプト下での判断反転率（<code>Decision Flip Rates</code>）が最大 <strong>72%</strong>、誤った前提への同調率（<code>False Alignment Rates</code>）が <strong>90% 超</strong> に達したのに対し、構造的コード根拠に基づく証拠先行推論（<code>Evidence-Guided Debiasing Prompting: EGDP</code>）を強制すると、それぞれ最低 <strong>12%</strong>・<strong>21%</strong> まで低下したと報告されています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。また Belozerov ら（2025）も、LLM コーディングツールのリスクとしてプロンプトの <strong>10%</strong> での機密情報漏洩・生成コードの <strong>42%</strong> でのセキュリティ欠陥に加え、誤ったアイデアへの同調（<code>sycophancy</code>）を挙げています<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</li>
+</ul>
+<h2 id="設計詰問を活かす手順問いの前に実物照合フェーズを独立させる">設計詰問を活かす手順：問いの前に「実物照合フェーズ」を独立させる</h2>
+<p>詰問で「推奨どおり」が続くときに、問いの数を増やしたり「もっと厳しく批判せよ」と口調を辛口にしたりする前に、 <strong>問いの前段として「Issue と実物の食い違い報告」を独立した出力フェーズとして分離する</strong> 運用が有効です。</p>
+<p>実物照合で確認させる対象は、次の 5 つに整理できます。</p>
+<ol>
+<li><strong>既存コード・設定ファイル</strong>: Issue の前提が構造上成り立つか</li>
+<li><strong>既存ドキュメント・用語集</strong>: 定義や方針が衝突していないか</li>
+<li><strong>公開済みコンテンツ・対象データ</strong>: 出現範囲や件数にズレが無いか</li>
+<li><strong>画像・UI アセット等の非テキスト実物</strong>: 目視・実データで状態が一致するか</li>
+<li><strong>過去の検証履歴・既存規律</strong>: 同種の指摘やルールがすでに存在しないか</li>
+</ol>
+<h3 id="claudemd-に置く最小の指示スニペット">CLAUDE.md に置く最小の指示スニペット</h3>
+<p><code>/grill-with-docs</code> 等の設計詰問を実行する前に、必ず「Issue 原案と実物の食い違い・確定事実」を質問より先に独立セクションとして報告させ、前提が崩れた場合は論点の立て直しを提案させるためのプロジェクト共通ルール例です。プロジェクトの <code>CLAUDE.md</code> 末尾にそのまま追記して使えます。</p>
+<p>ファイル: <code>CLAUDE.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#FE640B">## 設計詰問（grill）の運用ルール</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">設計詰問スキル（</span><span style="color:#40A02B">`/grill-with-docs`</span><span style="color:#4C4F69">・</span><span style="color:#40A02B">`/grill-me`</span><span style="color:#4C4F69"> 等）を実行するときは、次の2段階で進めること。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#DF8E1D">### Step 1: 実物照合レポート（Q1 を出す前に必須）</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 対象 Issue の前提を、リポジトリ内のコード・設定・ドキュメント・用語集・画像・過去の検証履歴と照合する。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 質問に入る前に、独立した見出しで「確定した事実」と「Issue と実物の食い違い」を箇条書きで報告する。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 食い違いが Issue の前提を崩す場合は、Q1 を並べる前に論点の立て直し案を提示する。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#DF8E1D">### Step 2: 質問フェーズの絞り込み</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 実物照合で確定できる事実はユーザーに質問しない。</span></span>
+<span class="line"><span style="color:#179299">-</span><span style="color:#4C4F69"> 既存ツールの再利用可否、将来の変更余地、トレードオフを伴う方針決定など、ファイル照合だけでは決まらない論点だけを番号付きで質問する。</span></span>
+<span class="line"></span></code></pre>
+<p>このルールのポイントは 2 つです。第 1 に、Step 1 を「Q1 を出す前に必須」と明示することで、<code>grilling/SKILL.md</code> 側では出力枠が明文化されていない「食い違い報告」を独立フェーズとして固定しています<sup><a href="#user-content-fn-6" id="user-content-fnref-6-4" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。第 2 に、Step 2 でファイル照合だけでは決まらない論点に質問を絞ることで、人間が判断すべき箇所に集中しやすくしています。</p>
+<h3 id="運用上の制約と注意点">運用上の制約と注意点</h3>
+<p>この手順を採る場合でも、次の 3 点の制約は残ります。</p>
+<ul>
+<li><strong>観測境界の制約</strong>: AI が事前照合できるのは、実行環境から直接参照できるリポジトリ内のファイル・履歴・ツール出力の範囲に限られます。外部の運用制約や別リポジトリの資産に関わる判断（案件1の別リポジトリのスクリプト再利用など）は、人間側から明示的に持ち込む必要があります。</li>
+<li><strong>受動承認（<code>passivity</code>）への警戒</strong>: 推奨案が妥当に見えて同意が続く場面では、「既存資産を再利用できないか」「将来の変更余地を塞いでいないか」の 2 点を人間側の確認観点として意識的に当てておきます。</li>
+<li><strong><code>/grill-with-docs</code> 固有の既知の制約</strong>: 公式解説では、用語集と ADR に該当しない決定事項は会話のコンテキストウィンドウのみに残る点、および他のオーケストレーション層の内側で実行するとファイル書き出しがサイレントに動かない既知のバグが報告されています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-9" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</li>
+</ul>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-grill-me-と-grill-with-docs-の違いは何ですか">Q. /grill-me と /grill-with-docs の違いは何ですか？</h3>
+<p><strong>A.</strong> どちらも質問ループの本体は <code>grilling</code> スキルですが、<code>/grill-me</code> はリポジトリ不要でファイルを書き出さない stateless な構成（可搬性が高い）であるのに対し、<code>/grill-with-docs</code> は <code>domain-modeling</code> を併用して確定した用語を即時に <code>GLOSSARY.md</code> へ書き出し、一定の条件を満たす決定のみ <code>docs/adr/</code> へ ADR として残す stateful な構成です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-2" id="user-content-fnref-2-10" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-4" id="user-content-fnref-4-5" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup><sup><a href="#user-content-fn-5" id="user-content-fnref-5-7" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。既存のコードやドキュメントと突き合わせて設計を詰めたい実務案件では <code>/grill-with-docs</code>、構想段階の軽量な壁打ちでは <code>/grill-me</code> が向いています。</p>
+<h3 id="q-ai-に設計を詰問させても推奨どおりばかりになるとき何を見直すべきですか">Q. AI に設計を詰問させても「推奨どおり」ばかりになるとき、何を見直すべきですか？</h3>
+<p><strong>A.</strong> 問いの数を増やしたり口調を辛口にしたりする前に、問いに入る前の「Issue と実物の食い違い報告」が独立して機能しているかを見直すことから始めるのが現実的です。当社の 5 セッション 6 件（計 36 問）の実測では、6 件中 4 件は全問が推奨どおりで通過したものの、全 6 件で問いの前の実物照合が前提の確認や訂正を担っていました<sup><a href="#user-content-fn-3" id="user-content-fnref-3-10" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。そのうえで、質問フェーズは既存ツールの再利用や将来の変更余地など、ファイル照合だけでは決めきれない判断に絞ります。</p>
+<h3 id="q-問いの前に-issue-と実物の食い違いを報告させるにはどう指示すればよいですか">Q. 問いの前に Issue と実物の食い違いを報告させるには、どう指示すればよいですか？</h3>
+<p><strong>A.</strong> 2026年12月6日閲覧時点の <code>grilling/SKILL.md</code> は事実確認をエージェントの責務と定めている一方、出力形式は質問ブロックのみを定義しているため<sup><a href="#user-content-fn-6" id="user-content-fnref-6-5" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>、プロジェクトの <code>CLAUDE.md</code> 等に「Q1 を出す前に『確定した事実』と『Issue と実物の食い違い』を別セクションで報告し、前提が崩れる場合は論点の立て直しを提案する」と明記して前段フェーズを独立させます。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>実務で実行した <code>/grill-with-docs</code> 5 セッション・6 件の Issue（計 36 問）を逐語ログから検算したところ、6 件中 4 件は全問が「推奨どおり」で通過した一方、全 6 件で問いの前の実物照合報告が前提の訂正・衝突の発見・実態の確認を担っていた<sup><a href="#user-content-fn-3" id="user-content-fnref-3-11" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</li>
+<li>当初の学びメモで「分岐はゼロ」と記録していた案件1を含め、生ログを検算した結果、6 件中 2 件では人間の判断が介入していた。介入したのは「同一リポジトリ内の既存工程や別リポジトリの既存スクリプトの再利用検討」と「将来の変更余地を塞がない制約」の 2 通りだった<sup><a href="#user-content-fn-3" id="user-content-fnref-3-12" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</li>
+<li>2026年12月6日閲覧時点の <code>grilling/SKILL.md</code> はエージェントによる事実確認を義務づけているが、出力枠は質問ブロックのみを定義している<sup><a href="#user-content-fn-6" id="user-content-fnref-6-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。問いを増やす前に、<code>CLAUDE.md</code> 等で「Issue と実物の食い違い報告」を問いの前の独立フェーズとして明示しておく運用を採れば、前提のズレを先に確認したうえで残る判断に焦点を絞りやすくなる。</li>
+<li>ただし、今回の 6 件の実測だけでは「事前照合が無かったらどうなっていたか」という反実仮想や因果の分離までは言えないため、推奨案が続くセッションでも受動承認（<code>passivity</code>）に陥っていないかの確認は手放さない。</li>
+</ul>
+<p>AI エージェントの開発ワークフロー設計や実務への組み込み支援について、ぜひ <a href="/#contact">コンタクトフォーム</a> よりご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md">grill-with-docs/SKILL.md (mattpocock/skills)</a> Matt Pocock（GitHub <code>mattpocock/skills</code>）、2026年12月6日閲覧。<code>name: grill-with-docs</code>、<code>disable-model-invocation: true</code>、<code>grilling</code> と <code>domain-modeling</code> の 2 スキル呼び出し構成はファイル全文（frontmatter および本文 1 行）。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://www.aihero.dev/skills-grill-with-docs">The /grill-with-docs Skill</a> AI Hero（Matt Pocock）、2026年12月6日閲覧。<code>stateful</code> な動作（<code>GLOSSARY.md</code> 即時書き出し・3 条件を満たす決定のみ <code>docs/adr/</code> へ ADR 記録）、事前ドキュメント不要・依存スキル 2 点（<code>Prerequisites</code> 節）、動作サイン（<code>It's working if</code>）、ビルドチェーン（<code>Where it fits</code>）、既知の課題（コンテキストウィンドウ残存・他オーケストレーション層内でのサイレント失敗バグ）は同解説ページ各節。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-2-4" data-footnote-backref="" aria-label="Back to reference 2-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-2-5" data-footnote-backref="" aria-label="Back to reference 2-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-2-6" data-footnote-backref="" aria-label="Back to reference 2-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-2-7" data-footnote-backref="" aria-label="Back to reference 2-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-2-8" data-footnote-backref="" aria-label="Back to reference 2-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-2-9" data-footnote-backref="" aria-label="Back to reference 2-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-2-10" data-footnote-backref="" aria-label="Back to reference 2-10" class="data-footnote-backref">↩<sup>10</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p>筆者の実務セッション検証記録（リンクなし・非公開）。2026年10月3日〜11月25日に自社の非公開リポジトリ 2 件で実施した 5 セッション・6 件の Issue（計 36 問）の逐語ログを、2026年12月6日に検算した一次計測記録。6 件ごとの質問数・推奨どおり通過数・分岐および条件追加（案件1第 3 ラウンド後の問い返し 2 回、案件4 Q8 の条件追加）・問いの前の実物照合と食い違い報告・当初メモからの検算訂正 3 点の裏付け。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-3-3" data-footnote-backref="" aria-label="Back to reference 3-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-3-4" data-footnote-backref="" aria-label="Back to reference 3-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-3-5" data-footnote-backref="" aria-label="Back to reference 3-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-3-6" data-footnote-backref="" aria-label="Back to reference 3-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-3-7" data-footnote-backref="" aria-label="Back to reference 3-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-3-8" data-footnote-backref="" aria-label="Back to reference 3-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-3-9" data-footnote-backref="" aria-label="Back to reference 3-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-3-10" data-footnote-backref="" aria-label="Back to reference 3-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-3-11" data-footnote-backref="" aria-label="Back to reference 3-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-3-12" data-footnote-backref="" aria-label="Back to reference 3-12" class="data-footnote-backref">↩<sup>12</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md">grill-me/SKILL.md (mattpocock/skills)</a> Matt Pocock（GitHub <code>mattpocock/skills</code>）、2026年12月6日閲覧。<code>name: grill-me</code>、<code>disable-model-invocation: true</code>、<code>grilling</code> 単体呼び出し構成はファイル全文。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-4-2" data-footnote-backref="" aria-label="Back to reference 4-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-4-3" data-footnote-backref="" aria-label="Back to reference 4-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-4-4" data-footnote-backref="" aria-label="Back to reference 4-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-4-5" data-footnote-backref="" aria-label="Back to reference 4-5" class="data-footnote-backref">↩<sup>5</sup></a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://www.aihero.dev/skills-grill-me">The /grill-me Skill</a> AI Hero（Matt Pocock）、2026年12月6日閲覧。<code>stateless</code>・可搬性（<code>Portability</code>）、失敗モード（<code>passivity</code>：全問同意）、動作サイン（<code>It's working if</code>：押し返しゼロのセッションは不要）は同解説ページ各節。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-5-2" data-footnote-backref="" aria-label="Back to reference 5-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-5-3" data-footnote-backref="" aria-label="Back to reference 5-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-5-4" data-footnote-backref="" aria-label="Back to reference 5-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-5-5" data-footnote-backref="" aria-label="Back to reference 5-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-5-6" data-footnote-backref="" aria-label="Back to reference 5-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-5-7" data-footnote-backref="" aria-label="Back to reference 5-7" class="data-footnote-backref">↩<sup>7</sup></a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md">grilling/SKILL.md (mattpocock/skills)</a> Matt Pocock（GitHub <code>mattpocock/skills</code>）、2026年12月6日閲覧。<code>design tree</code>・<code>rounds</code>・推奨回答（<code>➡️</code>）、<code>Word each question so "yes" accepts your recommended answer.</code>、<code>Finding _facts_ is your job, never the user's.</code>、および出力フォーマット（<code>❓ **Q1**</code> ブロックのみ定義）はファイル本文。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-6-3" data-footnote-backref="" aria-label="Back to reference 6-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-6-4" data-footnote-backref="" aria-label="Back to reference 6-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-6-5" data-footnote-backref="" aria-label="Back to reference 6-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-6-6" data-footnote-backref="" aria-label="Back to reference 6-6" class="data-footnote-backref">↩<sup>6</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://arxiv.org/abs/2605.29442">How Coding Agents Fail Their Users: A Large-Scale Analysis of Developer-Agent Misalignment in 20,574 Real-World Sessions</a> Ningzhi Tang ほか、arXiv:2605.29442（2026年5月28日初版、2026年8月31日 v2）。1,639 リポジトリ・20,574 セッションの観測、労力と信頼のコスト 90.50%、明示的ユーザー訂正 91.49% は同論文 Abstract。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://arxiv.org/abs/2607.10411">Mitigating LLM Sycophancy in Code Smell Detection Using Evidence-Guided Reasoning Prompts</a> Istiaq Ahmed Fahad, Kamruzzaman Asif, Md. Nurul Ahad Tawhid、arXiv:2607.10411（2026年7月11日公開）。MLCQ データセットでの検証、誤導的プロンプト下の判断反転率最大 72%・誤った前提への同調率 90% 超、証拠先行推論（EGDP）による最低 12%・21% への低減は同論文 Abstract。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://arxiv.org/abs/2506.16653">LLMs in Coding and their Impact on the Commercial Software Engineering Landscape</a> Vladislav Belozerov, Peter J Barclay, Askhan Sami、arXiv:2506.16653（2025年6月19日公開）。プロンプトの 10% での機密情報漏洩、生成コードの 42% でのセキュリティ欠陥、および同調（<code>sycophancy</code>）リスクは同論文 Abstract。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

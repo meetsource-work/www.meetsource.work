@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI がかぎ括弧付きで書いた発言引用は原文どおりとは限らない：逐語照合と要約の境界線 | Meetsource</title><meta name="description" content="AI エージェントがかぎ括弧付きで記録した発言引用は、趣旨の近い言い換え・一部欠落・語の付加を含み得るため逐語一致の保証になりません。自社パイプラインでの 2 事例（計 3 箇所）の実測をもとに、地の文の要約・一次逐語記録との文字列照合・Deterministic Quoting の 3 方式を比較します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-paraphrased-verbatim-quotes"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="「」付きの発言は逐語とは限らない：AI が言い換えた引用を一次記録との文字列照合で見つけた"><meta property="og:description" content="趣旨が合っているからこそ、要旨や件数の確認ではすり抜ける。2 事例・計 3 箇所の一次実測から、逐語引用と地の文の要約を分ける運用設計を整理します。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-paraphrased-verbatim-quotes"><meta property="og:image" content="https://www.meetsource.work/blog/ai-paraphrased-verbatim-quotes-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-10T00:55:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="「」付きの発言は逐語とは限らない：AI が言い換えた引用を一次記録との文字列照合で見つけた"><meta name="twitter:description" content="趣旨が合っているからこそ、要旨や件数の確認ではすり抜ける。2 事例・計 3 箇所の一次実測から、逐語引用と地の文の要約を分ける運用設計を整理します。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-paraphrased-verbatim-quotes-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI がかぎ括弧付きで書いた発言引用は原文どおりとは限らない：逐語照合と要約の境界線","description":"AI エージェントがかぎ括弧付きで記録した発言引用は、趣旨の近い言い換え・一部欠落・語の付加を含み得るため逐語一致の保証になりません。自社パイプラインでの 2 事例（計 3 箇所）の実測をもとに、地の文の要約・一次逐語記録との文字列照合・Deterministic Quoting の 3 方式を比較します。","datePublished":"2026-12-10T00:55:00.000Z","image":"https://www.meetsource.work/blog/ai-paraphrased-verbatim-quotes-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-paraphrased-verbatim-quotes"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI がかぎ括弧付きで書いた発言引用が原文と違うのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"LLM はかぎ括弧 「」 の内側を書くときもコピーモードに切り替わるわけではなく、通常の文章と同様に次トークンを予測して生成しているためだと指摘されています。Chronexa の 96 回答テストでも「word for word」と指示したにもかかわらず引用符内に誤引用が 6 回発生しており、自社の実測でも（内部の生成機序は切り分けていないものの）趣旨の近い言い換え・一部欠落・語の付加の計 3 箇所を確認しました。"}},{"@type":"Question","name":"AI エージェントの議事録や対話ログから作った逐語引用の言い換えはどう検出しますか？","acceptedAnswer":{"@type":"Answer","text":"一次逐語記録のテキストに対する固定文字列照合（grep -F や、「...」 を抽出して部分一致を見るスクリプト）で検出します。ただし省略記号や誤字補正などの表記揺れによる誤検知が起きやすいため、逐語が必要な箇所だけにかぎ括弧を絞り、大量文書では Deterministic Quoting へ切り替える方が運用しやすいです。"}},{"@type":"Question","name":"LLM に逐語引用をさせるのと要約に徹するのではどう使い分けますか？","acceptedAnswer":{"@type":"Answer","text":"発言の意図や合意内容だけを伝える箇所は最初からかぎ括弧を使わず地の文の要約に徹し、文言そのものが根拠になる箇所だけ一次記録との文字列照合または機械抽出（Deterministic Quoting）で担保します。書き換えが起きる逐語引用はハルシネーションと変わらず、Claude の主要モデルでは出力トークン単価が入力の 5 倍かかるため、不要な逐語引用は減らす方が品質・コストの両面で有利です。"}},{"@type":"Question","name":"Deterministic Quoting（決定論的引用）とは何ですか？","acceptedAnswer":{"@type":"Answer","text":"LLM に引用文そのものを生成させず、参照 ID（Source ID や passage ID）だけを選ばせて、原文の取得と挿入を非 AI のプログラムや API 側で行う設計手法です。引用文字列を LLM に通さないため枠内の改変を構造上防げますが、引用枠外の解説の誤りや不適切な箇所の選択は別途確認が必要です。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-12-10T00:55:00.000Z" data-astro-cid-7jjqptxk> 2026.12.10 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span><span class="tag" data-astro-cid-7jjqptxk>#quality-gate</span><span class="tag" data-astro-cid-7jjqptxk>#llm</span><span class="tag" data-astro-cid-7jjqptxk>#verification</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>AI がかぎ括弧付きで書いた発言引用は原文どおりとは限らない：逐語照合と要約の境界線</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/ai-paraphrased-verbatim-quotes-hero.webp" alt="AI がかぎ括弧付きで書いた発言引用は原文どおりとは限らない：逐語照合と要約の境界線" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI エージェントに対話ログや人間の発言から議事録・仕様書・記事素材を作らせたとき、かぎ括弧 <code>「」</code> で囲まれた文面が並んでいると、書き手も読み手も「本人がそう言った原文どおりの逐語引用」だと受け取りやすくなります。</p>
+<p>AI エージェントが人間の発言や選択文面を成果物へ転記する際、かぎ括弧（<code>「」</code>）を付けたまま趣旨の近い別表現へ書き換えたり、一部を欠落させたり、原文に無い語を付け加えたりしてしまう現象を、本記事では <strong>言い換え逐語引用</strong> と呼びます。</p>
+<p>自社のブログ制作パイプラインを運用するなかで、一次計測ログと設計書において 2 事例（計 3 箇所）の言い換え・一部欠落・語の付加を実測しました。この経験を経て、かぎ括弧を逐語一致の保証とみなさず、一次逐語記録との文字列照合や機械抽出（Deterministic Quoting）で担保するか、最初から地の文の要約へ落とすかの境界線を引く設計判断が必要だと考えるようになりました。</p>
+<p>本記事では、実測した 2 事例の原文対照から、言い換え逐語引用が起きる背景、そして「地の文の要約」「事後の文字列照合」「Deterministic Quoting（決定論的引用）」という 3 つの運用方式の比較とトレードオフを整理します。</p>
+<h2 id="実測した-2-事例かぎ括弧付きで混入した言い換え欠落語の付加">実測した 2 事例：かぎ括弧付きで混入した言い換え・欠落・語の付加</h2>
+<p>自社の記事制作パイプラインで実際に発生した 2 事例（計 3 箇所）を、一次逐語記録の原文と成果物に記録された文面の対照で示します。いずれも方向性や趣旨は大きく外れていないため、成果物の要旨だけを読み通しても違和感に気づきにくい形をしていました。</p>
+<h3 id="事例-1確認用の選択肢文面が書き手の証言で言い換えられた-1-件">事例 1：確認用の選択肢文面が「書き手の証言」で言い換えられた 1 件</h3>
+<p><a href="/blog/ai-pipeline-gate-roi-measured">AI パイプラインの品質ゲート ROI を実測した過去記事</a> の制作時、確認用の選択肢提示で書き手が選んだ文面を監督役が送信し、別エージェントが一次計測ログの「書き手の証言」第 3 項へ転記しました。ところが、実際に記録された文面は、選択した原文とは異なる趣旨の近い別の文へ言い換えられたうえで、かぎ括弧 <code>「」</code> が付けられていました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>文面</th></tr></thead><tbody><tr><td>原文（端末で提示・選択された選択肢文面）</td><td>この記録範囲で作成し、欠測（別エージェント分・9/16以前）と母数差を「書けないこと」に明記する</td></tr><tr><td>記録された文面（言い換え後）</td><td>現在復元できる全期間・全記事を対象とし、欠落期間や比較時の定義差（<code>cache_read</code> 含否・モデル差・期間差）を『書けないこと』に明記する</td></tr></tbody></table>
+<p>※ 原文中の内部ツール名は一般表現（<code>別エージェント分</code>）に置き換えています。表内では外側のかぎ括弧を外して示しています。</p>
+<p>「記録範囲と定義差を『書けないこと』に明記する」という方針の方向性自体は同じです。しかし、文言だけでなく、内訳として挙げている具体項目も別の内容に差し替わっています。直後に監督役が一次記録と照合した際、「趣旨は近いものの逐語ではない」として記録のずれを検出し、後続の検算で実際の選択文面へ訂正しました。</p>
+<h3 id="事例-2同一の発言から引かれた設計書の引用-2-箇所欠落と語の付加">事例 2：同一の発言から引かれた設計書の引用 2 箇所（欠落と語の付加）</h3>
+<p><a href="/blog/markdown-ordered-list-renumbering-cli-ui">Markdown 番号付きリストの CLI UI を検証した過去記事</a> の設計書に対する検証工程では、一次逐語記録に残っていた同一の発言から引かれた <code>「」</code> 付き引用 2 箇所に、文字列の不一致が検出されました。</p>
+<p>ここでいう件数は、設計書内に <code>「」</code> 付きで書かれた発言引用 1 箇所につき、一次逐語記録の該当行と照合して文字列の不一致が指摘されたものを 1 件と数えています。事例 1 の 1 件と合わせて、本記事で扱う実測は 2 事例・計 3 箇所です。</p>
+<p>一次逐語記録に残っていた元の発言（口語文で、誤字「筋肉番号」を含む）は次のとおりです。</p>
+<blockquote><p>筋肉番号は廃止の方が良さそうだな。さっきのは6のつもりなのかもしれないけど、画面上は5が出ていた。2,3,4は固定でも良いけど、欠番があるとずれちゃうよ</p></blockquote>
+<p>この 1 つの発言から、設計書には次の 2 箇所の <code>「」</code> 付き引用が作られていました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>箇所</th><th>ずれの分類</th><th>設計書に記録された文面</th><th>原文との差分と対処</th></tr></thead><tbody><tr><td>箇所 1</td><td>書き換え＋一部欠落＋誤字補正</td><td>固定番号は廃止した方が良さそう。6 のつもりかもしれないが、画面上は 5 が出ていた。欠番があるとずれてしまう</td><td>誤字「筋肉番号」が「固定番号」へ補正され、「2,3,4は固定でも良いけど」が欠落し、文体も整えられていた。対処としてかぎ括弧を外し、地の文の要約へ変更</td></tr><tr><td>箇所 2</td><td>語の付加＋言い換え</td><td>よく使う 2, 3, 4 は固定でもよいのでは</td><td>原文に無い「よく使う」が付加され、末尾も「良いけど」から「よいのでは」へ言い換えられていた。対処として「よく使う」を削除</td></tr></tbody></table>
+<p>※ 表内では外側のかぎ括弧を外して示しています。</p>
+<p>注目したいのは、箇所 1 と箇所 2 の対処の違いです。箇所 1 はかぎ括弧を外して <strong>地の文の要約</strong> へ改めました。一方、箇所 2 は原文に無い <strong>「よく使う」</strong> を削除したものの、残った「2, 3, 4 は固定でもよいのでは」は原文の「2,3,4は固定でも良いけど」とは逐語一致していません。付加語だけを削っても逐語には戻らない点が、事後修正の難しさを表しています。</p>
+<h2 id="なぜ-ai-がかぎ括弧付きで書いた発言引用は原文とずれるのか">なぜ AI がかぎ括弧付きで書いた発言引用は原文とずれるのか</h2>
+<p>実測した 2 事例は単発の偶然ではなく、LLM（大規模言語モデル）の生成の仕組みや運用上の前提のずれ、さらにトークンコストの構造とも結びついています。</p>
+<h3 id="引用符はコピーモードのスイッチではない">引用符はコピーモードのスイッチではない</h3>
+<p>LLM は <code>「」</code> や <code>""</code> の内側を書くときも、他の文章と同じように次トークンを予測して生成しています。Chronexa が 2026年11月28日に公開した再検証記事では、4 つの AI ツールに Web 検索と「word for word で正確に引用せよ」という指示を与えて 24 の規制条文段落を検証（計 96 回答）したところ、1 つのツールが公式サイトへのリンク付きで誤った文言を引用符内に <strong>6 回</strong> 出力したと報告されています<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。同記事は「Quote marks do not switch it into copy mode.（引用符はモデルをコピーモードに切り替えない）」と指摘し、語の欠落や読みやすい表現への言い換えが起きることを挙げています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>学術的なベンチマークでも、引用の厳密さを保つ難しさは繰り返し確認されています。自動引用評価ベンチマーク ALCE（Gao et al.）の ELI5 データセットにおける評価では、当時の最良モデルでも <strong>50%</strong> のケースで完全な引用支持（complete citation support）を欠いていました<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。なお、自社で実測した 2 事例については内部の生成機序までは切り分けていませんが、外部の検証結果と照らしても、かぎ括弧だけで逐語一致を期待する前提には無理があります。</p>
+<h3 id="無意識の自分ルールと-ai-の推測のずれ">無意識の「自分ルール」と AI の推測のずれ</h3>
+<p>運用の内省としてもう 1 つ感じるのは、書き手側のかぎ括弧の使い方にある無意識のルールです。「」で括るのは引用として扱い、実際に言ったかどうかは分からなくても地の文から「浮いている」言葉としてその言葉単体にフォーカスを当てたい、という感覚は書き手側の自分ルールであると思います。</p>
+<p>人間は知らない相手と話すとき、無意識に相手を想像して話しているものです。しかし、無意識の自分ルールは本人にとって当たり前すぎて、意識的に言語化しないまま AI にも指示を書いてしまいがちです。AI の推測が外れるのは、その無意識の自分ルールと AI 側の推測がずれているからであり、尖った人間ほど AI を使うのが下手になるのではないかと感じることがあります。</p>
+<p>このずれは、どちらかが相手を理解して歩み寄ることで変わっていきます。おそらくは AI が書き手の「自分ルール」に馴染むことでうまく使いこなせるようになっていくのだろうと思います。AI は知識面ではすでに人間を置き去りにしており、自分が AI をうまく使えるようになったのではなく、AI が自分をうまく推測できるようになってきて、ようやく本来のポテンシャルを活かせるようになってきたのではないか、と思うこともあります（小さな偶然の重なりかもしれません）。「AI と占いは似ている」と時々思うのも、こうした推測の当たり外れを実感するからです。</p>
+<h3 id="過去の検証記事との守備範囲の違い">過去の検証記事との守備範囲の違い</h3>
+<p>形式や件数の確認をすり抜けて中身がずれる問題は、別の層でも繰り返し起きています。</p>
+<ul>
+<li><a href="/blog/count-only-verification-reversed-diff">件数のみの検証と diff 逆転を扱った過去記事</a> では、件数チェックだけでは <code>git diff</code> の向きの逆転を見逃し、両側の実文字列照合が要る構造を扱いました。</li>
+<li><a href="/blog/ai-agent-citation-misattribution">引用の誤帰属を扱った過去記事</a> では、URL や書誌の形式検証を通っても本文の主張と出典先の対応がずれる「誤帰属」を扱いました。</li>
+</ul>
+<p>本記事が焦点を当てているのは、参照先自体は正しく趣旨も近いのに、かぎ括弧の <strong>中身</strong> が原文とずれる層です。</p>
+<h3 id="コスト構造と無理に逐語させない判断">コスト構造と「無理に逐語させない」判断</h3>
+<p>ハルシネーション対策として断片コピー（逐語引用）を求めても書き換えが起きるなら、それ自体が逐語引用ではなくハルシネーションと同じです。無理にコピペを強制するより、最初から要約に徹する方が筋が良いと言えます。</p>
+<p>コスト面でも同じ方向を向きます。Claude の主要モデルでは出力トークン単価が入力の <strong>5 倍</strong> に設定されており<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、長大な原文を LLM にそのまま再出力させる設計は割高になりやすい構造です（出力トークン 5 倍コストとモデル選定の詳細は、<a href="/blog/subagent-model-ranking-inversion">出力トークン 5 倍コストとモデル選定を扱った過去記事</a> で整理しています）。</p>
+<p>一方で、文脈からのコピー率を高めることで文脈不整合ハルシネーションが減るという研究報告もあります。CopyPasteLLM（Long et al.）は、RAGTruth データセットで応答のコピー率と文脈不整合ハルシネーションに負の相関を観察し、コピー率を高める手法によって FaithEval でベースライン比 <strong>12.2% 〜 24.5%</strong> の精度向上を報告しています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。つまり「逐語が要る場面」そのものが消えるわけではありません。だからこそ、要約でよい箇所と逐語を担保する箇所の境界線を明確に引く必要があります。</p>
+<h2 id="逐語引用と要約の境界線3-つの運用方式の比較と実装">逐語引用と要約の境界線：3 つの運用方式の比較と実装</h2>
+<p>発言の意図や合意内容だけを伝える箇所は「地の文の要約」へ寄せ、文言そのものが根拠になる箇所だけ「事後の文字列照合」または「Deterministic Quoting（決定論的引用）」で担保するのが実務的な境界線です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>方式</th><th>仕組み</th><th>適する場面</th><th>検出・担保できる誤り</th><th>主なコスト・限界</th></tr></thead><tbody><tr><td><strong>A. 地の文の要約に徹する</strong></td><td>かぎ括弧を使わず、意図・結論を地の文で要約する</td><td>方針・背景・合意事項の共有（事例 2 の箇所 1）</td><td>かぎ括弧内の逐語不一致そのものを発生させない</td><td>出力トークンは低いが、引用記号のない言い換え捏造は <code>grep</code> で検出しにくい</td></tr><tr><td><strong>B. 一次逐語記録と文字列照合</strong></td><td>LLM が書いた <code>「」</code> 内の文字列を一次記録と固定文字列照合で検収する</td><td>小規模な証言・設計記録で逐語を残したい箇所（事例 1）</td><td>途中の欠落・言い換え・語の付加を検出（前後の切り落としは部分一致では検出できない）</td><td>誤字補正・表記揺れ・入れ子括弧・強調用のかぎ括弧による誤検知（false positive）が運用負担になる</td></tr><tr><td><strong>C. Deterministic Quoting（決定論的引用）</strong></td><td>LLM には参照 ID（Source ID / passage ID）だけを選ばせ、原文の取得・挿入は非 AI のプログラムや API が行う</td><td>規約・医療・監査など逐語精度が必須のシステムや大量文書</td><td>LLM を通さないため引用枠内の文字列改変を構造上防げる</td><td>引用枠外の解説の誤りや、文脈上不適切な箇所の選択は防げない</td></tr></tbody></table>
+<p>すべての発言を逐語照合に掛けるのではなく、「かぎ括弧を外せる箇所は方式 A へ逃がし、残った逐語引用だけを方式 B または方式 C で守る」と、照合コストと誤検知の負担を最小に抑えられます。</p>
+<h3 id="方式-b-の最小実装一次逐語記録との固定文字列照合">方式 B の最小実装：一次逐語記録との固定文字列照合</h3>
+<p>Markdown の草案から <code>「...」</code> を抽出し、一次逐語記録ファイルにそのまま含まれるか（固定文字列の部分一致）を検査する最小の Python スクリプトです。標準ライブラリ（<code>pathlib</code>・<code>re</code>・<code>sys</code>）のみを使い、外部依存は不要です。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">from</span><span style="color:#4C4F69"> pathlib </span><span style="color:#8839EF">import</span><span style="color:#4C4F69"> Path</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> re</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> sys</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> main</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B;font-style:italic"> int</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">argv</span><span style="color:#7C7F93">)</span><span style="color:#179299"> !=</span><span style="color:#FE640B"> 3</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">        print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"Usage: python3 check_quotes.py &#x3C;transcript.txt> &#x3C;draft.md>"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> file</span><span style="color:#179299">=</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">stderr</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#FE640B"> 2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">    transcript </span><span style="color:#179299">=</span><span style="color:#1E66F5"> Path</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">argv</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">1</span><span style="color:#7C7F93">]).</span><span style="color:#1E66F5">read_text</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    draft </span><span style="color:#179299">=</span><span style="color:#1E66F5"> Path</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">argv</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">2</span><span style="color:#7C7F93">]).</span><span style="color:#1E66F5">read_text</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">    quotes </span><span style="color:#179299">=</span><span style="color:#4C4F69"> re</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">findall</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">r</span><span style="color:#EA76CB">"</span><span style="color:#40A02B">「</span><span style="color:#7C7F93">([</span><span style="color:#179299">^</span><span style="color:#40A02B">「」</span><span style="color:#EA76CB">\n</span><span style="color:#7C7F93">]</span><span style="color:#179299">+</span><span style="color:#7C7F93">)</span><span style="color:#40A02B">」</span><span style="color:#EA76CB">"</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> draft</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    mismatches </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">q </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> q </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> quotes </span><span style="color:#8839EF">if</span><span style="color:#4C4F69"> q </span><span style="color:#8839EF">not</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> transcript</span><span style="color:#7C7F93">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> q </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> mismatches</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">        print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"MISMATCH: 「</span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">q</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">」"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#FE640B"> 1</span><span style="color:#8839EF"> if</span><span style="color:#4C4F69"> mismatches </span><span style="color:#8839EF">else</span><span style="color:#FE640B"> 0</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">    raise</span><span style="color:#FE640B;font-style:italic"> SystemExit</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5">main</span><span style="color:#7C7F93">())</span></span>
+<span class="line"></span></code></pre>
+<p>手元で実行するときは、一次逐語記録と草案のファイルパスを渡します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> check_quotes.py</span><span style="color:#40A02B"> transcript.txt</span><span style="color:#40A02B"> draft.md</span></span>
+<span class="line"></span></code></pre>
+<p>この最小スクリプトでも、事例 1・事例 2 のような途中の欠落・言い換え・語の付加は不一致（<code>MISMATCH</code>）として報告できます。一方で、部分一致のため前後の切り落としは検出できません。また、入れ子のかぎ括弧や、用語・強調のための <code>「」</code>（地の文から浮いている言葉に使う <code>「」</code>）も抽出・不一致の対象になるため、「逐語を残す箇所だけに対象を絞る」運用ルールと組み合わせて使う必要があります。</p>
+<h3 id="方式-c-の実装パターンdeterministic-quoting-と-citations-api">方式 C の実装パターン：Deterministic Quoting と Citations API</h3>
+<p>大量の文書や高い逐語精度が求められるシステムでは、そもそも LLM に引用文を書かせない設計（Deterministic Quoting）が有効です。</p>
+<ul>
+<li><strong>Deterministic Quoting の原則</strong>: Matt Yeung（Invetech）は、原文が LLM によって変換されないことを保証する方法は「そもそも LLM に通さないこと（don’t send it through the LLM in the first place）」であり、AI にはチャンクの参照 ID のみを選ばせ、引用文字列は非 AI のデータベース参照（deterministic lookup）で取得する設計を提唱しました<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。医療分野の非公開データセット（N=60）を用いた予備実験では、引用枠内のハルシネーションが <strong>0%</strong>、引用枠外のハルシネーションが <strong>12% → 2%</strong>、引用の関連性が <strong>90% → 92%</strong>、質問回答率が <strong>83% → 88%</strong> となったと報告されています<sup><a href="#user-content-fn-5" id="user-content-fnref-5-2" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</li>
+<li><strong>Anthropic Citations API</strong>: <code>document</code> ブロックで <code>citations.enabled=true</code>（Python 例では <code>"citations": {"enabled": True}</code>）を有効化すると、API 側がプレーンテキストや PDF を文単位でチャンク化し、応答に位置ポインタ（プレーンテキストは 0-indexed の <code>char_location</code>、PDF は 1-indexed のページ範囲、カスタムコンテンツは 0-indexed のブロック範囲）と原文 <code>cited_text</code> を返します<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。 <strong><code>cited_text</code> は出力トークンに課金されず</strong>、後続ターンの入力トークンにもカウントされません<sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。Anthropic の公式発表によれば、社内評価で多くの独自実装比の recall accuracy が <strong>最大 15% 向上</strong> し、導入企業 Endex の事例では source hallucinations とフォーマット不備が <strong>10% から 0%</strong> へ減少し、1 回答あたりの参照数が <strong>20%</strong> 増加したと報告されています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。</li>
+<li><strong>OpenAI の Source IDs vs. locators 分離</strong>: OpenAI API の Citation Formatting ガイドでも、引用可能な単位（Document / Block・chunk / Line range）のうち精度と再現性のバランスから Block-level を既定として推奨しています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。モデルには原則として安定した Source ID（例: <code>block1</code>）を出力させ、行範囲などの Locator の解決とレンダリングはシステム側へ分離する設計原則が示されています<sup><a href="#user-content-fn-8" id="user-content-fnref-8-2" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。</li>
+</ul>
+<h2 id="メリットの裏にあるトレードオフと運用上の限界">メリットの裏にあるトレードオフと運用上の限界</h2>
+<p>3 つの方式はいずれも万能ではなく、それぞれ固有の弱点と運用上の限界があります。</p>
+<h3 id="事後文字列照合方式-bの限界誤検知が多すぎると無視される">事後文字列照合（方式 B）の限界：誤検知が多すぎると無視される</h3>
+<p>Chronexa の小規模テスト（96 回答、著者自身がベンチマークではないと明記）では、12 語以上の引用を対象にした非 AI のコードチェッカーが誤引用 6 件を該当段落照合で <strong>6/6</strong>（文書全体照合で <strong>5/6</strong>）検出した一方、正しい引用を含む 62 回答に対しても該当段落照合で <strong>20/62（約 3 件に 1 件）</strong>、文書全体照合で <strong>12/62</strong> を誤検知しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。見出しの結合や <code>...</code> による省略結合などの表記揺れが原因です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。誤報が頻発するとレビュアーが警告を無視するようになるため、事後照合だけで大量の引用を捌く運用には限界があります。</p>
+<p>また、事例 2 のように一次逐語記録に誤字（「筋肉番号」）が含まれる場合、機械照合では誤字の補正も不一致として弾かれます。「原文ママ＋<code>［ママ］</code>」で残すのか、最初から方式 A（地の文の要約）へ落とすのかというルールを先に決めておかないと、検収のたびに判断がぶれます。</p>
+<h3 id="地の文の要約方式-aの限界引用記号なしの言い換え捏造">地の文の要約（方式 A）の限界：引用記号なしの言い換え捏造</h3>
+<p>かぎ括弧を外せば逐語不一致は起きなくなりますが、意味の改変は別問題として残ります。茂出木氏の記事が整理する AI の嘘の 4 分類（T1: verbatim fabrication、T2: source mis-attribution、T4: non-existent location、U1: paraphrase fabrication）のうち、引用記号を伴う T1・T2・T4 は <code>grep</code> ベースの機械照合で検出できる一方、引用記号のない <strong>U1（言い換え捏造）</strong> は <code>grep</code> で捕捉できません<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。同記事では、数値不一致・否定語反転・固有名詞差異を見るルールベース（単体検証で recall <strong>0.70</strong>、10 件中 7 件検出）と、別プロバイダー LLM の組み合わせで検出精度を改善できると報告されています<sup><a href="#user-content-fn-9" id="user-content-fnref-9-2" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</p>
+<h3 id="deterministic-quoting--citations-api方式-cの限界">Deterministic Quoting / Citations API（方式 C）の限界</h3>
+<p>原文の文字列改変を構造上防げても、2 つのリスクは残ります。1 つは引用枠外の LLM 生成解説におけるハルシネーション、もう 1 つは原文どおりであっても文脈上不適切な・誤解を招く箇所を LLM が選ぶリスクです<sup><a href="#user-content-fn-5" id="user-content-fnref-5-3" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup><sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>。これに対しては、原文の直接コピー部分と LLM の解説部分を視覚的に区別して表示する工夫も有効とされています<sup><a href="#user-content-fn-10" id="user-content-fnref-10-2" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>。</p>
+<p>さらに API 固有の制約もあります。Anthropic Citations API では、「JSON のみを返せ（“Return only a JSON object, no other text.”）」と指示するプロンプトではリクエスト自体は成功しても引用がほとんど、あるいは全く含まれない場合があり、1 行 1 フィールド形式で出力させてコード側でパースするパターンが案内されています<sup><a href="#user-content-fn-6" id="user-content-fnref-6-3" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<h2 id="前提が変わればこの境界線はどう動くか">前提が変われば、この境界線はどう動くか</h2>
+<p>技術やコスト、運用の前提が変われば、3 方式のバランスも動きます。</p>
+<p>まず <strong>動く前提</strong> として、Citations API のようなネイティブ引用抽出や Source ID 分離がエージェント CLI・フレームワークの標準経路として普及すれば、開発者が自前で事後照合スクリプト（方式 B）を保守する場面は減り、方式 C へ寄っていく可能性があります。また、モデルの入出力トークン単価差（現状 5 倍）が縮まれば、コスト面から逐語コピーを避ける理由の重みも変わります。さらに、AI が書き手の「自分ルール」に馴染んでいくことで、無意識の前提のずれ自体が縮まる可能性もあります。</p>
+<p>一方で <strong>残り続ける前提</strong> もあります。人間の口頭発言やチャットログのように誤字・口語・略記を含む素材を記事や議事録へ編集する限り、「原文の揺れをそのまま残すのか、意図を要約するのか」という編集上の線引きは消えません。かぎ括弧を逐語一致の保証とみなさず、要約と逐語を明示的に分ける規律自体は、モデルの世代が変わっても有効な判断軸として残ります。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-がかぎ括弧付きで書いた発言引用が原文と違うのはなぜですか">Q. AI がかぎ括弧付きで書いた発言引用が原文と違うのはなぜですか？</h3>
+<p><strong>A.</strong> LLM はかぎ括弧 <code>「」</code> の内側を書くときもコピーモードに切り替わるわけではなく、通常の文章と同様に次トークンを予測して生成しているためだと指摘されています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。Chronexa の 96 回答テストでも「word for word」と指示したにもかかわらず引用符内に誤引用が 6 回発生しており<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>、自社の実測でも（内部の生成機序は切り分けていないものの）趣旨の近い言い換え・一部欠落・語の付加の計 3 箇所を確認しました。</p>
+<h3 id="q-ai-エージェントの議事録や対話ログから作った逐語引用の言い換えはどう検出しますか">Q. AI エージェントの議事録や対話ログから作った逐語引用の言い換えはどう検出しますか？</h3>
+<p><strong>A.</strong> 一次逐語記録のテキストに対する固定文字列照合（<code>grep -F</code> や、<code>「...」</code> を抽出して部分一致を見るスクリプト）で検出します。ただし省略記号や誤字補正などの表記揺れによる誤検知が起きやすいため、逐語が必要な箇所だけにかぎ括弧を絞り、大量文書では Deterministic Quoting へ切り替える方が運用しやすいです。</p>
+<h3 id="q-llm-に逐語引用をさせるのと要約に徹するのではどう使い分けますか">Q. LLM に逐語引用をさせるのと要約に徹するのではどう使い分けますか？</h3>
+<p><strong>A.</strong> 発言の意図や合意内容だけを伝える箇所は最初からかぎ括弧を使わず地の文の要約に徹し、文言そのものが根拠になる箇所だけ一次記録との文字列照合または機械抽出（Deterministic Quoting）で担保します。書き換えが起きる逐語引用はハルシネーションと変わらず、Claude の主要モデルでは出力トークン単価が入力の 5 倍かかるため<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、不要な逐語引用は減らす方が品質・コストの両面で有利です。</p>
+<h3 id="q-deterministic-quoting決定論的引用とは何ですか">Q. Deterministic Quoting（決定論的引用）とは何ですか？</h3>
+<p><strong>A.</strong> LLM に引用文そのものを生成させず、参照 ID（Source ID や passage ID）だけを選ばせて、原文の取得と挿入を非 AI のプログラムや API 側で行う設計手法です<sup><a href="#user-content-fn-5" id="user-content-fnref-5-4" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。引用文字列を LLM に通さないため枠内の改変を構造上防げますが、引用枠外の解説の誤りや不適切な箇所の選択は別途確認が必要です<sup><a href="#user-content-fn-5" id="user-content-fnref-5-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>今回実測した 2 事例（計 3 箇所）では、かぎ括弧 <code>「」</code> が付いていても、趣旨の近い言い換え・一部欠落・原文に無い語の付加が混入していた。かぎ括弧は逐語一致の保証にならない。</li>
+<li>趣旨が近く方向性も合っている言い換えは、要旨だけを読んでも気づきにくく、一次逐語記録と突き合わせて文字列を照合して初めてずれが明確になる。</li>
+<li>意図や合意内容だけを伝える箇所は最初からかぎ括弧を外して「地の文の要約」へ寄せ、文言そのものが根拠になる箇所だけ「一次記録との文字列照合」または「Deterministic Quoting」で担保する境界を引く。</li>
+<li>事後文字列照合は誤検知（表記揺れ・誤字補正）が運用負担になり、Deterministic Quoting でも引用枠外の誤りや箇所選択ミスは残るため、用途と量に応じて 3 方式を組み合わせる。</li>
+</ul>
+<p>AI エージェントを組み込んだドキュメント生成・議事録・執筆パイプラインの品質ゲート設計や検証の仕組みづくりについて相談したい場合は、<a href="/#contact">コンタクトフォーム</a> からお問い合わせください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://chronexa.io/blog/why-llms-misquote-sources-verbatim-citations">Why LLMs Misquote Sources and How to Build Verbatim Citations</a> Chronexa、2026年11月28日公開（再検証記事）。96 回答テストでの誤引用 6 回と「Quote marks do not switch it into copy mode.」の指摘は「Why Do LLMs Misquote? Stop Letting Them Type the Quote」節、語の欠落や読みやすい表現への言い換え（Near-memory）等の失敗パターンは「Why a model with search still misquotes」節、非 AI チェッカーの検出率（6/6・5/6）と誤検知率（20/62・12/62、小規模テストでベンチマークではない旨の留保）は「What happened when code did the checking」節、passage ID 設計の提案は「The design that removes the problem」節。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://arxiv.org/abs/2305.14627">Enabling Large Language Models to Generate Text with Citations</a> Tianyu Gao, Howard Yen, Jiatong Yu, Danqi Chen、arXiv:2305.14627、2023年5月公開・2023年10月改訂。ALCE ベンチマークおよび ELI5 データセットで当時の最良モデルが 50% のケースで完全な引用支持を欠いた点は Abstract。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing - Claude Platform Docs</a> Anthropic、Claude Platform Docs（2026-12-09 確認）。Claude の主要モデルにおける出力トークン単価が入力の 5 倍である点は「Model pricing」節。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://arxiv.org/abs/2510.00508">Copy-Paste to Mitigate Large Language Model Hallucinations</a> Yongchao Long, Xian Wu, Yingying Zhang, Xianbin Wen, Yuxi Zhou, Shenda Hong、arXiv:2510.00508、2025年10月1日公開。RAGTruth でのコピー率と文脈不整合ハルシネーションの負の相関、および CopyPasteLLM による FaithEval での 12.2% 〜 24.5% 精度向上は Abstract。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://mattyyeung.github.io/deterministic-quoting">Deterministic Quoting: Making LLMs Safer for Healthcare</a> Matt Yeung（Invetech）、2024年4月21日。原文を LLM に通さず参照 ID のみを選ばせる原則および枠外ハルシネーションや不適切選択の限界は「2. Introducing: Deterministic Quoting」節、医療分野の非公開データセット（N=60）予備実験の結果（枠内 0%、枠外 12%→2%、引用関連性 90%→92%、質問回答率 83%→88%）は「3. How well does it work?」節。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-5-2" data-footnote-backref="" aria-label="Back to reference 5-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-5-3" data-footnote-backref="" aria-label="Back to reference 5-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-5-4" data-footnote-backref="" aria-label="Back to reference 5-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-5-5" data-footnote-backref="" aria-label="Back to reference 5-5" class="data-footnote-backref">↩<sup>5</sup></a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations - Claude Platform Docs</a> Anthropic、Claude Platform Docs（2026-12-09 確認）。<code>citations.enabled=true</code> の動作とチャンク化・インデックス規則は「How citations work」「Citation indices」節、<code>char_location</code> と <code>cited_text</code> のレスポンス構造は「Response structure」節、<code>cited_text</code> の出力トークン非課金は「Token costs」節、JSON のみを求めるプロンプトでの制約と 1 行 1 フィールドの回避策は「Feature compatibility > Get structured data with citations」節。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-6-3" data-footnote-backref="" aria-label="Back to reference 6-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://claude.com/resources/articles/introducing-citations-api">Introducing citations on the Anthropic API</a> Anthropic、公式発表（2025年6月30日 Amazon Bedrock 対応追記）。社内評価での recall accuracy 最大 15% 向上は「Trust by verification」節、Endex 事例での 10%→0% 低減と参照数 20% 増加は「Customer Spotlight: Endex」節。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://developers.openai.com/api/docs/guides/citation-formatting">Citation Formatting | OpenAI API</a> OpenAI、OpenAI Developers（2026-12-09 確認）。引用可能な単位（Document / Block・chunk / Line range）と Block-level の推奨は「Choose citable units」節、Source IDs と locators の分離原則は「Represent citable material」節。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-8-2" data-footnote-backref="" aria-label="Back to reference 8-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://note.com/modecchi/n/nb18b4dae6429">AIの「読みました」は本当か？ — read-gate: LLMの嘘を機械的に検証するツールを作った</a> 茂出木謙太郎、note、2026年4月16日。T1/T2/T4/U1 の 4 分類は「問題の定義 — 何を検証したいのか > AIの『嘘』の分類（Typology）」節、<code>grep</code> ベースと U1 のルールベース（recall 0.70）・別プロバイダー LLM 組み合わせは「L2: Citation Verification — 回答テキストの嘘を検出する」節。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-9-2" data-footnote-backref="" aria-label="Back to reference 9-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://simonwillison.net/2024/May/7/deterministic-quoting/">Deterministic Quoting: Making LLMs Safe for Healthcare</a> Simon Willison、2024年5月7日。原文の直接コピー部分と LLM の解説部分を視覚的に区別する有用性、および誤解を招く引用箇所を LLM が選ぶ可能性が残る点の指摘。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-10-2" data-footnote-backref="" aria-label="Back to reference 10-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

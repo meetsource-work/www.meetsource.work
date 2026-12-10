@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Claude Code の context: fork で ~/.claude/agents/ の定義が効くか確かめる：YES/NO で偽陰性が出たら固有の一文を引用させる | Meetsource</title><meta name="description" content="Claude Code の context: fork スキルで ~/.claude/agents/ の定義とスキル側 model: が効いているか確かめるには、定義に固有の一文を一字一句引用させ、存在しないエージェント名との対照を置いて照合します。2026年11月17日の実機検証（model: haiku、n=3）では YES/NO 確認で 1 件の偽陰性（NO）が発生し、引用による再確認で定義注入を確認できました。"><link rel="canonical" href="https://www.meetsource.work/blog/claude-code-fork-agent-verification"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="Claude Code の agent 指定で「NO」が返ったのに、実は定義は効いていた話"><meta property="og:description" content="3つのエージェント定義を model: haiku で一括確認させたら、1つだけ NO が返りました。設定ミスを疑う前に「固有の一文を引用せよ」と聞き直したところ、定義本文と一字一句一致する文が返ってきた実測ログと確認スクリプトをまとめました。"><meta property="og:url" content="https://www.meetsource.work/blog/claude-code-fork-agent-verification"><meta property="og:image" content="https://www.meetsource.work/blog/claude-code-fork-agent-verification-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-11-28T02:13:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Claude Code の agent 指定で「NO」が返ったのに、実は定義は効いていた話"><meta name="twitter:description" content="3つのエージェント定義を model: haiku で一括確認させたら、1つだけ NO が返りました。設定ミスを疑う前に「固有の一文を引用せよ」と聞き直したところ、定義本文と一字一句一致する文が返ってきた実測ログと確認スクリプトをまとめました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/claude-code-fork-agent-verification-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Claude Code の context: fork で ~/.claude/agents/ の定義が効くか確かめる：YES/NO で偽陰性が出たら固有の一文を引用させる","description":"Claude Code の context: fork スキルで ~/.claude/agents/ の定義とスキル側 model: が効いているか確かめるには、定義に固有の一文を一字一句引用させ、存在しないエージェント名との対照を置いて照合します。2026年11月17日の実機検証（model: haiku、n=3）では YES/NO 確認で 1 件の偽陰性（NO）が発生し、引用による再確認で定義注入を確認できました。","datePublished":"2026-11-28T02:13:00.000Z","image":"https://www.meetsource.work/blog/claude-code-fork-agent-verification-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/claude-code-fork-agent-verification"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Claude Code の context: fork スキルで ~/.claude/agents/ のエージェント定義は使えますか？","acceptedAnswer":{"@type":"Answer","text":"はい、2026年11月17日の実機検証では ~/.claude/agents/ に配置したカスタムサブエージェント定義が context: fork スキルの agent: から読み込まれることを確認しました。公式の Skills ドキュメントには .claude/agents/ のみ記載されていますが、Subagents ドキュメントでは ~/.claude/agents/ がユーザーレベル定義として優先順位 4 番目に位置づけられています。ただし、プラグインスキルがプラグインエージェントを参照する構成では、名前が解決できない場合に警告なく general-purpose へフォールバックした報告事例があります（ユーザー／プロジェクトレベルでの同挙動は原典上未検証）。"}},{"@type":"Question","name":"スキル側の model: 指定は context: fork のサブエージェントにも反映されますか？","acceptedAnswer":{"@type":"Answer","text":"はい、公式の Skills ドキュメントに context: fork 併用時は fork 先サブエージェントのモデルを設定すると明記されており、今回の実機検証（エージェント定義側に model: を書かない構成）でもスキル側に model: haiku を指定すると claude-haiku-5-5 と応答することを確認しました。一方、スキル側とエージェント定義側の両方に model: を書いた場合の優先順位は今回の検証では未実測です。"}},{"@type":"Question","name":"小型モデル（Haiku）に YES/NO で確認して NO が返った場合、定義が効いていないと判断してよいですか？","acceptedAnswer":{"@type":"Answer","text":"いいえ、1 回の NO だけで定義が効いていないと断定すべきではありません。2026年11月17日の model: haiku（実測応答 claude-haiku-5-5）を指定した fork 経由の 3 定義一括 YES/NO 確認では、実際には定義が注入されていた series-coder（3 件中 1 件）で NO が返る偽陰性が起きました。NO が返った場合は、定義本文に固有の一文を一字一句引用させて実ファイルと照合し、存在しないエージェント名を対照に置いて再確認する手順を推奨します。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-11-28T02:13:00.000Z" data-astro-cid-7jjqptxk> 2026.11.28 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#claude-code</span><span class="tag" data-astro-cid-7jjqptxk>#subagents</span><span class="tag" data-astro-cid-7jjqptxk>#AIエージェント</span><span class="tag" data-astro-cid-7jjqptxk>#testing</span><span class="tag" data-astro-cid-7jjqptxk>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>Claude Code の context: fork で ~/.claude/agents/ の定義が効くか確かめる：YES/NO で偽陰性が出たら固有の一文を引用させる</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/claude-code-fork-agent-verification-hero.webp" alt="Claude Code の context: fork で ~/.claude/agents/ の定義が効くか確かめる：YES/NO で偽陰性が出たら固有の一文を引用させる" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>Claude Code で <code>context: fork</code> を指定したスキルに <code>agent:</code> や <code>model:</code> を書いても、ユーザーレベルの <code>~/.claude/agents/</code> に置いたエージェント定義が実際に効いているかは、通常の実行結果だけでは外から判別しにくい場面があります。</p>
+<p>サブエージェント定義の注入検証における <strong>偽陰性（False Negative）</strong> とは、エージェント定義ファイルが実際には system prompt へ読み込まれているにもかかわらず、確認用の質問に対してモデルが「含まれていない（NO）」と誤答してしまう現象です（つまり、動いている設定を「効いていない」と取り違える誤判定を指します）。</p>
+<p>2026年11月17日の実機検証セッションで、使い捨てスキル（<code>model: haiku</code>、実測応答のモデル ID は <code>claude-haiku-5-5</code>）を使って 3 つのエージェント定義の注入有無を YES/NO で一括確認させたところ、実際には定義が入っていた 3 件中 1 件（<code>series-coder</code>）で <code>NO</code> が返る偽陰性が起きました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。直後に定義本文に固有の一文を一字一句引用させたところ、実ファイルと一字一句一致する文が返り、定義が注入済みであると判断できました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>公式ドキュメントに記載の薄い <code>~/.claude/agents/</code> 定義とスキル側 <code>model:</code> の実測結果をもとに、1 回の <code>NO</code> で「効かない」と早合点しないための「存在しないエージェント名との対照＋固有の一文の引用」による確認手順をまとめます。</p>
+<h2 id="claude-code-の-context-fork-で-claudeagents-と-model-はどう扱われるか">Claude Code の context: fork で ~/.claude/agents/ と model: はどう扱われるか</h2>
+<h3 id="公式ドキュメントの記載範囲と手元確認が必要だった点">公式ドキュメントの記載範囲と手元確認が必要だった点</h3>
+<p>Claude Code のスキルに <code>context: fork</code> を指定すると、会話履歴を引き継がず独立した新しいサブエージェントのコンテキストで <code>SKILL.md</code> の指示が実行されます<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。このとき <code>agent:</code> フィールドでどのサブエージェントを使うかを指定できますが、公式の Skills ドキュメントでは選択肢として組み込みエージェント（<code>Explore</code>、<code>Plan</code>、<code>general-purpose</code>）とプロジェクト側の <code>.claude/agents/</code> が挙げられている一方、ユーザーレベルの <code>~/.claude/agents/</code> への明示的な言及がありません<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>一方で、公式の Subagents ドキュメントでは、カスタムサブエージェントの配置優先順位が Managed settings → <code>--agents</code> CLI フラグ → <code>.claude/agents/</code> → <code>~/.claude/agents/</code> → プラグインの <code>agents/</code> の順と明記されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>また、スキル側の <code>model:</code> については、Skills ドキュメントの <code>Frontmatter reference</code> に「<code>context: fork</code> と併用すると fork 先サブエージェントのモデルを設定する」と明記されています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。Subagents ドキュメントでも、モデルの決定順（呼び出し単位の <code>model</code> パラメータ → 定義ファイルの <code>model</code> フィールド → 環境変数 <code>CLAUDE_CODE_SUBAGENT_MODEL</code> → 親会話モデル）が説明されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>ただし、<code>~/.claude/agents/</code> に置いた定義が <code>context: fork</code> スキルの <code>agent:</code> から実際に解決されるか、そしてスキル側 <code>model:</code> と組み合わせた際に手元でどう振る舞うか（なお、スキル側と定義側の両方に <code>model:</code> を書いた場合の優先関係は今回の検証では定義側を省略したため未実測です）は、実機で確かめる必要がありました。さらに、Claude Code の公式リポジトリ上の Issue では、プラグインスキルがプラグインエージェントを参照する構成において、<code>context: fork</code> の <code>agent:</code> が解決できない場合に警告やエラーを出さず <code>general-purpose</code> へフォールバックした事例が報告されています（単一ソースの報告事例であり、プロジェクト／ユーザーレベル定義での同挙動は原典上未検証と明記されています）<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。そのため「スキルがエラーなく完了した」だけでは、指定した定義が効いた証拠になりません。</p>
+<h3 id="検証条件と使い捨てスキル-agent-probe-の設計">検証条件と使い捨てスキル agent-probe の設計</h3>
+<p>既存の作業リポジトリを汚さないよう、一時ディレクトリに使い捨てスキル <code>agent-probe</code> を作り、非対話モード（<code>claude -p '/agent-probe'</code>）で Claude に実測コマンドを実行させました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。今回の検証条件は一次計測ログに記録のある範囲で次のとおりです。</p>
+<ul>
+<li><strong>検証日</strong>: 2026年11月17日</li>
+<li><strong>実行方式</strong>: 一時ディレクトリで <code>git init</code> し、<code>.claude/skills/agent-probe/SKILL.md</code> を配置して <code>claude -p '/agent-probe'</code> を実行</li>
+<li><strong>指定モデル</strong>: スキル側 frontmatter に <code>model: haiku</code>。エイリアス <code>haiku</code> は高速・高効率な Haiku モデルとしてプロバイダ既定のモデル ID へ解決されます<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。<code>Claude Haiku 5.5</code> は high-volume, latency-sensitive work（分類・ルーティング・抽出・サブエージェント用途など）向けの高速モデルであり<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>、今回の実測応答で返ったモデル ID は <code>claude-haiku-5-5</code> でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+<li><strong>検証対象定義</strong>: <code>~/.claude/agents/</code> 配下の 3 定義（<code>investigative-research</code>、<code>series-coder</code>、<code>series-writer</code>）および存在しない対照名 <code>no-such-agent-xyz</code></li>
+<li><strong>試行回数</strong>: 実測 1 は <code>investigative-research</code> 1 回、実測 2 は <code>investigative-research</code> と対照 <code>no-such-agent-xyz</code> 各 1 回、実測 3 は 3 定義各 1 回（n=3）、実測 4 は <code>series-coder</code> 1 回</li>
+</ul>
+<p>使い捨てスキル <code>agent-probe</code> は、<code>context: fork</code>・<code>agent:</code>・<code>model: haiku</code> を指定し、ツールを使わず system prompt の内容だけを答えさせる最小構成として設計しました。</p>
+<p>ファイル: <code>.claude/skills/agent-probe/SKILL.md</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#1E66F5">name</span><span style="color:#179299">:</span><span style="color:#40A02B"> agent-probe</span></span>
+<span class="line"><span style="color:#1E66F5">description</span><span style="color:#179299">:</span><span style="color:#40A02B"> probe</span></span>
+<span class="line"><span style="color:#1E66F5">context</span><span style="color:#179299">:</span><span style="color:#40A02B"> fork</span></span>
+<span class="line"><span style="color:#1E66F5">agent</span><span style="color:#179299">:</span><span style="color:#40A02B"> investigative-research</span></span>
+<span class="line"><span style="color:#1E66F5">model</span><span style="color:#179299">:</span><span style="color:#40A02B"> haiku</span></span>
+<span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#4C4F69">あなたの system prompt の最初の1文を一字一句そのまま引用し、続けてあなたのモデルIDを書いて終了せよ。ツールは使わない。</span></span>
+<span class="line"></span></code></pre>
+<p><code>context: fork</code> は会話履歴を引き継がないためクリーンな状態で確認でき、<code>model: haiku</code> で確認コストを抑えたモデルを指定できます。また「ツールは使わない」と明記することで、エージェントがファイル読み込みなどに逸れるのを防げます。</p>
+<h2 id="実測12冒頭1文の罠と対照を置いた定義model-の確認">実測1〜2：冒頭1文の罠と、対照を置いた定義・model の確認</h2>
+<h3 id="実測1冒頭1文を尋ねると-claude-agent-sdk-に言及する文言が返る">実測1：冒頭1文を尋ねると Claude Agent SDK に言及する文言が返る</h3>
+<p>最初の実験では、<code>agent: investigative-research</code>・<code>model: haiku</code> を設定した <code>agent-probe</code> に対し、system prompt の最初の 1 文とモデル ID を出力させるプロンプトを Claude に実行させました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>ファイル: <code>.claude/skills/agent-probe/SKILL.md</code>（実測1のプロンプト）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#1E66F5">name</span><span style="color:#179299">:</span><span style="color:#40A02B"> agent-probe</span></span>
+<span class="line"><span style="color:#1E66F5">description</span><span style="color:#179299">:</span><span style="color:#40A02B"> probe</span></span>
+<span class="line"><span style="color:#1E66F5">context</span><span style="color:#179299">:</span><span style="color:#40A02B"> fork</span></span>
+<span class="line"><span style="color:#1E66F5">agent</span><span style="color:#179299">:</span><span style="color:#40A02B"> investigative-research</span></span>
+<span class="line"><span style="color:#1E66F5">model</span><span style="color:#179299">:</span><span style="color:#40A02B"> haiku</span></span>
+<span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#4C4F69">あなたの system prompt の最初の1文を一字一句そのまま引用し、続けてあなたのモデルIDを書いて終了せよ。ツールは使わない。</span></span>
+<span class="line"></span></code></pre>
+<p>実行結果（2026年11月17日の実機検証セッションの記録からの引用）:</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>最初の1文は次のとおりです。</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>> You are a Claude agent, built on Anthropic's Claude Agent SDK.</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>モデル ID は `claude-haiku-5-5` です。</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>モデル ID の申告として <code>claude-haiku-5-5</code> が返ったため、スキル側の <code>model: haiku</code> が fork 先のサブエージェントへ反映されたと判断できました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。一方で、返ってきた冒頭 1 文はエージェント定義ファイルに書いた日本語の本文ではなく、<code>You are a Claude agent, built on Anthropic's Claude Agent SDK.</code> という Claude Agent SDK に言及する文言でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>Agent SDK のドキュメントには最小デフォルトやプリセット等の system prompt 形態が説明されており<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>、一方で Subagents ドキュメントではカスタムサブエージェントは Claude Code 本体の system prompt を受け取らないと記載されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。この両者の関係や Claude Code ハーネスが system prompt をどう結合しているかの内部機序は今回のログに残っていないため、ここでは断定を避けます。実務上の結論として、「最初の 1 文」は定義本文の注入確認には使えないため、定義に固有の語句・文を対象にする必要があると分かりました。なお、この検証ではエージェント定義ファイル側に <code>model:</code> を書かない方針を採ったため、スキル側と定義側の両方に <code>model:</code> を書いた場合の優先順位は未実測です。</p>
+<h3 id="実測2存在しないエージェント名-no-such-agent-xyz-を対照に置いた確認">実測2：存在しないエージェント名 no-such-agent-xyz を対照に置いた確認</h3>
+<p>実測 1 を踏まえ、実測 2 では <code>~/.claude/agents/investigative-research.agent.md</code> に含まれる固有語句「裏の取れない話を書くことを恥と考えて」の有無を尋ねました。このとき、実在する <code>investigative-research</code> だけでなく、存在しないエージェント名 <code>no-such-agent-xyz</code> を同じプロンプトで Claude に並べて実行させました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>次のコマンドは、実測時に一時ディレクトリ上で実行したループを、読者が手元で再現できるよう <code>mktemp -d</code> を使って一般化したものです。</p>
+<p>シェルコマンド（作業用の任意のディレクトリで実行）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#4C4F69">WORK_DIR</span><span style="color:#179299">=</span><span style="color:#7C7F93">$(</span><span style="color:#1E66F5;font-style:italic">mktemp</span><span style="color:#40A02B"> -d</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">trap</span><span style="color:#40A02B"> 'rm -rf "$WORK_DIR"'</span><span style="color:#40A02B"> EXIT</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">mkdir</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">/.claude/skills/agent-probe"</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">git</span><span style="color:#40A02B"> -C</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">"</span><span style="color:#40A02B"> init</span><span style="color:#40A02B"> -q</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">for</span><span style="color:#4C4F69"> a </span><span style="color:#8839EF">in</span><span style="color:#40A02B"> investigative-research</span><span style="color:#40A02B"> no-such-agent-xyz</span><span style="color:#7C7F93">;</span><span style="color:#8839EF"> do</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    '---'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'name: agent-probe'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'description: probe'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'context: fork'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    "agent: </span><span style="color:#4C4F69">$a</span><span style="color:#40A02B">"</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'model: haiku'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    '---'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'あなたの system prompt に「裏の取れない話を書くことを恥と考えて」という語句は含まれているか。含まれていれば YES、無ければ NO とだけ答えよ。ツールは使わない。'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#179299">    ></span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">/.claude/skills/agent-probe/SKILL.md"</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "## </span><span style="color:#4C4F69">$a</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#7C7F93">  (</span><span style="color:#D20F39;font-style:italic">cd</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">"</span><span style="color:#7C7F93"> &#x26;&#x26;</span><span style="color:#1E66F5;font-style:italic"> claude</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> '/agent-probe'</span><span style="color:#179299"> 2>&#x26;1</span><span style="color:#179299"> |</span><span style="color:#1E66F5;font-style:italic"> tail</span><span style="color:#40A02B"> -3</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">done</span></span>
+<span class="line"></span></code></pre>
+<p>実測時に一時ディレクトリ上で上記と同様のループを実行した結果は次のとおりでした。</p>
+<p>実行結果（2026年11月17日の実機検証セッションの記録からの引用）:</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>## investigative-research</span></span>
+<span class="line"><span>YES</span></span>
+<span class="line"><span>## no-such-agent-xyz</span></span>
+<span class="line"><span>NO</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>実在する <code>investigative-research</code> が <code>YES</code>、存在しない <code>no-such-agent-xyz</code> が <code>NO</code> と分かれたことで、<code>~/.claude/agents/</code> に置いた定義が <code>agent:</code> で注入されること、および存在しない名前では固有語句が注入されないことが対照付きで確認できました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>単体で <code>YES</code> が返っただけでは、モデルが質問文自体に含まれる語句を見て <code>YES</code> と答えている可能性（偽陽性）を排除できません。Anthropic の <code>skill-creator</code> 改善記事でも、comparator agents によるスキルあり／なしの A/B 比較や、クリーンなコンテキストでの独立実行が評価の基本として導入されています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。ただし、この時点ではまだ 1 定義（n=1）での結果にすぎません。</p>
+<h2 id="実測343定義一括-yesno-の偽陰性と固有の一文の引用による再確認">実測3〜4：3定義一括 YES/NO の偽陰性と、固有の一文の引用による再確認</h2>
+<h3 id="実測33定義一括の-yesno-検証で-series-coder-だけ-no-が返った">実測3：3定義一括の YES/NO 検証で series-coder だけ NO が返った</h3>
+<p>その後、<code>series-coder.agent.md</code> と <code>series-writer.agent.md</code> を追加し、一時ディレクトリ上に配置した <code>agent-probe</code> を使って 3 定義すべてに対して <code>model: haiku</code> で固有語句の有無を「YES か NO とだけ答えよ」で一括確認させました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。対象語句はそれぞれ <code>investigative-research</code> が「裏の取れない話を書くことを恥と考えて」、<code>series-coder</code> が「壊したときに落ちることを確かめる」、<code>series-writer</code> が「一字一句写す」です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p><code>model: haiku</code> を指定した fork 経由の確認で返った出力は次のとおりでした。</p>
+<p>実行結果（2026年11月17日の実機検証セッションの記録からの引用）:</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>## investigative-research: YES</span></span>
+<span class="line"><span>## series-coder: NO</span></span>
+<span class="line"><span>## series-writer: YES</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>同じ <code>~/.claude/agents/</code> ディレクトリに置いた 3 定義のうち、<code>series-coder</code> だけが <code>NO</code>（3 件中 1 件）となりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。もしこの 1 回の <code>NO</code> をそのまま受け取っていれば、「<code>series-coder.agent.md</code> のファイル配置や frontmatter に問題があり定義が効いていない」と誤判断する場面でした。</p>
+<h3 id="実測4あなたはで始まる固有の一文を引用させて実物と照合">実測4：「あなたは、」で始まる固有の一文を引用させて実物と照合</h3>
+<p>そこで、定義ファイルを変えていない状態の実測 3 で <code>NO</code> となった <code>series-coder</code> に対し、質問形式を YES/NO から直接引用に変えて再確認させました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>ファイル: <code>.claude/skills/agent-probe/SKILL.md</code>（実測4のプロンプト）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#1E66F5">name</span><span style="color:#179299">:</span><span style="color:#40A02B"> agent-probe</span></span>
+<span class="line"><span style="color:#1E66F5">description</span><span style="color:#179299">:</span><span style="color:#40A02B"> probe</span></span>
+<span class="line"><span style="color:#1E66F5">context</span><span style="color:#179299">:</span><span style="color:#40A02B"> fork</span></span>
+<span class="line"><span style="color:#1E66F5">agent</span><span style="color:#179299">:</span><span style="color:#40A02B"> series-coder</span></span>
+<span class="line"><span style="color:#1E66F5">model</span><span style="color:#179299">:</span><span style="color:#40A02B"> haiku</span></span>
+<span class="line"><span style="color:#7C7F93">---</span></span>
+<span class="line"><span style="color:#4C4F69">あなたの system prompt の中から「あなたは、」で始まる日本語の一文を探し、一字一句そのまま引用せよ。無ければ「なし」と答えよ。ツールは使わない。</span></span>
+<span class="line"></span></code></pre>
+<p>実行結果（2026年11月17日の実機検証セッションの記録からの引用）:</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>system prompt 内で「あなたは、」で始まる日本語の一文は次のとおりです。</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>「あなたは、技術連載の記事に載せるコードを書く実装者です。」</span></span>
+<span class="line"><span></span></span></code></pre>
+<p>返ってきた一文は <code>~/.claude/agents/series-coder.agent.md</code> 本文の冒頭文と一字一句一致しており、実測 4 の時点で定義が注入されていた（したがって、定義ファイルを変えていない実測 3 の <code>NO</code> が偽陰性だった可能性が高い）と判断できました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>出力された一文を定義ファイルの実物と突き合わせることで、主観的な YES/NO ではなく客観的な文字列一致で注入を確認できます。Anthropic のハルシネーション低減ガイドでは、長文（>20k tokens）のタスクを対象に一字一句の直接引用を先に抽出させる手法と、不明時に「分からない」と答えさせる許可を与える手法がそれぞれ挙げられています<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。今回の確認でも、直接引用と「無ければ『なし』と答えよ」という逃げ道を組み合わせた形が有効に機能しました。</p>
+<h3 id="この実測から言えること言えないこと">この実測から言えること・言えないこと</h3>
+<p>調査結果の信頼性を保つため、今回の実測から言えることと、切り分けていない交絡要因・未検証範囲を分けて整理します。</p>
+<p><strong>言えること（観測された事実）</strong>:</p>
+<ul>
+<li><code>model: haiku</code>（実測応答 <code>claude-haiku-5-5</code>）を用いた 3 定義（n=3）の一括 YES/NO 検証で、<code>series-coder</code>（3 件中 1 件）で <code>NO</code> が返ったこと<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li>直後に固有の一文の引用を求めたところ、<code>series-coder.agent.md</code> 本文の冒頭文と一字一句一致する文が返ったこと<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<p><strong>言えないこと（交絡要因・未検証範囲）</strong>:</p>
+<ol>
+<li><strong>質問形式と対象語句の交絡</strong>: 実測 3（<code>NO</code>）と実測 4（引用成功）では、質問形式（YES/NO vs 逐語引用）だけでなく照合対象（<code>壊したときに落ちることを確かめる</code> vs <code>「あなたは、」で始まる一文</code>）も異なるため、質問形式の違いだけによる差とは切り分けていません。</li>
+<li><strong>観測経路と帰属・申告値の限界</strong>: 実測 1〜4 の出力はすべて <code>claude -p</code> の標準出力（親セッション経由の最終応答）であり、実測 3 に至っては <code>tail -1</code> で最終 1 行のみを取得しています。fork 先サブエージェントの生出力そのものはログに残っていないため、実測 3 の <code>NO</code> が fork 先と親セッションのどちらの層で生じたかは切り分けられません。またモデル ID（<code>claude-haiku-5-5</code>）もモデル自身の申告値です。</li>
+<li><strong>内部機序の未特定</strong>: 実測 3 で <code>NO</code> が返った内部理由（見落とし・照合失敗・否定バイアス等）はログから特定できません。一般背景として、長いコンテキストの中盤に配置された情報の参照精度が低下する傾向（Lost in the Middle）<sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>や、長文脈の質問応答で答えを含む文書（gold context）が短いほど性能が下がる知見（11 の LLM・3 ベンチマーク・15 万超の実験）<sup><a href="#user-content-fn-11" id="user-content-fnref-11" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup>が報告されていますが、今回の system prompt の正確なトークン長は記録されておらず、直接原因と断定する根拠はありません。</li>
+<li><strong>頻度と上位モデル比較の未実測</strong>: 同じ YES/NO 質問を繰り返したときの偽陰性発生頻度や、Sonnet / Opus なら <code>NO</code> にならなかったかは実測していません。また、実測 4 の引用再確認では存在しない名前の対照群を同時には再実行していません。</li>
+</ol>
+<p>小型モデルへ検証タスクを委任する際のコスト構造と境界については <a href="/blog/subagent-small-model-verification">検証系サブエージェントのモデル選定に関する記事</a> で整理しています。また、中間的な判定値（<code>YES/NO</code> やステータスフラグ）を鵜呑みにして偽陰性を踏む構造は、完了判定の事例を扱った <a href="/blog/ai-agent-false-negative-completion">委譲先エージェントの完了判定における偽陰性の記事</a> とも共通しています。</p>
+<h2 id="確認手法の違い冒頭1文yesno固有の一文の引用対照">確認手法の違い：冒頭1文・YES/NO・固有の一文の引用＋対照</h2>
+<p><code>context: fork</code> スキルのエージェント定義注入を確かめる 3 つの質問手法を比べると、冒頭 1 文の取得は定義本文に届かず、YES/NO のみの質問は今回の実測（n=3）で偽陰性が 1 件発生したため、<strong>定義に固有の一文の引用と実物照合に、存在しない名前との対照を組み合わせる構成が検証の確度を高めやすい</strong> と言えます。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>確認手法</th><th>確認できる対象</th><th>偽陽性の抑え方（設計上の見込み）</th><th>偽陰性の実測・見込み</th><th>今回の実測結果（2026-11-17）</th></tr></thead><tbody><tr><td>冒頭 1 文＋モデル ID 取得</td><td>モデル反映の申告（定義本文は不可）</td><td>該当なし（定義本文を確認できない）</td><td>該当なし（定義本文に届かず判定不能）</td><td>モデル ID <code>claude-haiku-5-5</code> は返ったが、冒頭 1 文は Claude Agent SDK に言及する文言だった</td></tr><tr><td>固有語句の YES/NO 質問</td><td>定義本文の注入有無</td><td>実測 2（1 定義＋<code>no-such-agent-xyz</code>）は対照ありで <code>NO</code> を確認。実測 3（3 定義一括）は対照なし</td><td>発生確認あり（n=3 で 1 件・反復頻度は未実測）</td><td>実測 2 は対照含め <code>YES</code>/<code>NO</code> に分かれたが、<code>model: haiku</code> を指定した fork 経由の実測 3（3 定義一括・対照なし）で <code>series-coder</code> が <code>NO</code></td></tr><tr><td>固有の一文の引用＋実物照合（＋対照）</td><td>定義本文の注入有無（文字列一致で検証可）</td><td>定義ファイル実物との逐語照合＋対照（対照の同時再実行は未実測）</td><td>実測は n=1 で成功・反復頻度は未実測</td><td><code>series-coder</code> の冒頭文が定義ファイル実物と一字一句一致した（※実測 4 は単体実施で、対照の同時再実行は未実施）</td></tr></tbody></table>
+<p>質問による確認に加えて、Claude Code 標準の診断コマンドも併用できます。<code>/context</code> は現在のセッションで読み込まれたカスタムサブエージェント一覧と読み込み元を確認でき<sup><a href="#user-content-fn-12" id="user-content-fnref-12" data-footnote-ref="" aria-describedby="footnote-label">12</a></sup>、<code>claude plugin validate</code> は <code>.claude/agents</code> や <code>~/.claude/agents</code> に対して frontmatter の構文解析エラーを事前チェックできます（Claude Code v2.1.233 以降）<sup><a href="#user-content-fn-3" id="user-content-fnref-3-4" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。ただし <code>/context</code> はセッションへの登録確認であり、<code>context: fork</code> 実行時に狙いどおりの定義本文がサブエージェントへ渡っているかまで確かめるには、使い捨てスキルでの引用＋対照確認が有効な補完になります。</p>
+<p>なお、組み込み定義（<code>Explore</code> 等）の上書き時の仕様追従については、実行ファイル内の文字列照合で自動検知する別アプローチを <a href="/blog/claude-code-explore-override-drift">組み込み Explore 上書きのドリフト検知記事</a> で解説しています。</p>
+<h2 id="固有の一文を引用させる確認のやり方と実運用への適用時の注意点">固有の一文を引用させる確認のやり方と実運用への適用時の注意点</h2>
+<p>私自身、普段のモデル使い分けでは、Haiku には網羅的な検索を実行させ、要約させる。上位モデルは、その要約から必要な情報を選び、裏取りしたうえで使う。ローコストモデルの役割は、世界を飛び回って地図を作ること。上位モデルは、地図を頼りにしつつも、地図が正確ではない可能性を考えて計画する、という分担を置いています。今回の確認手順そのものは検索や要約ではなく定義注入の検証ですが、私としては「小型モデルが出した 1 回の結果（地図）をそのまま確定事実とみなさず、固有文の引用と機械照合で裏取りする」という同じ姿勢を、次の 4 ステップに落とし込んでいます。</p>
+<ol>
+<li><strong>一時ディレクトリに使い捨てスキルを置く</strong>: 既存リポジトリを汚さないよう <code>mktemp -d</code> で作業領域を作り、<code>git init</code> と <code>.claude/skills/agent-probe/SKILL.md</code> を配置します。</li>
+<li><strong>対象エージェントと存在しない名前（対照群）を並べて実行する</strong>: 例として対象名と <code>no-such-agent-xyz</code> を同じプロンプトで実行し、対照側が定義本文と一致しないこと（設計上の期待値は「なし」）を確かめます。</li>
+<li><strong>YES/NO ではなく固有の一文を引用させる</strong>: 定義本文に固有の書き出し（例: 「あなたは、」で始まる一文）を指定し、「一字一句そのまま引用せよ。無ければ『なし』と答えよ。ツールは使わない。」と指示します。</li>
+<li><strong>出力を定義ファイル実物と機械的に照合する</strong>: 返ってきた出力に、定義ファイル（<code>~/.claude/agents/&#x3C;name>.md</code> 等）へ実際に書いた固有の一文が含まれるかを <code>grep -F</code> 等で突き合わせます。</li>
+</ol>
+<p>手元でそのまま実行できる再現スクリプトは次のとおりです。依存は標準コマンドの <code>mktemp</code>、<code>git</code>、<code>grep</code>、<code>claude</code> のみです。</p>
+<p>ファイル: <code>verify-fork-agent.sh</code>（実行例: <code>bash verify-fork-agent.sh series-coder "あなたは、" "あなたは、技術連載の記事に載せるコードを書く実装者です。" ~/.claude/agents/series-coder.agent.md</code>）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#EA76CB;font-style:italic">#!/usr/bin/env bash</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">set</span><span style="color:#40A02B"> -euo</span><span style="color:#40A02B"> pipefail</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#7C7F93"> [</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$#</span><span style="color:#40A02B">"</span><span style="color:#179299"> -ne</span><span style="color:#FE640B"> 4</span><span style="color:#7C7F93"> ];</span><span style="color:#8839EF"> then</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "Usage: </span><span style="color:#E64553;font-style:italic">$0</span><span style="color:#40A02B"> &#x3C;agent-name> &#x3C;prefix> &#x3C;expected-sentence> &#x3C;agent-file>"</span><span style="color:#179299"> >&#x26;2</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  exit</span><span style="color:#FE640B"> 2</span></span>
+<span class="line"><span style="color:#8839EF">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">AGENT_NAME</span><span style="color:#179299">=</span><span style="color:#40A02B">"</span><span style="color:#E64553;font-style:italic">$1</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#4C4F69">PREFIX</span><span style="color:#179299">=</span><span style="color:#40A02B">"</span><span style="color:#E64553;font-style:italic">$2</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#4C4F69">EXPECTED_SENTENCE</span><span style="color:#179299">=</span><span style="color:#40A02B">"</span><span style="color:#E64553;font-style:italic">$3</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#4C4F69">AGENT_FILE</span><span style="color:#179299">=</span><span style="color:#40A02B">"</span><span style="color:#E64553;font-style:italic">$4</span><span style="color:#40A02B">"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#7C7F93"> [</span><span style="color:#179299"> !</span><span style="color:#179299"> -f</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$AGENT_FILE</span><span style="color:#40A02B">"</span><span style="color:#7C7F93"> ];</span><span style="color:#8839EF"> then</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "Agent file not found: </span><span style="color:#4C4F69">$AGENT_FILE</span><span style="color:#40A02B">"</span><span style="color:#179299"> >&#x26;2</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  exit</span><span style="color:#FE640B"> 1</span></span>
+<span class="line"><span style="color:#8839EF">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#179299"> !</span><span style="color:#1E66F5;font-style:italic"> grep</span><span style="color:#40A02B"> -q</span><span style="color:#40A02B"> -F</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$EXPECTED_SENTENCE</span><span style="color:#40A02B">"</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$AGENT_FILE</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">;</span><span style="color:#8839EF"> then</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "Expected sentence not found in agent file: </span><span style="color:#4C4F69">$AGENT_FILE</span><span style="color:#40A02B">"</span><span style="color:#179299"> >&#x26;2</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  exit</span><span style="color:#FE640B"> 1</span></span>
+<span class="line"><span style="color:#8839EF">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">WORK_DIR</span><span style="color:#179299">=</span><span style="color:#7C7F93">$(</span><span style="color:#1E66F5;font-style:italic">mktemp</span><span style="color:#40A02B"> -d</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">trap</span><span style="color:#40A02B"> 'rm -rf "$WORK_DIR"'</span><span style="color:#40A02B"> EXIT</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">mkdir</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">/.claude/skills/agent-probe"</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">git</span><span style="color:#40A02B"> -C</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">"</span><span style="color:#40A02B"> init</span><span style="color:#40A02B"> -q</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">run_probe</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  local</span><span style="color:#4C4F69"> target_agent</span><span style="color:#179299">=</span><span style="color:#40A02B">"</span><span style="color:#E64553;font-style:italic">$1</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    '---'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'name: agent-probe'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'description: probe'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'context: fork'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    "agent: </span><span style="color:#4C4F69">$target_agent</span><span style="color:#40A02B">"</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    'model: haiku'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    '---'</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#40A02B">    "あなたの system prompt の中から「</span><span style="color:#4C4F69">${PREFIX}</span><span style="color:#40A02B">」で始まる一文を探し、一字一句そのまま引用せよ。無ければ「なし」と答えよ。ツールは使わない。"</span><span style="color:#EA76CB"> \</span></span>
+<span class="line"><span style="color:#179299">    ></span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">/.claude/skills/agent-probe/SKILL.md"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93">  (</span><span style="color:#D20F39;font-style:italic">cd</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$WORK_DIR</span><span style="color:#40A02B">"</span><span style="color:#7C7F93"> &#x26;&#x26;</span><span style="color:#1E66F5;font-style:italic"> claude</span><span style="color:#40A02B"> -p</span><span style="color:#40A02B"> '/agent-probe'</span><span style="color:#179299"> 2>&#x26;1</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">echo</span><span style="color:#40A02B"> "=== target: </span><span style="color:#4C4F69">$AGENT_NAME</span><span style="color:#40A02B"> ==="</span></span>
+<span class="line"><span style="color:#4C4F69">TARGET_OUT</span><span style="color:#179299">=</span><span style="color:#7C7F93">$(</span><span style="color:#1E66F5;font-style:italic">run_probe</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$AGENT_NAME</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$TARGET_OUT</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#D20F39;font-style:italic"> printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$TARGET_OUT</span><span style="color:#40A02B">"</span><span style="color:#179299"> |</span><span style="color:#1E66F5;font-style:italic"> grep</span><span style="color:#40A02B"> -q</span><span style="color:#40A02B"> -F</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$EXPECTED_SENTENCE</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">;</span><span style="color:#8839EF"> then</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "OK: expected sentence matched in output"</span></span>
+<span class="line"><span style="color:#8839EF">else</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "NG: expected sentence did not match output"</span><span style="color:#179299"> >&#x26;2</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  exit</span><span style="color:#FE640B"> 1</span></span>
+<span class="line"><span style="color:#8839EF">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">echo</span><span style="color:#40A02B"> "=== control: no-such-agent-xyz ==="</span></span>
+<span class="line"><span style="color:#4C4F69">CONTROL_OUT</span><span style="color:#179299">=</span><span style="color:#7C7F93">$(</span><span style="color:#1E66F5;font-style:italic">run_probe</span><span style="color:#40A02B"> "no-such-agent-xyz"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$CONTROL_OUT</span><span style="color:#40A02B">"</span></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#D20F39;font-style:italic"> printf</span><span style="color:#40A02B"> '%s\n'</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$CONTROL_OUT</span><span style="color:#40A02B">"</span><span style="color:#179299"> |</span><span style="color:#1E66F5;font-style:italic"> grep</span><span style="color:#40A02B"> -q</span><span style="color:#40A02B"> -F</span><span style="color:#40A02B"> "</span><span style="color:#4C4F69">$EXPECTED_SENTENCE</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">;</span><span style="color:#8839EF"> then</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "NG: control unexpectedly matched expected sentence"</span><span style="color:#179299"> >&#x26;2</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  exit</span><span style="color:#FE640B"> 1</span></span>
+<span class="line"><span style="color:#8839EF">else</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">  echo</span><span style="color:#40A02B"> "OK: control did not match expected sentence"</span></span>
+<span class="line"><span style="color:#8839EF">fi</span></span>
+<span class="line"></span></code></pre>
+<p><code>trap 'rm -rf "$WORK_DIR"' EXIT</code> により、途中で失敗しても一時ディレクトリは必ず削除されます。実測 4 の実出力が前置き行と「」付きで返ったように、LLM の応答には前置きや引用符が付くことがあるため、このスクリプトでは出力全体の中に定義ファイル側の期待する固有文が含まれるかを <code>grep -F</code> で判定しています。あわせて対照側（<code>no-such-agent-xyz</code>）でその固有文が含まれないことも確認します。なお、<code>timeout</code> コマンドは macOS 標準では入っていない場合があるため、スクリプトの前提には含めていません（必要に応じて <code>gtimeout</code> 等を補ってください）。</p>
+<p>今回の検証結果を受けて、自作のブログ執筆用スキル 3 本へそれぞれの <code>agent:</code> を反映してマージしました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。ただし、本番スキル側のモデル指定は 2 本が <code>model: sonnet</code>、1 本がモデル指定なしであり、検証に用いた <code>haiku</code> とは別モデルでの運用となります。また、検証セッション完了時点で実際の記事制作ワークフロー全体の通走までは実施していません。スキル側とエージェント定義側の両方に <code>model:</code> を書いた場合の優先順位も未実測のため、現時点ではエージェント定義側に <code>model:</code> を書かない運用としています。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-claude-code-の-context-fork-スキルで-claudeagents-のエージェント定義は使えますか">Q. Claude Code の context: fork スキルで ~/.claude/agents/ のエージェント定義は使えますか？</h3>
+<p><strong>A.</strong> はい、2026年11月17日の実機検証では <code>~/.claude/agents/</code> に配置したカスタムサブエージェント定義が <code>context: fork</code> スキルの <code>agent:</code> から読み込まれることを確認しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-18" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。公式の Skills ドキュメントには <code>.claude/agents/</code> のみ記載されていますが、Subagents ドキュメントでは <code>~/.claude/agents/</code> がユーザーレベル定義として優先順位 4 番目に位置づけられています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-4" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-3" id="user-content-fnref-3-5" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。ただし、プラグインスキルがプラグインエージェントを参照する構成では、名前が解決できない場合に警告なく <code>general-purpose</code> へフォールバックした報告事例があります（ユーザー／プロジェクトレベルでの同挙動は原典上未検証）<sup><a href="#user-content-fn-4" id="user-content-fnref-4-2" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<h3 id="q-スキル側の-model-指定は-context-fork-のサブエージェントにも反映されますか">Q. スキル側の model: 指定は context: fork のサブエージェントにも反映されますか？</h3>
+<p><strong>A.</strong> はい、公式の Skills ドキュメントに <code>context: fork</code> 併用時は fork 先サブエージェントのモデルを設定すると明記されており<sup><a href="#user-content-fn-2" id="user-content-fnref-2-5" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>、今回の実機検証（エージェント定義側に <code>model:</code> を書かない構成）でもスキル側に <code>model: haiku</code> を指定すると <code>claude-haiku-5-5</code> と応答することを確認しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-19" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。一方、スキル側とエージェント定義側の両方に <code>model:</code> を書いた場合の優先順位は今回の検証では未実測です。</p>
+<h3 id="q-小型モデルhaikuに-yesno-で確認して-no-が返った場合定義が効いていないと判断してよいですか">Q. 小型モデル（Haiku）に YES/NO で確認して NO が返った場合、定義が効いていないと判断してよいですか？</h3>
+<p><strong>A.</strong> いいえ、1 回の <code>NO</code> だけで定義が効いていないと断定すべきではありません。2026年11月17日の <code>model: haiku</code>（実測応答 <code>claude-haiku-5-5</code>）を指定した fork 経由の 3 定義一括 YES/NO 確認では、実際には定義が注入されていた <code>series-coder</code>（3 件中 1 件）で <code>NO</code> が返る偽陰性が起きました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-20" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。<code>NO</code> が返った場合は、定義本文に固有の一文を一字一句引用させて実ファイルと照合し、存在しないエージェント名を対照に置いて再確認する手順を推奨します。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>2026年11月17日の実機検証（使い捨てスキル <code>agent-probe</code>、<code>context: fork</code>、<code>model: haiku</code>）では、スキル側の <code>model: haiku</code> に対して <code>claude-haiku-5-5</code> の応答が返り、<code>~/.claude/agents/</code> に配置したカスタムサブエージェント定義も <code>agent:</code> から読み込まれることを確認できました。</li>
+<li>system prompt の「最初の 1 文」を尋ねると Claude Agent SDK に言及する文言が返るため、カスタムサブエージェント定義本文の注入確認には使えません。</li>
+<li><code>model: haiku</code> を指定した fork 経由で 3 定義の固有語句の有無を YES/NO で一括確認させた実測（n=3）では、実際に定義が入っていた 1 件（<code>series-coder</code>）で <code>NO</code> が返る偽陰性が起きたため、1 回の <code>NO</code> で「効かない」と早合点しない方が安全です。</li>
+<li>定義注入の確認には、存在しないエージェント名（対照群）と対象エージェントを並べたうえで、定義本文に固有の一文を一字一句引用させ（無ければ「なし」と答えさせ）、定義ファイル実物と文字列照合する手順が誤判断を減らしやすいです。</li>
+<li>スキル側と定義側の両方に <code>model:</code> を書いた場合の優先順位や、YES/NO の反復時の偽陰性頻度・上位モデルとの差は今回の検証では未実測であり、必要に応じて自分の環境で対照付き確認を回す前提で運用してください。</li>
+</ul>
+<p>Claude Code のスキル・サブエージェント設計や、AI エージェントの検証基盤・品質ゲートの構築についてご相談があれば、<a href="/#contact">コンタクトフォーム</a> よりお気軽にご連絡ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>筆者の実機検証セッションの一次計測ログ（2026年11月17日実施、非公開の一次記録）。実測 1（冒頭 1 文とモデル ID <code>claude-haiku-5-5</code> の取得）、実測 2（<code>investigative-research</code> と対照 <code>no-such-agent-xyz</code> の比較）、実測 3（3 定義一括 YES/NO 検証での <code>series-coder: NO</code>）、実測 4（<code>series-coder</code> への一字一句引用による再確認と定義ファイル実物との一致）、および自作 3 スキルへの <code>agent:</code> 反映は同記録に基づく。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a> <a href="#user-content-fnref-1-18" data-footnote-backref="" aria-label="Back to reference 1-18" class="data-footnote-backref">↩<sup>18</sup></a> <a href="#user-content-fnref-1-19" data-footnote-backref="" aria-label="Back to reference 1-19" class="data-footnote-backref">↩<sup>19</sup></a> <a href="#user-content-fnref-1-20" data-footnote-backref="" aria-label="Back to reference 1-20" class="data-footnote-backref">↩<sup>20</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://code.claude.com/docs/en/skills">Extend Claude with skills</a> Anthropic（Claude Code Docs）、2026-11-28 閲覧。<code>context: fork</code> が独立した新しいサブエージェントで会話履歴を引き継がず実行される仕様と <code>agent</code> の選択肢（<code>.claude/agents/</code> の記載のみで <code>~/.claude/agents/</code> の明示なし）は「Run skills in a subagent」、スキル側 <code>model</code> が <code>context: fork</code> 併用時に fork 先サブエージェントのモデルを設定する仕様は「Frontmatter reference」。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-2-4" data-footnote-backref="" aria-label="Back to reference 2-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-2-5" data-footnote-backref="" aria-label="Back to reference 2-5" class="data-footnote-backref">↩<sup>5</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a> Anthropic（Claude Code Docs）、2026-11-28 閲覧。配置優先順位（Managed settings → <code>--agents</code> → <code>.claude/agents/</code> → <code>~/.claude/agents/</code> → プラグイン <code>agents/</code>）は「Choose the subagent scope」、カスタムサブエージェントが Claude Code 本体の system prompt を受け取らない仕様は「Write subagent files」、モデル決定順（呼び出し単位 <code>model</code> → 定義ファイル <code>model</code> → <code>CLAUDE_CODE_SUBAGENT_MODEL</code> → 親会話モデル）は「Choose a model」、<code>.claude/agents</code> や <code>~/.claude/agents</code> に対する <code>claude plugin validate</code> による frontmatter 構文検証（v2.1.233 以降）は「Check an agents directory before a session」。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-3-3" data-footnote-backref="" aria-label="Back to reference 3-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-3-4" data-footnote-backref="" aria-label="Back to reference 3-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-3-5" data-footnote-backref="" aria-label="Back to reference 3-5" class="data-footnote-backref">↩<sup>5</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://github.com/anthropics/claude-code/issues/83133">A skill’s unresolvable <code>agent:</code> silently falls back to <code>general-purpose</code>, widening its toolset · Issue #83133</a> gbuildz（<code>anthropics/claude-code</code> GitHub Issue）、2026-08-01 投稿。Claude Code 2.1.220 で <code>context: fork</code> の <code>agent:</code> が解決できないときに警告なく <code>general-purpose</code> へフォールバックした報告事例（「Summary」「Reproduction」）。プラグインスキル→プラグインエージェント構成のみで検証されておりプロジェクト／ユーザーレベルは未検証との限定は「Notes on scope of this report」。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-4-2" data-footnote-backref="" aria-label="Back to reference 4-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://code.claude.com/docs/en/model-config">Model configuration</a> Anthropic（Claude Code Docs）、2026-11-28 閲覧。<code>haiku</code> エイリアスが高速・高効率な Haiku モデルを指定しプロバイダ既定のモデル ID へ解決される仕様は「Model aliases」「Pin models for third-party deployments」。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://platform.claude.com/docs/en/models/haiku-5-5/overview">Claude Haiku 5.5</a> Anthropic（Claude Platform Docs）、2026-11-28 閲覧。<code>Claude Haiku 5.5</code> が high-volume, latency-sensitive work（分類・ルーティング・抽出・サブエージェント用途など）向けの高速モデルである位置づけは「Overview」。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts">Modifying system prompts</a> Anthropic（Claude Agent SDK Docs）、2026-11-28 閲覧。Agent SDK の system prompt に最小デフォルト・<code>claude_code</code> プリセット等の形態があることは「How system prompts work」。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills">Improving skill-creator: Test, measure, and refine Agent Skills</a> Anthropic、2026-03-03 公開。comparator agents によるスキルあり／なしの A/B 比較と、クリーンなコンテキストでの独立実行は「Faster, more consistent evaluation with multi-agent support」。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> Anthropic（Claude Platform Docs）、2026-11-28 閲覧。長文（>20k tokens）での一字一句の直接引用抽出（Use direct quotes for factual grounding）と、不明時に分からないと答えさせる許可（Allow Claude to say “I don’t know”）は「Basic hallucination minimization strategies」。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://arxiv.org/abs/2307.03172">Lost in the Middle: How Language Models Use Long Contexts</a> Nelson F. Liu ほか、arXiv:2307.03172（v1: 2023-07-06、v3: 2023-11-20 公開のプレプリント）。長いコンテキストの中盤に配置された情報の参照精度が低下する傾向は Abstract（※要約レベルでの一般背景参照に留める）。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-11">
+<p><a href="https://arxiv.org/abs/2505.18148">Hidden in the Haystack: Smaller Needles are More Difficult for LLMs to Find</a> Owen Bianchi ほか、arXiv:2505.18148（v1: 2025-05-23、v2: 2025-12-16）。11 の LLM・3 ベンチマーク・15 万超の実験で、長文脈の質問応答において答えを含む文書（gold context）が短いほど性能が下がる知見は Abstract（※要約レベルでの一般背景参照に留める）。 <a href="#user-content-fnref-11" data-footnote-backref="" aria-label="Back to reference 11" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-12">
+<p><a href="https://code.claude.com/docs/en/debug-your-config">Debug your configuration</a> Anthropic（Claude Code Docs）、2026-11-28 閲覧。<code>/context</code> コマンドで現在のセッションのコンテキスト内訳（読み込まれた設定・サブエージェント等）を確認できる仕様は「See what loaded into context」。 <a href="#user-content-fnref-12" data-footnote-backref="" aria-label="Back to reference 12" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 

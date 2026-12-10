@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>並列テストの投入順最適化（LPT）と実測の乖離：模擬 69.0 秒・実測 82.9 秒から見えた検証設計 | Meetsource</title><meta name="description" content="並列テストで所要の長い順（LPT）にジョブを投入しても、静的な事前模擬は並列実行時の最長ジョブの伸びや件数増を織り込めないため模擬どおりには速くなりません。自作の 10 並列テストランナーで模擬 69.0 秒に対し実測 82.9 秒（検収 85.4 秒）となった一次記録をもとに、AI エージェントへの委任範囲と実測を完了条件に組み込む検証設計を解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/parallel-test-lpt-simulation-vs-actual"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="模擬では 69.0 秒、実測は 82.9 秒：並列テストの投入順最適化を AI エージェントに任せて見えた下限と検証設計"><meta property="og:description" content="並列テストで所要の長い順（LPT）にジョブを投入しても、静的な事前模擬は並列実行時の最長ジョブの伸びや件数増を織り込めないため模擬どおりには速くなりません。自作の 10 並列テストランナーで模擬 69.0 秒に対し実測 82.9 秒（検収 85.4 秒）となった一次記録をもとに、AI エージェントへの委任範囲と実測を完了条件に組み込む検証設計を解説します。"><meta property="og:url" content="https://www.meetsource.work/blog/parallel-test-lpt-simulation-vs-actual"><meta property="og:image" content="https://www.meetsource.work/blog/parallel-test-lpt-simulation-vs-actual-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-08T02:47:39.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="模擬では 69.0 秒、実測は 82.9 秒：並列テストの投入順最適化を AI エージェントに任せて見えた下限と検証設計"><meta name="twitter:description" content="並列テストで所要の長い順（LPT）にジョブを投入しても、静的な事前模擬は並列実行時の最長ジョブの伸びや件数増を織り込めないため模擬どおりには速くなりません。自作の 10 並列テストランナーで模擬 69.0 秒に対し実測 82.9 秒（検収 85.4 秒）となった一次記録をもとに、AI エージェントへの委任範囲と実測を完了条件に組み込む検証設計を解説します。"><meta name="twitter:image" content="https://www.meetsource.work/blog/parallel-test-lpt-simulation-vs-actual-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"並列テストの投入順最適化（LPT）と実測の乖離：模擬 69.0 秒・実測 82.9 秒から見えた検証設計","description":"並列テストで所要の長い順（LPT）にジョブを投入しても、静的な事前模擬は並列実行時の最長ジョブの伸びや件数増を織り込めないため模擬どおりには速くなりません。自作の 10 並列テストランナーで模擬 69.0 秒に対し実測 82.9 秒（検収 85.4 秒）となった一次記録をもとに、AI エージェントへの委任範囲と実測を完了条件に組み込む検証設計を解説します。","datePublished":"2026-12-08T02:47:39.000Z","image":"https://www.meetsource.work/blog/parallel-test-lpt-simulation-vs-actual-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/parallel-test-lpt-simulation-vs-actual"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"並列テストで所要時間の長い順にジョブを投入してもシミュレーションどおり速くならない理由は？","acceptedAnswer":{"@type":"Answer","text":"事前の投入順シミュレーションは各ジョブの所要時間を固定値として当てはめるため、並列実行時のオーバーヘッドやリソース競合による所要時間の変動、スイート件数の変化といった実測側の要因を織り込めないためです。本記事の 10 並列テストでは、事前模擬が LPT 投入順で 69.0 秒を見積もったのに対し、実装後の worker エージェントによる連続 2 回実測は記録あり 82.9 秒（記録なし 89.5 秒）・検収 85.4 秒にとどまり、最長ジョブ Launch が 76〜84 秒へ伸びて下限になっていると報告されました（各ランとの個別対応や CPU 競合等の内部機序、件数増の影響は未計測・未分離です）。"}},{"@type":"Question","name":"並列テストの投入順は、前回所要時間の代わりにテスト数順やファイルサイズ順で代用できますか？","acceptedAnswer":{"@type":"Answer","text":"テストごとの重さに偏りがあるスイートでは代用しにくく、かえって悪化するケースもあります。本記事の 102 ジョブ・10 並列の事前模擬では、今の投入順 82.1 秒に対して所要の長い順（LPT）は 69.0 秒だった一方、テスト数の多い順は 75.0 秒にとどまり、ファイルの大きい順は 90.2 秒へ悪化しました。1 テストあたりの実行コストが大きいジョブを先頭に置くには、前回の実測所要を記録して使う方が直接的です。"}},{"@type":"Question","name":"10 並列テストで最長ジョブが全体の実行時間の下限になったとき、次に何を確認すべきですか？","acceptedAnswer":{"@type":"Answer","text":"投入順のさらなる調整ではなく、並列数を変えたときの最長ジョブ所要の推移と、最長ジョブ自体の分割可能性を確認すべきです。全体の完了時間は理論上 max(ジョブ所要の合計 / 並列数, 最長ジョブの所要) を下回れないため、最長ジョブ単体がすでに平均負荷を上回って伸びている状態では、並列度の見直しや最長クラスの分割・内部処理の高速化が次の検証対象になります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><link rel="stylesheet" href="/_astro/_slug_.DwvtkQL7.css">
+<link rel="stylesheet" href="/_astro/_slug_.Bkwt-oz-.css"><script type="module" src="/_astro/page.DPScUaxX.js"></script></head>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script> <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script> <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script>  </html> <body data-astro-cid-sckkx6r4> <header class="glass" data-astro-cid-sckkx6r4> <div class="header-container" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <nav class="nav-links" data-astro-cid-sckkx6r4> <a href="/#services" class="nav-link" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-sckkx6r4>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-sckkx6r4>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-sckkx6r4>   <article class="blog-post" data-astro-cid-7jjqptxk> <header class="post-header" data-astro-cid-7jjqptxk> <div class="post-meta" data-astro-cid-7jjqptxk> <time datetime="2026-12-08T02:47:39.000Z" data-astro-cid-7jjqptxk> 2026.12.08 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-7jjqptxk> 技術 </a> <div class="post-tags" data-astro-cid-7jjqptxk> <span class="tag" data-astro-cid-7jjqptxk>#testing</span><span class="tag" data-astro-cid-7jjqptxk>#parallel-execution</span><span class="tag" data-astro-cid-7jjqptxk>#python</span><span class="tag" data-astro-cid-7jjqptxk>#ai-operations</span> </div> </div> <h1 class="post-title" data-astro-cid-7jjqptxk>並列テストの投入順最適化（LPT）と実測の乖離：模擬 69.0 秒・実測 82.9 秒から見えた検証設計</h1> <div class="hero-image-container" data-astro-cid-7jjqptxk> <img src="/blog/parallel-test-lpt-simulation-vs-actual-hero.webp" alt="並列テストの投入順最適化（LPT）と実測の乖離：模擬 69.0 秒・実測 82.9 秒から見えた検証設計" class="hero-image" data-astro-cid-7jjqptxk> </div> </header> <div class="post-content markdown-body" data-astro-cid-7jjqptxk> <p>AI エージェントに並列テストの高速化を任せるとき、過去の実行ログから「所要の長い順に投入すれば何秒縮むか」を事前シミュレーションで見積もり、実装と単体テストの通過だけで完了にしてしまうと、実測とのズレを見落とします。</p>
+<p>自作の AI エージェント基盤リポジトリ（非公開、以下「本リポジトリ」）の 10 並列テストランナー <code>run_tests.py</code> では、事前の静的模擬が所要の長い順（LPT）で全体の経過時間（wall-time）を 69.0 秒（今の投入順の模擬 82.1 秒から 13.1 秒短縮）と見積もりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。一方で、実装前から「重いジョブが序盤に固まると取り合いが強まる可能性」を見込んで worker エージェントによる連続 2 回実測を完了条件に組み込んだ結果、実装後の実測は記録なし 89.5 秒・記録あり 82.9 秒（検収 85.4 秒）にとどまり、最長ジョブ（<code>test_pilot.py::Launch</code>）が 76〜84 秒へ伸びて全体の下限になっていると報告されたズレを回収できました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p><strong>LPT（Longest Processing Time First: 所要の長い順）スケジューリング</strong> とは、複数のジョブを処理時間の降順に並べ、空いているワーカーへ順に割り当てる貪欲アルゴリズムです<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。並列実行全体の完了時間（makespan / wall-time）の短縮を狙って使われます。</p>
+<p>本記事では、どこまでを AI エージェントに任せ、どこを完了条件の設計で押さえたかという役割分担を軸に、4 通りの投入順模擬の比較、<code>run_tests.py</code> の実装仕様、エージェントによる実測結果、および一次記録から確認できた事実と未計測領域の境界を整理し、模擬だけで施策を見切らず実測で答え合わせする設計判断を示します。</p>
+<h2 id="検証環境と調査スコープどこまで-ai-エージェントに任せたか">検証環境と調査スコープ：どこまで AI エージェントに任せたか</h2>
+<p>本件の調査対象と計測条件は、2026 年 11 月 17 日に残された一次計測・運用記録に基づきます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>条件・値</th></tr></thead><tbody><tr><td>対象システム</td><td>本リポジトリのテストランナー <code>run_tests.py</code>（実行コマンド: <code>mise run test</code>）</td></tr><tr><td>並列数制御</td><td>環境変数 <code>RUN_TESTS_JOBS</code> 未指定時は <code>min(os.cpu_count() or 1, DEFAULT_JOBS_CAP)</code>、既定上限 <code>DEFAULT_JOBS_CAP = 10</code></td></tr><tr><td>事前計測時点（2026-11-17 記録）</td><td>102 ジョブ・10 並列、事前実測 83.2 秒</td></tr><tr><td>実装・実測時点（2026-11-17 記録）</td><td>検収時実記録 107 件・検収 85.4 秒、worker 連続 2 回実測 89.5 秒（記録なし）／82.9 秒（記録あり）</td></tr><tr><td>所要記録ファイル</td><td><code>git rev-parse --git-common-dir</code> 配下の <code>run-tests-durations.json</code></td></tr></tbody></table>
+<p><code>run_tests.py</code> は、<code>os.cpu_count()</code> で取得した論理 CPU 数（取得できない <code>None</code> の場合は <code>1</code>）と上限 <code>DEFAULT_JOBS_CAP = 10</code> の小さい方を既定の並列数とし<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、<code>ThreadPoolExecutor</code> により各テストクラスを並列実行する構成です<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup><sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、10 並列化の前段で起きた macOS 共有デーモン競合と Git 自動保守抑止の経緯は、<a href="/blog/parallel-test-macos-git-maintenance">並列テストの macOS 共有デーモン競合と Git maintenance 抑止を検証した記事</a> で扱っています。本記事ではその後の課題であるジョブ投入順の最適化に焦点を絞ります。</p>
+<p>本件では、実装と単体テストの追加、さらに実装後の連続 2 回実測までを AI エージェントに委任した一方、「模擬の 69.0 秒は未検証であり、実測で答え合わせする」という完了条件の設計と、実測結果の検収・ズレの記録を残しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>工程</th><th>担当・一次記録上の位置づけ</th><th>具体的な内容</th></tr></thead><tbody><tr><td>事前の分析と完了条件の設計</td><td>実装前の仕様・完了条件の記録（2026-11-17）</td><td>102 ジョブの事前実測（83.2 秒）と 4 通りの投入順模擬を整理。「重いジョブが序盤に固まると取り合いが強まる可能性」を挙げ、worker に連続 2 回実測を課す完了条件を定義</td></tr><tr><td>実装・フォールバック修正・テスト追加</td><td>AI エージェント（コミットに共同著者記録あり）</td><td><code>run_tests.py</code> への LPT 投入順（4 関数）と <code>test_run_tests.py</code> の 3 場面テストを実装。直後に git 管理外での警告フォールバックを追加</td></tr><tr><td>実装後の実測と検収</td><td>worker エージェント（連続 2 回実測）＋検収工程（レビュー往復 0 回）</td><td>worker が記録なし（89.5 秒）・記録あり（82.9 秒）を連続実測。検収で <code>mise run test</code> 終了コード 0（85.4 秒）と <code>Launch</code> の先頭移動を確認し、模擬とのズレを完了記録へ残した</td></tr></tbody></table>
+<p>AI エージェントに高速化タスクを任せるとき、単体テストの通過だけでなく「実測の取得と報告」まで完了条件へ組み込んでおいたことで、模擬どおりに縮まなかった事実を取りこぼさずに済みました。</p>
+<p>あわせて、本記録で確認できる範囲と未計測の境界を先に整理しておきます。確認できた一次情報は、2026 年 11 月 17 日記録の事前実測・模擬表、同日の実装差分、同日の検収・実測記録です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。一方、模擬スクリプト本体、ジョブ別の詳細実測ログ、CPU 使用率等のプロファイル、および 102 件から 107 件へのジョブ数増や連続実行キャッシュの分離は一次記録に含まれていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="事前実測と-4-通りの投入順模擬の比較">事前実測と 4 通りの投入順模擬の比較</h2>
+<p>事前実測の全体所要は 83.2 秒、102 ジョブの所要合計は 679 秒でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。内訳の上位は <code>test_pilot.py</code> が 354 秒、<code>test_dispatch.py</code> が 167 秒、<code>test_daily.py</code> が 49 秒で、最長ジョブは <code>test_pilot.py::Launch</code>（以下、<code>Launch</code>）の 69 秒でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。従来の <code>run_tests.py</code> はファイル名のアルファベット順（列挙順）で投入していたため、<code>Launch</code> は 102 ジョブの後半から開始され、終了時刻を引き延ばしていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。本リポジトリはエージェントの 1 実行中に全体テストを複数回走らせる運用であり、全体所要の短縮が直接の効き目になる位置づけでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>4 通りの投入順を事前ログの所要時間で模擬したところ、所要の長い順（LPT）だけが 69.0 秒まで縮み、テスト数順やファイルサイズ順は十分な代替にならない見込みでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>投入順の戦略</th><th>事前模擬の全体所要（102 ジョブ・10 並列）</th><th>今の投入順の模擬（82.1 秒）との差</th><th>設計上の特徴</th></tr></thead><tbody><tr><td>今の投入順（列挙順）</td><td>82.1 秒</td><td>基準（0.0 秒）</td><td>実装コスト最小だが、最長ジョブ <code>Launch</code> が後半から始まる</td></tr><tr><td>所要の長い順（LPT）</td><td>69.0 秒</td><td>-13.1 秒</td><td>前回記録が必要。模擬上は最長ジョブ単体（69 秒）と一致</td></tr><tr><td>テスト数の多い順</td><td>75.0 秒</td><td>-7.1 秒</td><td>実行記録不要だが、1 テストあたりの重さの差を反映できない</td></tr><tr><td>ファイルの大きい順</td><td>90.2 秒</td><td>+8.1 秒</td><td>実行記録不要だが、ファイルサイズと実行時間が連動せず悪化</td></tr></tbody></table>
+<p>この結果から、代理指標（テスト数やファイルサイズ）では <code>Launch</code> のような重いジョブを先頭に置けず、前回の実測所要を使う LPT 投入順が最有力と見なされました。なお、事前実測（83.2 秒）と今の投入順の模擬（82.1 秒）の間にある 1.1 秒差の要因は記録になく、切り分けていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>LPT は Ronald Graham によって 1960 年代に同一マシン上のスケジューリング問題として解析され、最悪ケースでも makespan が最適解の <code>(4m - 1) / (3m)</code> 倍（並列数 <code>m = 10</code> のとき <code>1.30</code> 倍）以内に収まることが知られています（ソート計算量は <code>O(n log n)</code>）<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>一方で、ここには 2 つの構造的な前提があります。第 1 に、10 並列で総和 679 秒の平均負荷は 67.9 秒であり、最長ジョブ単体の 69 秒がすでに理論下限（<code>max(総和 / 並列数, 最長ジョブ所要)</code>）に張り付いていました。つまり、LPT がどれだけ理想的に詰めても 69 秒よりは速くなりません。第 2 に、LPT アルゴリズムは入力として各ジョブの処理時間（固定の数値）が与えられる前提であり<sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>、今回の事前模擬も事前ログの所要時間をそのまま当てはめて試算しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>そのため実装前の完了条件には、あらかじめ「重いジョブが序盤に固まると取り合いが強まる可能性があり、模擬の 69.0 秒は実測で確かめていません」と記し、worker エージェントへ <code>mise run test</code> の連続 2 回実測（記録なし／あり）と完了報告への記載を課していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。模擬の数値をそのまま成果と見なさず、エージェントの完了条件に実測の答え合わせを組み込む設計判断です。</p>
+<h2 id="前回所要の長い順で投入する実装仕様run_testspy">前回所要の長い順で投入する実装仕様（run_tests.py）</h2>
+<p>AI エージェント（コミットに共同著者記録あり）は <code>run_tests.py</code> に <code>durations_path()</code>, <code>load_durations()</code>, <code>order_jobs()</code>, <code>save_durations()</code> の 4 関数を追加し、従来の列挙順（<code>list(jobs())</code>）から <code>order_jobs(list(jobs()), durations)</code> へ切り替えました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。あわせて <code>test_run_tests.py</code> に記録あり・記録なし・記録破損の 3 場面の単体テストを追加しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="投入順の並べ替えロジックorder_jobs">投入順の並べ替えロジック（order_jobs）</h3>
+<p>新規追加された未記録ジョブを先頭（列挙順）に置き、記録ありジョブを前回所要の降順で並べる投入順ロジックです。</p>
+<p>引用元: 本リポジトリの run_tests.py</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> order_jobs</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">all_jobs</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> durations</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#40A02B">    """記録の無いジョブを先頭（列挙順）、記録のあるジョブを所要の長い順（同値は列挙順）に並べる。"""</span></span>
+<span class="line"><span style="color:#4C4F69">    unrecorded </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">j </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> j </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> all_jobs </span><span style="color:#8839EF">if</span><span style="color:#E64553;font-style:italic"> j</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">0</span><span style="color:#7C7F93">]</span><span style="color:#8839EF"> not</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> durations</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">    recorded </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">j </span><span style="color:#8839EF">for</span><span style="color:#4C4F69"> j </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> all_jobs </span><span style="color:#8839EF">if</span><span style="color:#E64553;font-style:italic"> j</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">0</span><span style="color:#7C7F93">]</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> durations</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">    recorded</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">sort</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">key</span><span style="color:#179299">=</span><span style="color:#8839EF">lambda</span><span style="color:#E64553;font-style:italic"> j</span><span style="color:#7C7F93">:</span><span style="color:#179299"> -</span><span style="color:#E64553;font-style:italic">durations</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">j</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">0</span><span style="color:#7C7F93">]])</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#4C4F69"> unrecorded </span><span style="color:#179299">+</span><span style="color:#4C4F69"> recorded</span></span>
+<span class="line"></span></code></pre>
+<p>Python の <code>list.sort</code> が安定ソートであることを利用し、キー <code>-durations[j[0]]</code> で降順に並べつつ、同値時は元の列挙順を維持しています。</p>
+<h3 id="worktree-間で記録を共有する保存先解決durations_path">worktree 間で記録を共有する保存先解決（durations_path）</h3>
+<p>複数 worktree から実行しても同じ <code>run-tests-durations.json</code> を参照するためのパス解決処理です。<code>git rev-parse --git-common-dir</code> は <code>$GIT_COMMON_DIR</code>（未定義なら <code>$GIT_DIR</code>）を出力する仕様であり<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>、これを利用して worktree 間で記録を共有しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-18" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>引用元: 本リポジトリの run_tests.py</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#4C4F69">DURATIONS_FILE </span><span style="color:#179299">=</span><span style="color:#40A02B"> "run-tests-durations.json"</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> durations_path</span><span style="color:#7C7F93">():</span></span>
+<span class="line"><span style="color:#40A02B">    """所要の記録の置き場。git の共通ディレクトリなので worktree から走らせても main checkout と同じ。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#40A02B">    git 管理外（tarball 展開など）で引けないときは None（記録を使わず列挙順）。</span></span>
+<span class="line"><span style="color:#40A02B">    """</span></span>
+<span class="line"><span style="color:#4C4F69">    r </span><span style="color:#179299">=</span><span style="color:#4C4F69"> subprocess</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">run</span><span style="color:#7C7F93">([</span><span style="color:#40A02B">"git"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "rev-parse"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "--git-common-dir"</span><span style="color:#7C7F93">],</span><span style="color:#E64553;font-style:italic"> cwd</span><span style="color:#179299">=</span><span style="color:#4C4F69">ROOT</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> capture_output</span><span style="color:#179299">=</span><span style="color:#8839EF">True</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> text</span><span style="color:#179299">=</span><span style="color:#8839EF">True</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> r</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">returncode </span><span style="color:#179299">!=</span><span style="color:#FE640B"> 0</span><span style="color:#8839EF"> or</span><span style="color:#8839EF"> not</span><span style="color:#4C4F69"> r</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">stdout</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">strip</span><span style="color:#7C7F93">():</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#8839EF"> None</span></span>
+<span class="line"><span style="color:#9CA0B0;font-style:italic">    # main checkout では相対（`.git`）で返るため、cwd に対して解決する</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#4C4F69"> os</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">join</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">os</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">abspath</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">os</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">join</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">ROOT</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> r</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">stdout</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">strip</span><span style="color:#7C7F93">())),</span><span style="color:#4C4F69"> DURATIONS_FILE</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>main checkout では <code>git rev-parse --git-common-dir</code> が相対パス <code>.git</code> を返す場合があるため、<code>ROOT</code> 基準で絶対パスへ解決しています。git 管理外では <code>None</code> を返し、呼び出し側でフォールバックさせます。保存側（<code>save_durations</code>）は全ジョブ終了後にテストロック保持中のまま一時ファイル経由の <code>os.replace</code> で成功・失敗によらず上書き保存し、読み込み側（<code>load_durations</code>）は非辞書・真偽値・負数・非有限値を含むなど記録が壊れている場合、一部だけ使わず全体を無効化して列挙順へ戻す仕様です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-19" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="git-管理外で黙らず警告を出すフォールバック分岐">git 管理外で黙らず警告を出すフォールバック分岐</h3>
+<p><code>durations_path()</code> が <code>None</code> を返した際（tarball 展開などの git 管理外環境）に、黙って列挙順へ落とさず標準エラー出力へ理由を出す分岐を直後の修正で追加しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-20" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>引用元: 本リポジトリの run_tests.py</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#4C4F69">path </span><span style="color:#179299">=</span><span style="color:#1E66F5"> durations_path</span><span style="color:#7C7F93">()</span></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> path </span><span style="color:#8839EF">is</span><span style="color:#8839EF"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">    print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"test durations not used (git common dir unavailable), running in listed order"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> file</span><span style="color:#179299">=</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">stderr</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> flush</span><span style="color:#179299">=</span><span style="color:#8839EF">True</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span></code></pre>
+<p>壊れた JSON を読んだときと同様に <code>stderr</code> へ 1 行の警告を出してから列挙順で実行することで、記録が使われていない状態に気づけるようにしています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-21" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="ai-エージェントによる実装後の実測結果と模擬との乖離">AI エージェントによる実装後の実測結果と模擬との乖離</h2>
+<p>実装完了時の記録によれば、検収工程の実行（<code>mise run test</code>、終了コード 0）では実記録 107 件を読み込み、<code>order_jobs</code> の先頭が <code>test_pilot.py::Launch</code>（元の列挙順では 45 番目）になることが確認されました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-22" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。この検収時の全体所要は 85.4 秒でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-23" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>また、実装前の完了条件に基づく worker エージェントによる連続 2 回実測では、記録なし（列挙順）が 89.5 秒、記録あり（LPT 投入順）が 82.9 秒となり、観測された差は -6.6 秒でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-24" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>記録ありの LPT 投入順は記録なしと比べて 6.6 秒の差が観測されたものの、事前模擬の 69.0 秒には届かず、実測はいずれも 80 秒台にとどまりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-25" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>条件</th><th>全体所要（wall-time）</th><th>ジョブ数 / 記録件数</th><th>備考</th></tr></thead><tbody><tr><td>事前模擬（所要の長い順・LPT）</td><td>69.0 秒</td><td>102 ジョブ</td><td>事前実測（83.2 秒）の個別所要を固定値として試算</td></tr><tr><td>実装後・worker 実測（記録なし）</td><td>89.5 秒</td><td>未記録</td><td>連続 2 回実測の 1 回目（列挙順）</td></tr><tr><td>実装後・worker 実測（記録あり）</td><td>82.9 秒</td><td>未記録</td><td>連続 2 回実測の 2 回目（LPT 投入順、1 回目との観測差 -6.6 秒）</td></tr><tr><td>実装後・検収</td><td>85.4 秒</td><td>107 件（実記録）</td><td><code>mise run test</code> 終了コード 0、実記録 107 件を読み <code>Launch</code> が 45 番目→先頭を確認</td></tr></tbody></table>
+<p>※表中の 107 件は検収時に読み込んだ実記録件数であり、検収時に実行されたジョブ数と同一とは限りません。worker 連続 2 回実測時のジョブ件数は記録になく、事前 102 ジョブとの単純な前後比較はできません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-26" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>実装完了時の記録では、最長ジョブの <code>Launch</code> が並列実行中の取り合いで 76〜84 秒に伸びており、それが全体の下限（ボトルネック）になっていると報告されました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-27" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、76〜84 秒が記録なし・記録あり・検収のどの実行で何秒だったかの個別対応は記録にありません（上限の 84 秒は記録ありの 82.9 秒を超えるため、単一ランの値ではない範囲として読む必要があります）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-28" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>投入順ロジック自体は仕様どおり機能し（<code>Launch</code> は 45 番目から先頭へ移動）、単体テストを通過しレビューも往復 0 回で完了しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-29" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。それでも、単体テストの通過や検収の全体秒数だけでなく、worker エージェントに記録なし／ありの連続 2 回実測を完了条件として課したことで、同一環境で記録の有無を比べた観測差（-6.6 秒、キャッシュ等の交絡は未分離）と、模擬 69.0 秒に届かず最長ジョブが下限になっていると報告されたズレを同じサイクル内で回収できました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-30" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="模擬と実測のズレをどう読むか事実と未計測の線引きと次の打ち手">模擬と実測のズレをどう読むか：事実と未計測の線引きと次の打ち手</h2>
+<p>過去の実行時間データに基づく静的スケジュールが実測とずれる構造自体は、テスト分割ツール一般でも知られています。</p>
+<ul>
+<li><strong>固定オーバーヘッドと実行時の揺らぎ</strong>: CircleCI の公式ドキュメントでは、過去の JUnit 計測値に基づく静的テスト分割（static test splitting）において、計測値にランナー起動時間やバッチごとのオーバーヘッド、before/after フックといった固定コストが含まれない場合、分割が不均一になり一部ノードの完了が大きく遅れると説明しており、準備ができたノードへ動的再配分する dynamic test splitting を提供しています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</li>
+<li><strong>所要時間差が大きいテスト群への動的配分</strong>: <code>pytest-xdist</code> の公式ドキュメントでも、テスト間の所要時間差が大きい場合に既定の <code>load</code> 方式よりうまく扱える方式として、割り当ての大半を終えてキュー残数が少なくなったワーカーへ他ワーカーのキューからテストを再配分する <code>--dist worksteal</code> が提供されています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。</li>
+</ul>
+<p>そのうえで、本件の一次記録から言える事実と、未計測・未分離の領域を明確に切り分けます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-31" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>確認できた事実</strong>:
+<ul>
+<li><code>Launch</code> が列挙順 45 番目から先頭へ移ったこと</li>
+<li>worker の連続 2 回実測で記録なし 89.5 秒→記録あり 82.9 秒（-6.6 秒）・検収 85.4 秒になったこと</li>
+<li>実装完了時の記録で <code>Launch</code> が 76〜84 秒へ伸びて下限になっていると報告されたこと</li>
+</ul>
+</li>
+<li><strong>未計測・未分離の領域（断定しない点）</strong>:
+<ul>
+<li><strong>スイート規模の変化</strong>: 事前実測は 102 ジョブ、実装後の検収時は実記録 107 件であり、5 件分の増加が全体所要や競合に与えた影響は分離していません。</li>
+<li><strong>連続 2 回比較の交絡</strong>: 89.5 秒（記録なし）→ 82.9 秒（記録あり）の連続実行では、OS のファイルキャッシュや他プロセス負荷、サーマルスロットリングの影響を切り分けていません。</li>
+<li><strong>内部機序のプロファイル不在</strong>: 実装完了時の記録に「取り合いで 76〜84 秒に伸び」とありますが、実行中の CPU 使用率・コンテキストスイッチ・同時実行ジョブの組み合わせを採ったプロファイルは残っていません。そのため、伸びの主因が CPU 競合か I/O 競合かまでは本記録から断定しません。</li>
+<li><strong>反実仮想の未実測</strong>: <code>RUN_TESTS_JOBS</code> を 10 未満へ下げたときに <code>Launch</code> が 69 秒付近へ戻るか、全体所要がどう変わるかは実測していません。</li>
+</ul>
+</li>
+</ul>
+<p>投入順の調整だけで改善できる上限は <code>max(総和 / 並列数, 最長ジョブ所要)</code> で頭打ちになります。今回のケースのように最長ジョブ単体が最初から理論下限に張り付き、さらに並列実行中に伸びていると報告される状況では、投入順の工夫を重ねても 69 秒の壁は越えられません。</p>
+<p>次に AI エージェントへ検証タスクを切るなら、(a) 並列数（<code>RUN_TESTS_JOBS</code>）を変えたときの <code>Launch</code> 単体所要と全体所要の推移（CPU / I/O 競合の切り分け）、および (b) <code>Launch</code> クラス自体を複数ジョブへ分割して最長ジョブの上限を下げる施策の効果検証を、同じく実測付きで回すのが筋になります。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-並列テストで所要時間の長い順にジョブを投入してもシミュレーションどおり速くならない理由は">Q. 並列テストで所要時間の長い順にジョブを投入してもシミュレーションどおり速くならない理由は？</h3>
+<p><strong>A.</strong> 事前の投入順シミュレーションは各ジョブの所要時間を固定値として当てはめるため、並列実行時のオーバーヘッドやリソース競合による所要時間の変動、スイート件数の変化といった実測側の要因を織り込めないためです。本記事の 10 並列テストでは、事前模擬が LPT 投入順で 69.0 秒を見積もったのに対し、実装後の worker エージェントによる連続 2 回実測は記録あり 82.9 秒（記録なし 89.5 秒）・検収 85.4 秒にとどまり、最長ジョブ <code>Launch</code> が 76〜84 秒へ伸びて下限になっていると報告されました（各ランとの個別対応や CPU 競合等の内部機序、件数増の影響は未計測・未分離です）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-32" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="q-並列テストの投入順は前回所要時間の代わりにテスト数順やファイルサイズ順で代用できますか">Q. 並列テストの投入順は、前回所要時間の代わりにテスト数順やファイルサイズ順で代用できますか？</h3>
+<p><strong>A.</strong> テストごとの重さに偏りがあるスイートでは代用しにくく、かえって悪化するケースもあります。本記事の 102 ジョブ・10 並列の事前模擬では、今の投入順 82.1 秒に対して所要の長い順（LPT）は 69.0 秒だった一方、テスト数の多い順は 75.0 秒にとどまり、ファイルの大きい順は 90.2 秒へ悪化しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-33" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。1 テストあたりの実行コストが大きいジョブを先頭に置くには、前回の実測所要を記録して使う方が直接的です。</p>
+<h3 id="q-10-並列テストで最長ジョブが全体の実行時間の下限になったとき次に何を確認すべきですか">Q. 10 並列テストで最長ジョブが全体の実行時間の下限になったとき、次に何を確認すべきですか？</h3>
+<p><strong>A.</strong> 投入順のさらなる調整ではなく、並列数を変えたときの最長ジョブ所要の推移と、最長ジョブ自体の分割可能性を確認すべきです。全体の完了時間は理論上 <code>max(ジョブ所要の合計 / 並列数, 最長ジョブの所要)</code> を下回れないため、最長ジョブ単体がすでに平均負荷を上回って伸びている状態では、並列度の見直しや最長クラスの分割・内部処理の高速化が次の検証対象になります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><strong>AI エージェントへの高速化委任では実測の答え合わせを完了条件に含める</strong>: テスト通過やロジックの正しさだけでなく、記録なし／ありの実測比較を完了条件に組み込んでおくことで、静的模擬（69.0 秒）と実測（82.9 秒・検収 85.4 秒）のズレを同じサイクル内で回収できます。</li>
+<li><strong>最長ジョブが理論下限に張り付く構造を先に見る</strong>: 10 並列・合計 679 秒（平均 67.9 秒）に対し最長ジョブ単体が 69 秒だったように、最長ジョブが最初から下限を決めているスイートでは、投入順の最適化で削れる余地には上限があります。</li>
+<li><strong>実測値と未計測境界をセットで残し、次の打ち手を絞る</strong>: 本事例では worker 連続 2 回実測で記録なし 89.5 秒・記録あり 82.9 秒（観測差 -6.6 秒、キャッシュ等の交絡は未分離）となり模擬 69.0 秒は達成できませんでした。件数増（102→107 件）やキャッシュ・プロファイル不在といった未分離要因を切り分けたうえで、並列度プロファイルや最長ジョブ分割へ進む判断が必要になります。</li>
+<li><strong>記録ベース投入はフォールバックまで設計する</strong>: <code>git rev-parse --git-common-dir</code> による worktree 間の記録共有、壊れた JSON の全無効化、git 管理外での警告付き列挙順フォールバックまで揃えておくと、CI や一時展開環境でも安全に運用できます。</li>
+</ul>
+<p>AI エージェント開発基盤のテスト高速化や並列実行の計測・検証設計でお困りの際は、<a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>本リポジトリ（非公開）の一次計測・運用記録（2026-11-17）。リード文・検証環境・事前模擬・実装仕様・実測結果・未計測境界・FAQ の全一次数値（事前実測 83.2 秒、所要合計 679 秒、4 通りの模擬 82.1/69.0/75.0/90.2 秒、102 ジョブ→実記録 107 件、worker 連続 2 回実測 89.5/82.9 秒、検収 85.4 秒、<code>Launch</code> 69 秒→76〜84 秒、実装前の完了条件における事前リスク明記と連続 2 回実測、<code>run_tests.py</code> の実装・フォールバック仕様）。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a> <a href="#user-content-fnref-1-18" data-footnote-backref="" aria-label="Back to reference 1-18" class="data-footnote-backref">↩<sup>18</sup></a> <a href="#user-content-fnref-1-19" data-footnote-backref="" aria-label="Back to reference 1-19" class="data-footnote-backref">↩<sup>19</sup></a> <a href="#user-content-fnref-1-20" data-footnote-backref="" aria-label="Back to reference 1-20" class="data-footnote-backref">↩<sup>20</sup></a> <a href="#user-content-fnref-1-21" data-footnote-backref="" aria-label="Back to reference 1-21" class="data-footnote-backref">↩<sup>21</sup></a> <a href="#user-content-fnref-1-22" data-footnote-backref="" aria-label="Back to reference 1-22" class="data-footnote-backref">↩<sup>22</sup></a> <a href="#user-content-fnref-1-23" data-footnote-backref="" aria-label="Back to reference 1-23" class="data-footnote-backref">↩<sup>23</sup></a> <a href="#user-content-fnref-1-24" data-footnote-backref="" aria-label="Back to reference 1-24" class="data-footnote-backref">↩<sup>24</sup></a> <a href="#user-content-fnref-1-25" data-footnote-backref="" aria-label="Back to reference 1-25" class="data-footnote-backref">↩<sup>25</sup></a> <a href="#user-content-fnref-1-26" data-footnote-backref="" aria-label="Back to reference 1-26" class="data-footnote-backref">↩<sup>26</sup></a> <a href="#user-content-fnref-1-27" data-footnote-backref="" aria-label="Back to reference 1-27" class="data-footnote-backref">↩<sup>27</sup></a> <a href="#user-content-fnref-1-28" data-footnote-backref="" aria-label="Back to reference 1-28" class="data-footnote-backref">↩<sup>28</sup></a> <a href="#user-content-fnref-1-29" data-footnote-backref="" aria-label="Back to reference 1-29" class="data-footnote-backref">↩<sup>29</sup></a> <a href="#user-content-fnref-1-30" data-footnote-backref="" aria-label="Back to reference 1-30" class="data-footnote-backref">↩<sup>30</sup></a> <a href="#user-content-fnref-1-31" data-footnote-backref="" aria-label="Back to reference 1-31" class="data-footnote-backref">↩<sup>31</sup></a> <a href="#user-content-fnref-1-32" data-footnote-backref="" aria-label="Back to reference 1-32" class="data-footnote-backref">↩<sup>32</sup></a> <a href="#user-content-fnref-1-33" data-footnote-backref="" aria-label="Back to reference 1-33" class="data-footnote-backref">↩<sup>33</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://en.wikipedia.org/wiki/Longest-processing-time-first_scheduling">Longest-processing-time-first scheduling</a> Wikipedia（2026-12-06 閲覧）。リード文・事前模擬節: LPT の定義、Graham（1960 年代）による同一マシン解析、最悪近似比 <code>(4m - 1) / (3m)</code>、ソート計算量 <code>O(n log n)</code>、入力処理時間が固定値である前提。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://docs.python.org/3/library/os.html#os.cpu_count">os — Miscellaneous operating system interfaces</a> Python Software Foundation（Python 3 公式ドキュメント、2026-12-06 閲覧）。検証環境節: <code>os.cpu_count()</code> が論理 CPU 数または判別不能時に <code>None</code> を返す仕様（<code>#os.cpu_count</code> アンカー）。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://docs.python.org/3/library/concurrent.futures.html#concurrent.futures.ThreadPoolExecutor">concurrent.futures — Launching parallel tasks</a> Python Software Foundation（Python 3 公式ドキュメント、2026-12-06 閲覧）。検証環境節: <code>ThreadPoolExecutor</code> の <code>max_workers</code> 指定と非同期実行モデル（<code>#concurrent.futures.ThreadPoolExecutor</code> アンカー）。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://git-scm.com/docs/git-rev-parse#Documentation/git-rev-parse.txt---git-common-dir">Git - git-rev-parse Documentation</a> Git 公式ドキュメント（2026-12-06 閲覧）。実装仕様節: <code>--git-common-dir</code> が <code>$GIT_COMMON_DIR</code>（未定義なら <code>$GIT_DIR</code>）を出力する仕様（<code>--git-common-dir</code> 項）。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://circleci.com/docs/guides/test/use-dynamic-test-splitting/">Use dynamic test splitting</a> CircleCI Docs（2026-12-06 閲覧）。ズレの読み方節: JUnit 計測値にランナー起動時間・バッチオーバーヘッド・before/after フックが含まれない場合に static test splitting が不均一になり得る点と、dynamic test splitting の位置づけ。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://pytest-xdist.readthedocs.io/en/latest/distribution.html">Running tests across multiple CPUs</a> pytest-xdist 公式ドキュメント（2026-12-06 閲覧）。ズレの読み方節: <code>--dist worksteal</code> が所要時間差が大きいテストを <code>load</code> 方式よりうまく扱い、割り当ての大半を終えてキュー残数が少なくなったワーカーへ他ワーカーからテストを再配分する仕様。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-7jjqptxk> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-7jjqptxk></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <footer class="post-footer" data-astro-cid-7jjqptxk> <a href="/blog" class="back-to-blog" data-astro-cid-7jjqptxk> <span class="arrow" data-astro-cid-7jjqptxk>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-sckkx6r4> <div class="footer-container" data-astro-cid-sckkx6r4> <div class="footer-brand" data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4> <span class="logo-accent" data-astro-cid-sckkx6r4>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-sckkx6r4> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-sckkx6r4>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-sckkx6r4> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>サイト内</h4> <a href="/#top" data-astro-cid-sckkx6r4>トップ</a> <a href="/#services" data-astro-cid-sckkx6r4>事業内容</a> <a href="/#projects" data-astro-cid-sckkx6r4>開発実績</a> </div> <div class="footer-links" data-astro-cid-sckkx6r4> <h4 data-astro-cid-sckkx6r4>会社情報</h4> <a href="/#about" data-astro-cid-sckkx6r4>私たちについて</a> <a href="/blog" data-astro-cid-sckkx6r4>ブログ</a> <a href="/#contact" data-astro-cid-sckkx6r4>お問い合わせ</a> <a href="/privacy" data-astro-cid-sckkx6r4>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> 
