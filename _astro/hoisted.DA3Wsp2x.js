@@ -1,0 +1,1 @@
+import"./hoisted.DJA4bAEi.js";for(const t of document.querySelectorAll(".topic-list")){const e=t.querySelector(".topic-chip.active");e&&t.scrollWidth>t.clientWidth&&(t.scrollLeft=e.offsetLeft-(t.clientWidth-e.offsetWidth)/2)}
