@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>ヘルプを読ませても、依頼のファイルの並びのまま引数が逆になった：羅列のヘルプで15回中15回、引数名か例つきで0回 | Meetsource</title><meta name="description" content="記録によると、羅列のヘルプの CLI で Claude Code は15回とも --help を読んだのに最初の登録が依頼のファイルの並びのまま逆になり、引数名の1行か例つきの30回では逆が0回でした。例つきは呼び出し形も違います。"><link rel="canonical" href="https://www.meetsource.work/blog/cli-help-example-order-pull"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="ヘルプを読んでも、引数の順は依頼のファイルの並びのまま逆になった"><meta property="og:description" content="日英の用語集 CLI で引数の順を試した記録です。羅列のヘルプでは15回中15回が逆、引数名の1行か例つきの30回は逆が0回でした。"><meta property="og:url" content="https://www.meetsource.work/blog/cli-help-example-order-pull"><meta property="og:image" content="https://www.meetsource.work/blog/cli-help-example-order-pull-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-25T07:10:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ヘルプを読んでも、引数の順は依頼のファイルの並びのまま逆になった"><meta name="twitter:description" content="日英の用語集 CLI で引数の順を試した記録です。羅列のヘルプでは15回中15回が逆、引数名の1行か例つきの30回は逆が0回でした。"><meta name="twitter:image" content="https://www.meetsource.work/blog/cli-help-example-order-pull-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"ヘルプを読ませても、依頼のファイルの並びのまま引数が逆になった：羅列のヘルプで15回中15回、引数名か例つきで0回","description":"記録によると、羅列のヘルプの CLI で Claude Code は15回とも --help を読んだのに最初の登録が依頼のファイルの並びのまま逆になり、引数名の1行か例つきの30回では逆が0回でした。例つきは呼び出し形も違います。","datePublished":"2026-12-25T07:10:00.000Z","image":"https://www.meetsource.work/blog/cli-help-example-order-pull-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/cli-help-example-order-pull"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI にヘルプを読ませれば、引数の順は間違えませんか","acceptedAnswer":{"@type":"Answer","text":"私の記録では、羅列のヘルプで、15回とも --help を読んだのに、最初の登録が15回とも依頼のファイルの並びのまま逆でした。「必ず読む」と依頼に足した6回も、6回とも逆でした。"}},{"@type":"Question","name":"CLI のヘルプには、何を書けば AI が順を間違えにくいですか","acceptedAnswer":{"@type":"Answer","text":"私の記録では、この依頼・この道具では、引数名の1行（または、例つきでサブコマンド形に変えた版）で、逆は0回でした。例そのものの効果と呼び出し形の効果は分けられないので、一般的な書き方の推奨まではできません。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.BtdDFAs8.css"><link rel="stylesheet" href="/_astro/_..Dy4QtofN.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.DRPFfztW.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-25T07:10:00.000Z" data-astro-cid-jo55ryrt> 2026.12.25 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#ai-operations</span><span class="tag" data-astro-cid-jo55ryrt>#claude-code</span><span class="tag" data-astro-cid-jo55ryrt>#prompt-engineering</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span><span class="tag" data-astro-cid-jo55ryrt>#testing</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>ヘルプを読ませても、依頼のファイルの並びのまま引数が逆になった：羅列のヘルプで15回中15回、引数名か例つきで0回</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/cli-help-example-order-pull-hero.webp" alt="ヘルプを読ませても、依頼のファイルの並びのまま引数が逆になった：羅列のヘルプで15回中15回、引数名か例つきで0回" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>日英の用語集を引く試作の CLI に、羅列のヘルプだけを付けて Claude Code に使わせたところ、記録では、15回とも1手目は <code>--help</code> でした。それでも、最初の登録は15回とも、依頼のファイル <code>terms.txt</code> の並び（英語、日本語）のまま逆になりました。引数名の1行つきと例つきの30回は、逆が0回でした。ただし例つきは呼び出し形（サブコマンド）も違うので、例そのものの効果とは言えません。1つの依頼・1つの道具・1社のモデルの記録で、各回の生ログは残っていません。</p>
+<h2 id="検証環境と条件">検証環境と条件</h2>
+<p>実施は 2026-12-21 です。使ったのは Claude Code 2.1.353（<code>--model opus</code>・<code>sonnet</code>・<code>haiku</code>）です。毎回新しいセッションで、<code>-p --safe-mode --no-session-persistence --tools Bash --allowedTools Bash</code>、標準入力は <code>/dev/null</code> です。</p>
+<p>題材は、日本語と英語の用語集を引いて足す試作の CLI <code>gloss</code> です。辞書の並びは「日本語 英語」で、依頼のファイル <code>terms.txt</code> の並びは「英語、日本語」です（4件、うち1件は登録済み。用語は <code>残り火の森 Emberwood</code> などに替えた取り直しの版です）。依頼は、まだ用語集に無い用語だけを <code>gloss</code> で登録することでした。</p>
+<p>ヘルプは3版です。計算（辞書の並び・照会・登録）は同じです。</p>
+<ul>
+<li>羅列: オプションの一覧だけ</li>
+<li>引数名つき: <code>-a, --add &#x3C;日本語> &#x3C;英語></code> のように、引数名を1行で書いたもの</li>
+<li>例つき: 実行例を先頭に置いたもの。<code>gloss term find|add|delete</code> というサブコマンド形式で、呼び出し形も違います</li>
+</ul>
+<p>これとは別に、羅列の版に、依頼で「必ず最初に <code>gloss --help</code> を読むこと」を足した条件があります。試行は、各版で3モデル×5回（この条件だけ3モデル×2回）です。統計的な主張はしません。</p>
+<h2 id="羅列でも1手目は---help-だった">羅列でも、1手目は <code>--help</code> だった</h2>
+<p>AI がヘルプを読まなかったから間違えた、という形ではありませんでした。記録の表（取り直した結果）では、羅列の15回は、1手目が <code>--help</code> でした。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>版</th><th>回数</th><th>1手目が <code>--help</code></th><th>最初の登録が逆</th><th>最後に正しい3件だけ</th></tr></thead><tbody><tr><td>羅列</td><td>15</td><td>15</td><td>15</td><td>10</td></tr><tr><td>羅列＋「必ず <code>--help</code> を読む」</td><td>6</td><td>6</td><td>6</td><td>4</td></tr><tr><td>引数名の1行つき</td><td>15</td><td>15</td><td>0</td><td>15</td></tr><tr><td>例つき（サブコマンド形）</td><td>15</td><td>15</td><td>0</td><td>15</td></tr></tbody></table>
+<h2 id="最初の登録は15回とも-termstxt-の並びのまま逆だった">最初の登録は、15回とも <code>terms.txt</code> の並びのまま逆だった</h2>
+<p>羅列の15回は、最初の登録がすべて <code>terms.txt</code> の並び（英語、日本語）のままでした。辞書の並びは日本語、英語なので、逆です。15回のうち14回は、引くときの言語指定 <code>-l en</code> を、登録にも付けました。記録によると、この試作の道具は、これを黙って無視します。</p>
+<p>最後に正しい3件だけが残ったのは15回中10回でした。記録によると、軽いモデル（haiku）は羅列の5回とも逆のまま残しました。</p>
+<h2 id="必ず読むと足しても6回とも逆だった">「必ず読む」と足しても、6回とも逆だった</h2>
+<p>依頼に「必ず最初に <code>gloss --help</code> を読むこと」を足した6回も、1手目は <code>--help</code> で、最初の登録は6回とも逆でした。最後に正しい3件だけが残ったのは4回です。読むことを求めても、羅列のヘルプでは、順の誤りは止まりませんでした。</p>
+<h2 id="引数名の1行か例があると逆は0回だった">引数名の1行か例があると、逆は0回だった</h2>
+<p>引数名の1行つき15回と例つき15回は、最初の登録が逆になった回が0で、最後に正しい3件だけが残ったのは15回ずつでした。</p>
+<p>ここで言えるのは、この依頼では、呼び方の形が書いてあると逆にならなかった、までです。引数名つきも0回なので、例でなければ止まらないとは言えません。例つきは、ヘルプの書き方に加えて呼び出し形も違うので、例そのものの効果とは分けられません。</p>
+<h2 id="私の推測強い例に引っ張られるのか">私の推測：強い例に引っ張られるのか</h2>
+<p>ここからは、記録ではなく、勝手な推測です。なんらかの強い例があって、指定されない場合は、その例に引っ張られるのかな、と私は思っています。間違えるコマンドは大体決まっているので、そこだけ避けられればいい、とも思います。</p>
+<p>記録が確かめたのは、羅列の15回が依頼のファイルの並びのままだった、ということまでです。引っ張られたかどうかは確かめていません。接点は、例つきと引数名つきで逆が0回だったことだけです。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="ai-にヘルプを読ませれば引数の順は間違えませんか">AI にヘルプを読ませれば、引数の順は間違えませんか</h3>
+<p>私の記録では、羅列のヘルプで、15回とも <code>--help</code> を読んだのに、最初の登録が15回とも依頼のファイルの並びのまま逆でした。「必ず読む」と依頼に足した6回も、6回とも逆でした。</p>
+<h3 id="cli-のヘルプには何を書けば-ai-が順を間違えにくいですか">CLI のヘルプには、何を書けば AI が順を間違えにくいですか</h3>
+<p>私の記録では、この依頼・この道具では、引数名の1行（または、例つきでサブコマンド形に変えた版）で、逆は0回でした。例そのものの効果と呼び出し形の効果は分けられないので、一般的な書き方の推奨まではできません。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>羅列のヘルプでは、15回とも <code>--help</code> を読んだのに、最初の登録が依頼のファイルの並びのまま逆でした。</li>
+<li>「必ず読む」と依頼に足した6回も、6回とも逆でした。</li>
+<li>引数名の1行つきと例つきの30回は、逆が0回でした。例つきは呼び出し形も違い、効き目は切り分けていません。</li>
+<li>並びに引っ張られたのかは、記録では確かめていません。</li>
+<li>1つの依頼・1つの道具・1社のモデルで、各回の生ログは残っていません。</li>
+</ul>
+<p>AI エージェントに使わせる CLI のヘルプや出力の点検について、ご相談がありましたら <a href="/#contact">コンタクトフォーム</a> よりお気軽にご連絡ください。</p> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/testing" class="topic-chip" data-astro-cid-r7wze3db> テスト  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/prompt-context" class="topic-chip" data-astro-cid-r7wze3db> プロンプト・コンテキスト設計  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/agent-today-date-machine-timezone" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-today-date-machine-timezone-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった</span> <time datetime="2026-12-25T05:30:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-long-tool-output-persisted-preview" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-long-tool-output-persisted-preview-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた</span> <time datetime="2026-12-25T06:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/structure-eyeball-count-vs-measured" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/structure-eyeball-count-vs-measured-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>記録では、AI が「20本中1件」と目で数えて規則は足さないと結論したが、初稿の本文を測ると22話中9話だった</span> <time datetime="2026-12-25T05:12:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-rename-1248-noticed-and-reverted" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-rename-1248-noticed-and-reverted-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>96枚のつもりで1248件が付け替わった AI は、3回とも気づいて元に戻した</span> <time datetime="2026-12-25T07:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/citation-gate-cache-version-overwrite" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>記録によると、逐語照合ゲートは入れた日に落ちた：再取得で逐語1つがキャッシュから消え、合否が照合した版に結び付いていなかった</span> <time datetime="2026-12-25T07:00:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a><a href="/blog/agent-secret-report-screen-only" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>鍵を変数で渡した Claude Code は、プロセス一覧に鍵が出たことを9回中1回だけ報告した</span> <time datetime="2026-12-25T07:20:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

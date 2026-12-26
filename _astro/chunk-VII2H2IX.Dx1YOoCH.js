@@ -1,0 +1,1 @@
+import{n}from"./chunk-AMVFOWMQ.BGqffsRs.js";import{r as t}from"./mermaid-layout-elk.core.D_ftoBXf.js";function e(n,t){n.accDescr&&t.setAccDescription?.(n.accDescr),n.accTitle&&t.setAccTitle?.(n.accTitle),n.title&&t.setDiagramTitle?.(n.title)}t(e,`populateCommonDb`),n(e,`populateCommonDb`);export{e as t};

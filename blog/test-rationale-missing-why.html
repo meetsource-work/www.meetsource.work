@@ -1,0 +1,388 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>テスト1117本のうち702本に存在理由の記述が無かった：標本10本で欠けていた「なぜ」 | Meetsource</title><meta name="description" content="テスト1117本の機械計数と無作為標本10本の読解から、テスト名で「何を」は読めても削除や修正の判断に要る「なぜ」はコード単体に残りにくい実態を整理します。計数条件の差で702本から811本へ揺れた要因分解と、既存テストを見直す実務手順もまとめました。"><link rel="canonical" href="https://www.meetsource.work/blog/test-rationale-missing-why"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="自作テスト1117本を数えたら702本に存在理由の記述が無かった"><meta property="og:description" content="無作為に10本読むと、テスト名で「何を」は全件分かったのに「なぜ」が推測できないものが3本、半分が2本。AIが書いたテストの保守で見落としやすいポイントを一次計測で整理しました。"><meta property="og:url" content="https://www.meetsource.work/blog/test-rationale-missing-why"><meta property="og:image" content="https://www.meetsource.work/blog/test-rationale-missing-why-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-19T13:02:02.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="自作テスト1117本を数えたら702本に存在理由の記述が無かった"><meta name="twitter:description" content="無作為に10本読むと、テスト名で「何を」は全件分かったのに「なぜ」が推測できないものが3本、半分が2本。AIが書いたテストの保守で見落としやすいポイントを一次計測で整理しました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/test-rationale-missing-why-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"テスト1117本のうち702本に存在理由の記述が無かった：標本10本で欠けていた「なぜ」","description":"テスト1117本の機械計数と無作為標本10本の読解から、テスト名で「何を」は読めても削除や修正の判断に要る「なぜ」はコード単体に残りにくい実態を整理します。計数条件の差で702本から811本へ揺れた要因分解と、既存テストを見直す実務手順もまとめました。","datePublished":"2026-12-19T13:02:02.000Z","image":"https://www.meetsource.work/blog/test-rationale-missing-why-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/test-rationale-missing-why"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI エージェントが書いた不要なテストはどう見分けて削除すればよいですか？","acceptedAnswer":{"@type":"Answer","text":"テスト名やアサーションから「何を確認しているか」ではなく、「どの事故や仕様の由来を守るためか（存在理由）」を 1 行で説明できるかを基準に仕分けます。まず機械計数でコメントの薄いテストを抽出し、無作為に 10 本程度を読んで傾向を掴んだうえで、変更や失敗のタイミングで理由が書けない自明なテストから削除・統合候補にすると過剰な作業を避けられます。"}},{"@type":"Question","name":"テスト名で振る舞いが分かるとき、docstring やコメントは不要ですか？","acceptedAnswer":{"@type":"Answer","text":"テスト名だけで防ぐ事故や仕様の意図まで自明に読み取れるなら、関数名を繰り返すだけの docstring やコメントは不要です（Google Python Style Guide §3.8.2.1 でも重複する docstring は避けるよう定めています）。一方、特定の条件だけ例外扱いする理由や、過去の障害に由来する境界条件のようにテスト名に収まりきらない「なぜ」がある場合に限り、1 行のコメントで残す価値があります。"}},{"@type":"Question","name":"BDD の Given-When-Then で書けばテストの存在理由も残りますか？","acceptedAnswer":{"@type":"Answer","text":"Given-When-Then だけではテストの存在理由は保証されません。Given-When-Then は前提状態・振る舞い・期待される変化（What）を構造化する形式であり、設定値を読み込んで同じ値であることを照合するような自明なテストでも形式自体は満たせてしまいます。削除や修正の判断に要る「なぜその仕様を守るのか」は、形式とは別に非自明な箇所へ補足する必要があります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.BtdDFAs8.css"><link rel="stylesheet" href="/_astro/_..Dy4QtofN.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.DRPFfztW.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-19T13:02:02.000Z" data-astro-cid-jo55ryrt> 2026.12.19 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#testing</span><span class="tag" data-astro-cid-jo55ryrt>#AIエージェント</span><span class="tag" data-astro-cid-jo55ryrt>#claude-code</span><span class="tag" data-astro-cid-jo55ryrt>#quality-gate</span><span class="tag" data-astro-cid-jo55ryrt>#code-review</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>テスト1117本のうち702本に存在理由の記述が無かった：標本10本で欠けていた「なぜ」</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/test-rationale-missing-why-hero.webp" alt="テスト1117本のうち702本に存在理由の記述が無かった：標本10本で欠けていた「なぜ」" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>AI エージェントにテストを書かせ続けると、テスト本数やカバレッジは着実に増えていきます。ところが、テストスイートが膨らむにつれて「このテストは不要なので消してよいのか」「仕様変更でテストが落ちたとき、実装とテストのどちらを直すべきか」を判断できずに手が止まる場面が増えてきます。</p>
+<p>テストの <strong>存在理由（なぜ）</strong> とは、そのテストが検証する振る舞い（「何を」）ではなく、どの仕様の由来・防ぐべき事故・例外の根拠を守るために書かれているのかを示す背景情報です。テスト名やアサーションが「何を確かめるか」を表すのに対し、存在理由は「なぜそれを確かめ続ける価値があるか」を表します。</p>
+<p>2026 年 12 月 2 日時点で、自作のエージェントスキル群リポジトリ（非公開。以下、リポジトリA）にある Python テスト 1117 本を Claude Code に機械計数させたところ、緩い基準で 702 本（約 62.8%）、厳格な基準で 811 本（約 72.6%）に近傍コメントや docstring がありませんでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。さらに、811 本から無作為抽出した標本 10 本を読解させた結果、テスト名から「何を守るか」は 10 本すべて読み取れた一方、「なぜ守るか」は 4 本で推測できたものの、3 本は推測できず、2 本は半分、1 本は自明に近いという結果になりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>LLM が生成するテストの品質については、Ouédraogo らの大規模調査でも「コンパイル可能性やカバレッジ以外の品質はほとんど分かっていない」と問題提起されています。同調査では、オープンソースの Java プロジェクトを対象に 4 つの LLM（GPT 系・Mistral 系）が生成した 20,505 件のクラス単位テストスイートや TestBench の 972 件などを人間記述テスト 779,585 件・EvoSuite 14,469 件と比較し、LLM 生成テストに <code>Assertion Roulette</code> や <code>Magic Number Test</code> といったテストスメルが一貫して現れること（人間記述テストとの重なりも含む）を報告しています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<p>本稿では、1117 本の機械計数で同じコミットにもかかわらず判定条件の差だけで 702 本から 811 本へ +109 本揺れた要因分解、無作為標本 10 本の読解結果、テスト名や BDD（Behavior-Driven Development / 振る舞い駆動開発）の Given-When-Then だけでは「なぜ」が残りにくい構造、そして既存テストを現実的に見直す実務手順を整理します。</p>
+<h2 id="調査スコープと検証条件">調査スコープと検証条件</h2>
+<p>まず、本調査の対象範囲・実施時期・手法と、結果から言えないこと（限界）を先に明記します。</p>
+<ul>
+<li><strong>調査対象</strong>: 2026 年 12 月 2 日時点のリポジトリA（非公開）の同一コミットに含まれる Python テスト群 1117 本（<code>test</code> で始まる関数）</li>
+<li><strong>実施時期と主体</strong>:
+<ul>
+<li>初回計数および無作為標本 10 本の読解: 2026 年 12 月 2 日〜3 日。Python 3 標準ライブラリ（<code>ast</code> / <code>glob</code> / <code>re</code> / <code>random</code>）を使ったスクリプトを Claude Code に実行・読解させた一次記録<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+<li>同一コミットに対する条件変更の要因分解（v0〜v3）: 2026 年 12 月 19 日。Antigravity による掘り起こし・検算で再実行して確認<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+</ul>
+</li>
+<li><strong>標本抽出条件</strong>: 厳格基準で抽出した 811 本から <code>random.seed(20261202)</code> で 10 本を無作為抽出<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup></li>
+</ul>
+<p>本調査の結果を読むうえで、次の 3 点は限界として切り分けておく必要があります。</p>
+<ol>
+<li><strong>機械計数は上限値である</strong>: テスト名・クラス docstring・本体後半のコメント・コミット履歴（<code>git log</code>）に理由がある場合も「記述なし」に含めて数えています。したがって「702 本や 811 本すべてが不要なテストである」という意味ではありません。</li>
+<li><strong>標本読解は小標本かつ主観評価である</strong>: 読解対象は <code>n = 10</code> の無作為標本に対する Claude Code 1 回の主観評価であり、母集団 811 本全体における正確な比率、読み手のドメイン知識の有無による差、別の seed で抽出した場合の再現性は測っていません。</li>
+<li><strong>コミット履歴の復元率は対象外である</strong>: テストコード単体から読める範囲を調べており、<code>git log</code> まで遡った場合に「なぜ」が何割復元できるかは本調査の対象外です。</li>
+</ol>
+<h2 id="全数1117本の機械計数条件差で702本から811本へ揺れた理由">全数1117本の機械計数：条件差で702本から811本へ揺れた理由</h2>
+<p>テスト群の全体像を掴むため、まずは Python の AST（抽象構文木）を使って全 1117 本を対象に「近くに理由の記述があるか」を機械的に数えました。結果として、同じコミットに対しても判定条件を少し変えるだけで 702 本から 811 本へ +109 本揺れることが分かりました。</p>
+<h3 id="初回計数1117本中702本の定義と主要ファイル内訳">初回計数（1117本中702本）の定義と主要ファイル内訳</h3>
+<p>初回スクリプトでは、次の定義で「近傍に記述がないテスト」を数えました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>分母（1117 本）</strong>: リポジトリA の Python テストファイル群にある <code>ast.FunctionDef</code> のうち、関数名が <code>test</code> で始まるもの</li>
+<li><strong>分子（702 本）</strong>: 分母のうち、docstring（<code>ast.get_docstring</code>）がなく、定義行の直前 3 行と定義行を含む先頭 3 行の計 6 行に <code>#</code> が 1 文字も含まれない関数</li>
+</ul>
+<p>この緩い基準でも、1117 本のうち 702 本（約 62.8%）が「記述なし」に該当しました。主要 3 ファイルの内訳は次の通りです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><code>test_pilot.py</code>: 247 / 358 本</li>
+<li><code>test_float.py</code>: 169 / 279 本</li>
+<li><code>test_dispatch.py</code>: 161 / 272 本</li>
+</ul>
+<p>特定の 1 ファイルに偏っているのではなく、リポジトリ全体で広く近傍コメントや docstring が薄い傾向が見られました。</p>
+<h3 id="同一コミットで811本へ増えた109本の要因分解">同一コミットで811本へ増えた+109本の要因分解</h3>
+<p>同日夜、無作為標本を抽出するためにスクリプトを書き直して再実行したところ、「記述なし」は 811 本（約 72.6%）に増えました。</p>
+<p>当時のメモでは「テストの追加と対象ファイルの広がりで増えた」と誤認していましたが、後日、同一コミットに対して条件変更を 1 つずつ当てて再検証したところ、テストコードは 1 本も増えていませんでした。増えた +109 本の正体は、スクリプトの判定条件の差でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>同一コミット 1117 本に対して判定条件を 1 段階ずつ変えると、増加の主因は「行頭 <code>#</code> のみ許可」への厳格化（+114 本）であることが分かります。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>条件段階</th><th>判定条件の変更点</th><th align="right">記述なし本数</th><th align="right">1117 本に対する割合</th><th align="right">前段階との差分</th></tr></thead><tbody><tr><td>初回基準（v0）</td><td>行中任意の <code>#</code> を許可、<code>ast.FunctionDef</code> のみ</td><td align="right">702 本</td><td align="right">約 62.8%</td><td align="right">基準</td></tr><tr><td>条件変更 1（v1）</td><td>行頭 <code>#</code> のみ許可（<code>startswith("#")</code>）へ変更</td><td align="right">816 本</td><td align="right">約 73.1%</td><td align="right">+114 本</td></tr><tr><td>条件変更 2（v2）</td><td><code>decorator_list</code> 考慮＋探索範囲を定義行の次 3 行へ変更</td><td align="right">811 本</td><td align="right">約 72.6%</td><td align="right">-5 本</td></tr><tr><td>条件変更 3（v3）</td><td><code>ast.AsyncFunctionDef</code> を対象に追加</td><td align="right">811 本</td><td align="right">約 72.6%</td><td align="right">±0 本</td></tr></tbody></table>
+<p>行頭 <code>#</code> 以外を数えない条件へ変えたことで +114 本増え、<code>decorator_list</code> の考慮と探索範囲変更の組み合わせで -5 本動きました。機械計数は条件の書き方ひとつで 100 本単位の差が出るため、絶対値として鵜呑みにせず「コメントの薄いテストの上限値」を掴むスクリーニングに留めるべきです。</p>
+<p>技術的な背景として、Python の <code>ast</code> モジュールは <code>ast.FunctionDef</code> や <code>ast.AsyncFunctionDef</code> に <code>lineno</code> と <code>decorator_list</code> を持つ一方、既定では通常の <code>#</code> コメントは構文木ノードに残りません（<code>type_comments=True</code> を渡した場合に型コメントや <code>ast.TypeIgnore</code> が取得できます）<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。そのため、<code>ast</code> とテキスト行走査を組み合わせる簡易スクリプトでは、文字列リテラル内の <code>#</code> と実際のコメントの区別や行末コメントの扱いが揺れやすくなります。コメントトークンだけを厳密に識別したい場合は、<code>tokenize</code> モジュールを使う設計になります<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p>手元の Python テスト群で同じスクリーニングを試すため、本記事の v3 条件を汎用化した簡易スクリプトを用意しました。標準ライブラリのみで動作するため、追加パッケージのインストールは不要です。</p>
+<p>ファイル: <code>scripts/sample_missing_rationale.py</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> argparse</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> ast</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> pathlib</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> random</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> sys</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> collect_candidates</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">root</span><span style="color:#7C7F93">:</span><span style="color:#E64553"> pathlib</span><span style="color:#7C7F93">.</span><span style="color:#E64553">Path</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> -></span><span style="color:#E64553;font-style:italic"> tuple</span><span style="color:#7C7F93">[</span><span style="color:#8839EF;font-style:italic">int</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">tuple</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">pathlib</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">Path</span><span style="color:#7C7F93">,</span><span style="color:#8839EF;font-style:italic"> int</span><span style="color:#7C7F93">,</span><span style="color:#8839EF;font-style:italic"> str</span><span style="color:#7C7F93">]]]:</span></span>
+<span class="line"><span style="color:#4C4F69">    total </span><span style="color:#179299">=</span><span style="color:#FE640B"> 0</span></span>
+<span class="line"><span style="color:#4C4F69">    candidates</span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> list</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">tuple</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">pathlib</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">Path</span><span style="color:#7C7F93">,</span><span style="color:#8839EF;font-style:italic"> int</span><span style="color:#7C7F93">,</span><span style="color:#8839EF;font-style:italic"> str</span><span style="color:#7C7F93">]]</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> []</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> path </span><span style="color:#8839EF">in</span><span style="color:#FE640B;font-style:italic"> sorted</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">root</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">rglob</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"test_*.py"</span><span style="color:#7C7F93">)):</span></span>
+<span class="line"><span style="color:#4C4F69">        source </span><span style="color:#179299">=</span><span style="color:#4C4F69"> path</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">read_text</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">        lines </span><span style="color:#179299">=</span><span style="color:#4C4F69"> source</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">splitlines</span><span style="color:#7C7F93">()</span></span>
+<span class="line"><span style="color:#4C4F69">        tree </span><span style="color:#179299">=</span><span style="color:#4C4F69"> ast</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">parse</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">source</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> filename</span><span style="color:#179299">=</span><span style="color:#8839EF;font-style:italic">str</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">        for</span><span style="color:#4C4F69"> node </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> ast</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">walk</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">tree</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">            if</span><span style="color:#8839EF"> not</span><span style="color:#FE640B;font-style:italic"> isinstance</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">node</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93"> (</span><span style="color:#4C4F69">ast</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">FunctionDef</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> ast</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">AsyncFunctionDef</span><span style="color:#7C7F93">)):</span></span>
+<span class="line"><span style="color:#8839EF">                continue</span></span>
+<span class="line"><span style="color:#8839EF">            if</span><span style="color:#8839EF"> not</span><span style="color:#4C4F69"> node</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">name</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"test"</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">                continue</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">            total </span><span style="color:#179299">+=</span><span style="color:#FE640B"> 1</span></span>
+<span class="line"><span style="color:#8839EF">            if</span><span style="color:#4C4F69"> ast</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">get_docstring</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">node</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">                continue</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">            start </span><span style="color:#179299">=</span><span style="color:#7C7F93"> (</span><span style="color:#4C4F69">node</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">decorator_list</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">0</span><span style="color:#7C7F93">].</span><span style="color:#4C4F69">lineno </span><span style="color:#8839EF">if</span><span style="color:#4C4F69"> node</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">decorator_list </span><span style="color:#8839EF">else</span><span style="color:#4C4F69"> node</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">lineno</span><span style="color:#7C7F93">)</span><span style="color:#179299"> -</span><span style="color:#FE640B"> 1</span></span>
+<span class="line"><span style="color:#4C4F69">            near </span><span style="color:#179299">=</span><span style="color:#E64553;font-style:italic"> lines</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">max</span><span style="color:#7C7F93">(</span><span style="color:#FE640B;font-style:italic">0</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69;font-style:italic"> start </span><span style="color:#179299">-</span><span style="color:#FE640B;font-style:italic"> 3</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> :</span><span style="color:#E64553;font-style:italic"> start</span><span style="color:#7C7F93">]</span><span style="color:#179299"> +</span><span style="color:#E64553;font-style:italic"> lines</span><span style="color:#7C7F93">[</span><span style="color:#E64553;font-style:italic">node</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">lineno </span><span style="color:#7C7F93">:</span><span style="color:#E64553;font-style:italic"> node</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">lineno </span><span style="color:#179299">+</span><span style="color:#FE640B;font-style:italic"> 3</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#8839EF">            if</span><span style="color:#FE640B;font-style:italic"> any</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">line</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">strip</span><span style="color:#7C7F93">().</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"#"</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> for</span><span style="color:#4C4F69"> line </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> near</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">                continue</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">            candidates</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">append</span><span style="color:#7C7F93">((</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> node</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">lineno</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> node</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">name</span><span style="color:#7C7F93">))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#4C4F69"> total</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> candidates</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> main</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> -></span><span style="color:#8839EF;font-style:italic"> int</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    parser </span><span style="color:#179299">=</span><span style="color:#4C4F69"> argparse</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">ArgumentParser</span><span style="color:#7C7F93">(</span></span>
+<span class="line"><span style="color:#E64553;font-style:italic">        description</span><span style="color:#179299">=</span><span style="color:#40A02B">"近傍コメントと docstring がない Python テストを計数し無作為抽出する"</span></span>
+<span class="line"><span style="color:#7C7F93">    )</span></span>
+<span class="line"><span style="color:#4C4F69">    parser</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">add_argument</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"target_dir"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> type</span><span style="color:#179299">=</span><span style="color:#4C4F69">pathlib</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">Path</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> help</span><span style="color:#179299">=</span><span style="color:#40A02B">"テストファイルの探索ルート"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    parser</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">add_argument</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"--seed"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> type</span><span style="color:#179299">=</span><span style="color:#8839EF;font-style:italic">int</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> default</span><span style="color:#179299">=</span><span style="color:#FE640B">20261202</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> help</span><span style="color:#179299">=</span><span style="color:#40A02B">"乱数シード"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    parser</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">add_argument</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"--sample"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> type</span><span style="color:#179299">=</span><span style="color:#8839EF;font-style:italic">int</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> default</span><span style="color:#179299">=</span><span style="color:#FE640B">10</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> help</span><span style="color:#179299">=</span><span style="color:#40A02B">"抽出する標本数"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    args </span><span style="color:#179299">=</span><span style="color:#4C4F69"> parser</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">parse_args</span><span style="color:#7C7F93">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">    total</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> candidates </span><span style="color:#179299">=</span><span style="color:#1E66F5"> collect_candidates</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">args</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">target_dir</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">    print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"total tests: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">total</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">    print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"without nearby comment/docstring: </span><span style="color:#EA76CB">{</span><span style="color:#FE640B;font-style:italic">len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">candidates</span><span style="color:#7C7F93">)</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#4C4F69">    random</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">seed</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">args</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">seed</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#4C4F69">    sample_size </span><span style="color:#179299">=</span><span style="color:#FE640B;font-style:italic"> min</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">args</span><span style="color:#7C7F93">.</span><span style="color:#4C4F69">sample</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">candidates</span><span style="color:#7C7F93">))</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> index</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93"> (</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> lineno</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> name</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> in</span><span style="color:#FE640B;font-style:italic"> enumerate</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">random</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">sample</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">candidates</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> sample_size</span><span style="color:#7C7F93">),</span><span style="color:#FE640B"> 1</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">        print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"</span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">index</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">: </span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">path</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">:</span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">lineno</span><span style="color:#EA76CB">}</span><span style="color:#EA76CB"> {</span><span style="color:#4C4F69">name</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#FE640B"> 0</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    sys</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">exit</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5">main</span><span style="color:#7C7F93">())</span></span></code></pre>
+<p>実行コマンドは次の通りです。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> scripts/sample_missing_rationale.py</span><span style="color:#40A02B"> tests</span><span style="color:#40A02B"> --seed</span><span style="color:#FE640B"> 20261202</span><span style="color:#40A02B"> --sample</span><span style="color:#FE640B"> 10</span></span></code></pre>
+<p>このスクリプトの重要箇所は 2 点です。1 点目は <code>node.decorator_list[0].lineno</code> を参照している点で、デコレータが付いたテスト関数でもデコレータ直前のコメントを探索範囲に含められます。2 点目は <code>line.strip().startswith("#")</code> による簡易判定であり、行末コメントや文字列リテラル内の <code>#</code> を厳密に扱いたい場合は <code>tokenize</code> モジュールへ置き換える前提のスクリプトです。</p>
+<h2 id="無作為標本10本の読解何をは全件読めたが5本でなぜが欠けていた">無作為標本10本の読解：「何を」は全件読めたが、5本で「なぜ」が欠けていた</h2>
+<p>機械計数の 811 本から <code>random.seed(20261202)</code> で 10 本を無作為抽出し、テスト名と本文（先頭最大 25 行）だけを材料に、Claude Code が「何を守るか（振る舞い）」と「なぜ守るか（仕様の由来・防ぐ事故・例外の理由）」を読み解きました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>#</th><th>ファイル名</th><th>テスト関数名</th><th>「何を」</th><th>「なぜ」の判定（一次記録）</th></tr></thead><tbody><tr><td>1</td><td><code>test_dispatch.py</code></td><td><code>test_busy_codex_worker_keeps_the_worktree</code></td><td>分かる</td><td>できる（作業中の消去を防ぐ）</td></tr><tr><td>2</td><td><code>test_float.py</code></td><td><code>test_last_change_takes_fields_of_newest_change_only</code></td><td>分かる</td><td><strong>できない</strong>（仕様の由来がない）</td></tr><tr><td>3</td><td><code>test_pilot.py</code></td><td><code>test_short_ticket_of_other_owner_is_not_the_same_issue</code></td><td>分かる</td><td>できる（誤一致の防止）</td></tr><tr><td>4</td><td><code>test_collect.py</code></td><td><code>test_deleted_task_and_task_without_halt_are_skipped</code></td><td>分かる</td><td>半分</td></tr><tr><td>5</td><td><code>test_float.py</code></td><td><code>test_worktree_busy_task_does_not_block_triage_candidate</code></td><td>分かる</td><td><strong>できない</strong>（なぜ tool 種別だけ例外か）</td></tr><tr><td>6</td><td><code>test_dispatch.py</code></td><td><code>test_is_agent_terminal_counts_opencode</code></td><td>分かる</td><td>できる（対応エージェントの追加）</td></tr><tr><td>7</td><td><code>test_pilot.py</code></td><td><code>test_pr_pending_checks_that_never_finish_stop_at_the_limit</code></td><td>分かる</td><td>できる（無限待ちの防止）</td></tr><tr><td>8</td><td><code>test_mine.py</code></td><td><code>test_grep_in_the_middle_or_pipe_stays_hard</code></td><td>分かる</td><td>半分（行内コメント 1 つ）</td></tr><tr><td>9</td><td><code>test_subagent_tools.py</code></td><td><code>test_no_tool_use</code></td><td>分かる</td><td>空の場合の出力形式。最も自明に近い</td></tr><tr><td>10</td><td><code>test_mine.py</code></td><td><code>test_semicolon_chain_ending_in_grep_is_soft</code></td><td>分かる</td><td><strong>できない</strong></td></tr></tbody></table>
+<p>この 10 本の読解から、次の 5 つの事実が観察されました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ol>
+<li><strong>10 本すべてで「何を」は分かった</strong>: 関数名が振る舞いを丁寧に説明しているため、入力と期待結果の対応自体は全件で読み取れました。</li>
+<li><strong>4 本は「なぜ」も推測できた（#1, #3, #6, #7）</strong>: 誤一致の防止や無限待ちの防止のように、防ぐ事故の内容や追加目的がテスト名から直接想像できるものは、コメントがなくても存在理由を推測できました。</li>
+<li><strong>3 本は「なぜ」が推測できず（#2, #5, #10）、2 本は半分だった（#4, #8）</strong>: たとえば #2（最新変更のフィールドだけを採用する仕様の由来）、#5（特定種別だけブロックしない例外の理由）、#10（セミコロン連結の末尾が <code>grep</code> のときだけ扱いを緩める根拠）は、テストコード単体から仕様の由来や例外の根拠が読み取れませんでした。仕様変更時にこうしたテストが落ちると、実装を直すべきかテストを消すべきか判断が止まります。</li>
+<li><strong>自明に近いテストは 1 本（#9）</strong>: 空の場合の出力形式を確認する <code>test_no_tool_use</code> が、標本の中で最も自明に近いテストでした。</li>
+<li><strong>機械計数の取りこぼし実例（#8）</strong>: <code>test_grep_in_the_middle_or_pipe_stays_hard</code> には 3 行目の行末に <code># パイプ内は見ない（保守側）</code> と理由の一端が書かれていましたが、行頭 <code>#</code> 判定（v2/v3）では拾われず標本に入っていました。</li>
+</ol>
+<p>標本は <code>n = 10</code> に過ぎず、母集団 811 本の正確な分布を断定はできません。また「推測できる／できない」は読み手のドメイン知識にも左右されます。それでも、10 本のうち 4 本は推測できた一方で 3 本は推測できず 2 本は半分に留まっており、テスト名が丁寧であっても仕様の由来や例外の根拠はテストコード単体に残りにくい実態が観察されました。</p>
+<h2 id="テスト名docstringbddgiven-when-thenでなぜが残りにくい理由">テスト名・docstring・BDD（Given-When-Then）で「なぜ」が残りにくい理由</h2>
+<p>テストの記述手段を 4 つに分けて整理すると、テスト名や BDD の Given-When-Then を整えても「なぜ」が残りにくい構造が見えてきます。</p>
+<p>テスト名・docstring・Given-When-Then はいずれも「振る舞い（何を）」を明確にする仕組みであり、「なぜそのテストを残すのか（存在理由）」を強制するものではありません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>記述手段</th><th>主に伝える情報</th><th>存在理由（仕様の由来・防ぐ事故）を残せるか</th><th>記述時に起こり得る落とし穴（一般論）</th></tr></thead><tbody><tr><td>テスト関数名</td><td>対象と期待結果（What）</td><td>短い事故防止なら推測できる場合もあるが、例外の根拠は収まりきらない</td><td>実装の分岐をそのまま長文関数名になぞり、削除判断の材料が不足し得る</td></tr><tr><td>docstring</td><td>振る舞い・引数・戻り値・実行前提（What / How）</td><td>追加情報として書くことはできるが、規約上は必須ではない</td><td>関数名を言い換えただけの冗長な 1 行 docstring に陥り得る</td></tr><tr><td>BDD（Given-When-Then）</td><td>前提状態・操作・期待変化（What）</td><td>構造は振る舞いを表すため、存在理由の記述までは強制しない</td><td>「設定を読み込んだら指定値と同じ」のような自明なテストも形式で書けてしまう</td></tr><tr><td>非自明な理由コメント（1 行）</td><td>仕様の由来・過去の事故・代替アプローチを選んだ理由（Why）</td><td>直接残せる</td><td>書く対象を絞らないと、処理の逐語解説コメントに劣化し得る</td></tr></tbody></table>
+<p>テスト名や Given-When-Then を整えることと、保守判断に要る「なぜ」を残すことは別問題であり、役割を分けて考える必要があります。</p>
+<p>各手段の役割は一次文献でも整理されています。Python の docstring 規約である PEP 257 は、docstring を関数・メソッドの振る舞いや引数・戻り値・副作用・例外・呼び出し制約の要約と位置づけており、テストの存在理由は要約の対象として挙げていません<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。Google Python Style Guide（§3.8.2.1）も、<code>test_</code> メソッド名を繰り返すだけの docstring は避け、テストの実行方法や特殊なセットアップ、外部依存などの追加情報があるときに限るとしています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>BDD についても、Martin Fowler が整理している通り、Daniel Terhorst-North と Chris Matts が BDD の一部として考案した Given-When-Then は、前提状態（given）・振る舞い（when）・期待される変化（then）の 3 部に分解する表現であり、Four-Phase Test や Arrange-Act-Assert と対応します<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。実際、リポジトリA の振り返りでも、BDD の given / when / then を書くことで自然に存在理由が書ける面はあるとしつつも、設定値を読み込んで同じ値であることを照合するような自明なテストも形式で書けてしまい万全ではない、という論点が挙がりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>コードとコメントの役割分担について、Jeff Atwood は Jef Raskin の言葉を引用しながら、コードは「どう動くか（How）」は示せても「なぜそのプログラムが書かれているか・なぜこの手法や代替アプローチを選んだか（Why）」は語りきれないと述べています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。Google Python Style Guide（§3.8.5）も、コードの動作をそのまま説明するコメントを避け、次のレビューで説明が必要になる非自明な箇所にコメントを置く方針を示しています<sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>一方で、削除理由や一時変更の経緯などコード側に書けない背景は、コミットメッセージが担う領域でもあります。<a href="/blog/temporary-config-commit-reason">一時的なモデル切替コミットに理由と戻す条件を残す記事</a>では、本文が空のコミット 1 件で翌日の振り返りの判断がずれた事例を扱いました。ただし、テスト保守の現場では毎回 <code>git log</code> を掘り起こさずに「このテストを消してよいか」を見分けたい場面が多いため、非自明なテストにはコード近傍に 1 行の手がかり（防ぐ事故や Issue 参照）を置く価値があります。</p>
+<p>また、<a href="/blog/restore-validation-broken-tests">消えた検証を戻すと既存テストが逆向きに落ちる記事</a>で扱った弱い挙動を前提に固定化されたテストや、<a href="/blog/regression-test-mutation-fault-masking">過去のバグを防ぐ長期テストをコード変異で逆検証した記事</a>で扱った想定バグを半分しか捕まえていなかったテストのように、既存テスト自体を見直す局面では、存在理由が明示されていれば「テスト側を直すべきか・削除すべきか」を検討する手がかりになります。</p>
+<h2 id="テストの存在理由を見直す実務手順と書き方の基準">テストの存在理由を見直す実務手順と書き方の基準</h2>
+<p>既存のテストが数百〜千本規模であるとき、702 本や 811 本すべてに一斉にコメントを足すのは現実的ではありません。機械的にコメントを埋めようとすると、Google Python Style Guide（§3.8.5）が避けるべきとする「コードの動作やテスト名を言い換えただけの重複説明」が混ざるおそれがあります<sup><a href="#user-content-fn-6" id="user-content-fnref-6-3" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>実務では、次の 3 ステップで段階的に見直す運用が現実的です。</p>
+<ol>
+<li><strong>機械計数＋無作為標本 10 本で現状の型を掴む</strong>: まず自分のテスト群をスクリプトで数え、無作為に 10 本だけ読んで「例外の理由が消えているのか」「自明な設定照合が増えているのか」の傾向を確認します。</li>
+<li><strong>次に触る・壊れた・削除を迷ったテストから 1 行残す</strong>: 新規追加や修正のタイミングで、テスト名から読み取れない <strong>仕様の由来・防ぐ事故・例外の根拠・関連 Issue</strong> のいずれかを 1 行コメントで添えます。</li>
+<li><strong>理由が 1 行で書けないテストを削除・統合候補にする</strong>: 「何のためにこのテストがあるのか」を関数名以上に言語化できないテスト（実装の単純な写しや設定値の照合など）は、残す理由を問い直して削除・統合の候補にします。</li>
+</ol>
+<p>避けるべきコメント例と推奨例の差を、Python 標準ライブラリの <code>unittest</code> だけで実行できる最小例で示します。</p>
+<p>ファイル: <code>tests/test_command_policy.py</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> unittest</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">def</span><span style="color:#1E66F5;font-style:italic"> classify_command</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">command</span><span style="color:#7C7F93">:</span><span style="color:#8839EF;font-style:italic"> str</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> -></span><span style="color:#8839EF;font-style:italic"> str</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#40A02B">    """パイプやセミコロン連結を含むコマンドの危険度を分類する。"""</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#40A02B"> "|"</span><span style="color:#8839EF"> in</span><span style="color:#4C4F69"> command</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#40A02B"> "hard"</span></span>
+<span class="line"><span style="color:#4C4F69">    parts </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">part</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">strip</span><span style="color:#7C7F93">()</span><span style="color:#8839EF"> for</span><span style="color:#4C4F69"> part </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> command</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">split</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">";"</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> if</span><span style="color:#4C4F69"> part</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">strip</span><span style="color:#7C7F93">()]</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> parts </span><span style="color:#8839EF">and</span><span style="color:#E64553;font-style:italic"> parts</span><span style="color:#7C7F93">[</span><span style="color:#179299">-</span><span style="color:#FE640B;font-style:italic">1</span><span style="color:#7C7F93">].</span><span style="color:#1E66F5">startswith</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"grep "</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">        return</span><span style="color:#40A02B"> "soft"</span></span>
+<span class="line"><span style="color:#8839EF">    return</span><span style="color:#40A02B"> "hard"</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">class</span><span style="color:#DF8E1D;font-style:italic"> TestCommandPolicy</span><span style="color:#7C7F93">(</span><span style="color:#DF8E1D;font-style:italic">unittest</span><span style="color:#7C7F93">.</span><span style="color:#DF8E1D;font-style:italic">TestCase</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">    def</span><span style="color:#1E66F5;font-style:italic"> test_grep_in_pipe_stays_hard_bad_comment</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">        # パイプに grep が含まれるときに hard を返すことを確認する</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">assertEqual</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5">classify_command</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"cat app.log | grep ERROR"</span><span style="color:#7C7F93">),</span><span style="color:#40A02B"> "hard"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    def</span><span style="color:#1E66F5;font-style:italic"> test_grep_in_pipe_stays_hard_good_comment</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">        # パイプ前段のコマンドは読み取り専用とは限らないため、安全側（hard）に倒す</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">assertEqual</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5">classify_command</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"cat app.log | grep ERROR"</span><span style="color:#7C7F93">),</span><span style="color:#40A02B"> "hard"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    def</span><span style="color:#1E66F5;font-style:italic"> test_semicolon_chain_ending_in_grep_is_soft</span><span style="color:#7C7F93">(</span><span style="color:#D20F39;font-style:italic">self</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> -></span><span style="color:#FE640B"> None</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">        # 既知のログ確認手順（移動後に grep）のみ許可するため末尾 grep を例外扱いする</span></span>
+<span class="line"><span style="color:#D20F39;font-style:italic">        self</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">assertEqual</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5">classify_command</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"cd /var/log; grep ERROR app.log"</span><span style="color:#7C7F93">),</span><span style="color:#40A02B"> "soft"</span><span style="color:#7C7F93">)</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> __name__ </span><span style="color:#179299">==</span><span style="color:#40A02B"> "__main__"</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    unittest</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">main</span><span style="color:#7C7F93">()</span></span></code></pre>
+<p>実行コマンドは次の通りです。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> -m</span><span style="color:#40A02B"> unittest</span><span style="color:#40A02B"> tests/test_command_policy.py</span></span></code></pre>
+<p><code>test_grep_in_pipe_stays_hard_bad_comment</code> のコメントは関数名を日本語に言い換えただけであり、仕様変更時に「なぜ <code>hard</code> なのか」を判断する材料が増えません。一方、<code>test_grep_in_pipe_stays_hard_good_comment</code> と <code>test_semicolon_chain_ending_in_grep_is_soft</code> の 1 行コメントは、「前段コマンドが読み取り専用とは限らない」「既知のログ確認手順のみ例外扱いする」という判断の根拠を残しているため、将来ルールを見直す際にテストを残すべきか書き換えるべきかを迷わずに済みます。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-エージェントが書いた不要なテストはどう見分けて削除すればよいですか">Q. AI エージェントが書いた不要なテストはどう見分けて削除すればよいですか？</h3>
+<p><strong>A.</strong> テスト名やアサーションから「何を確認しているか」ではなく、「どの事故や仕様の由来を守るためか（存在理由）」を 1 行で説明できるかを基準に仕分けます。まず機械計数でコメントの薄いテストを抽出し、無作為に 10 本程度を読んで傾向を掴んだうえで、変更や失敗のタイミングで理由が書けない自明なテストから削除・統合候補にすると過剰な作業を避けられます。</p>
+<h3 id="q-テスト名で振る舞いが分かるときdocstring-やコメントは不要ですか">Q. テスト名で振る舞いが分かるとき、docstring やコメントは不要ですか？</h3>
+<p><strong>A.</strong> テスト名だけで防ぐ事故や仕様の意図まで自明に読み取れるなら、関数名を繰り返すだけの docstring やコメントは不要です（Google Python Style Guide §3.8.2.1 でも重複する docstring は避けるよう定めています<sup><a href="#user-content-fn-6" id="user-content-fnref-6-4" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>）。一方、特定の条件だけ例外扱いする理由や、過去の障害に由来する境界条件のようにテスト名に収まりきらない「なぜ」がある場合に限り、1 行のコメントで残す価値があります。</p>
+<h3 id="q-bdd-の-given-when-then-で書けばテストの存在理由も残りますか">Q. BDD の Given-When-Then で書けばテストの存在理由も残りますか？</h3>
+<p><strong>A.</strong> Given-When-Then だけではテストの存在理由は保証されません。Given-When-Then は前提状態・振る舞い・期待される変化（What）を構造化する形式であり<sup><a href="#user-content-fn-7" id="user-content-fnref-7-2" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>、設定値を読み込んで同じ値であることを照合するような自明なテストでも形式自体は満たせてしまいます。削除や修正の判断に要る「なぜその仕様を守るのか」は、形式とは別に非自明な箇所へ補足する必要があります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>2026 年 12 月 2 日時点のリポジトリA の Python テスト 1117 本では、緩い基準で 702 本（約 62.8%）、行頭 <code>#</code> のみの厳格基準で 811 本（約 72.6%）に近傍コメントや docstring がなく、機械計数の結果は判定条件の差だけで +109 本揺れました。機械計数は上限値の把握に留め、標本読解と組み合わせる必要があります。</li>
+<li>811 本から抽出した無作為標本 10 本の読解では、10 本すべてテスト名から「何を守るか（振る舞い）」は読み取れました。一方、コード単体から「なぜ守るか（仕様の由来や例外の根拠）」は 4 本で推測できたものの、推測できないものが 3 本、半分しか分からないものが 2 本、最も自明に近いものが 1 本でした。</li>
+<li>テスト名・docstring・BDD の Given-When-Then はいずれも振る舞い（What）を明確にする手段であり、非自明な例外の根拠や防ぐ事故といった存在理由（Why）の記述までは強制しません。</li>
+<li>既存テストを一斉に書き直すのではなく、次に触る・壊れた・削除を迷ったテストから「なぜ守るか」を 1 行残し、理由が言語化できないテストを削除・統合候補として整理する運用が現実的です。</li>
+</ul>
+<p>AI エージェントを活用したテスト設計・レビュー基準の整備や、保守しやすい自動テスト運用の見直しについてご相談がある場合は、<a href="/#contact">コンタクトフォーム</a>よりお気軽にお問い合わせください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>リポジトリA の一次計測ログ（非公開）。Claude Code による初回計数・標本読解（2026年12月2日〜3日）および Antigravity による掘り起こし・条件別要因分解の検算（2026年12月19日）。全数 1117 本の初回計数 702 本・主要 3 ファイル内訳、同一コミットに対する条件変更の要因分解（702 → 816 → 811）、<code>random.seed(20261202)</code> による無作為標本 10 本の読解結果、および BDD に関する振り返りの整理。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://arxiv.org/abs/2410.10628">On the Diffusion of Test Smells in LLM-Generated Unit Tests</a> Wendkûuni C. Ouédraogo ほか、arXiv:2410.10628v3（2026年8月1日改訂、v1 は 2024年10月14日）。コンパイル可能性やカバレッジ以外の品質はほとんど分かっていないという問題提起のもと、OSS Java プロジェクトを対象に 4 つの LLM が生成した 20,505 件のクラス単位テストスイート、TestBench の 972 件、EvoSuite 14,469 件、人間記述テスト 779,585 件を比較し、LLM 生成テストに <code>Assertion Roulette</code> や <code>Magic Number Test</code> が一貫して現れること（人間記述テストとの重なりも含む）を示した点（Abstract）。arXiv プレプリント。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://docs.python.org/3/library/ast.html">ast — Abstract syntax trees</a> Python Software Foundation、Python 3 公式ドキュメント。<code>ast.FunctionDef</code> / <code>ast.AsyncFunctionDef</code> の <code>lineno</code>・<code>decorator_list</code> 属性、<code>ast.get_docstring</code>、および既定では通常の <code>#</code> コメントが構文木ノードに残らず <code>type_comments=True</code> 指定時に型コメント・<code>ast.TypeIgnore</code> が生成される点（Abstract grammar / Node classes / ast helpers 節）。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://docs.python.org/3/library/tokenize.html">tokenize — Tokenizer for Python source</a> Python Software Foundation、Python 3 公式ドキュメント。Python ソースコードの字句スキャナとしてコメントも <code>TokenInfo</code> トークンで返す点（<code>tokenize()</code> / <code>generate_tokens()</code>）。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://peps.python.org/pep-0257/">PEP 257 – Docstring Conventions</a> David Goodger・Guido van Rossum、2001年5月29日作成（Status: Active）。docstring の定義（<code>__doc__</code> 特殊属性）および 1 行・複数行 docstring が振る舞い・引数・戻り値・副作用・例外・呼び出し制約を要約する規定（What is a Docstring / One-line Docstrings / Multi-line Docstrings 節）。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://google.github.io/styleguide/pyguide.html">Google Python Style Guide</a> Google。§3.8.2.1（Test modules: <code>test_</code> メソッド名を繰り返すだけの docstring は不要、追加情報があるときのみ記載）、§3.8.5（Block and Inline Comments: 非自明な箇所・レビューで説明が必要な箇所にコメントを書き、コードの動作をそのまま説明するコメントは避ける）。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-6-3" data-footnote-backref="" aria-label="Back to reference 6-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-6-4" data-footnote-backref="" aria-label="Back to reference 6-4" class="data-footnote-backref">↩<sup>4</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://martinfowler.com/bliki/GivenWhenThen.html">bliki: Given When Then</a> Martin Fowler、2013年8月21日。Given-When-Then が Daniel Terhorst-North と Chris Matts により BDD の一部として考案された点、given（前提状態）・when（振る舞い）・then（期待変化）の 3 部構成、および Four-Phase Test・Arrange-Act-Assert との対応。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-7-2" data-footnote-backref="" aria-label="Back to reference 7-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://blog.codinghorror.com/code-tells-you-how-comments-tell-you-why/">Code Tells You How, Comments Tell You Why</a> Jeff Atwood（Coding Horror）、2006年12月18日。コードの自己文書化の限界、Jef Raskin の引用（なぜプログラムが書かれているか・なぜこの手法や代替アプローチを選んだかはコードだけでは説明できない）、および “Code can only tell you how the program works; comments can tell you why it works.” の整理。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/verification" class="topic-chip" data-astro-cid-r7wze3db> 検証・品質ゲート  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/testing" class="topic-chip" data-astro-cid-r7wze3db> テスト  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/ai-worker-doc-impl-mismatch" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-worker-doc-impl-mismatch-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AI worker に実装と手順書・SKILL.md を一緒に直させると何が食い違って残るのか ── 7 件の差し戻しから見えた 4 つの型と完了条件</span> <time datetime="2026-11-19T13:58:33.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.19 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/whiteboard-link-label-mismatch" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/whiteboard-link-label-mismatch-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>「クリックしたのに違う場所に飛ぶ」の正体──Whiteboard のリンクは全部正しく、ずれていたのはラベルだった</span> <time datetime="2026-09-28T20:00:12.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.09.29 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/code-excerpt-provenance-line-matching" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/code-excerpt-provenance-line-matching-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>実コード抜粋の行単位照合で踏んだ3つの境界：二重エスケープ事故の検出とAI検収ハーネス</span> <time datetime="2026-11-06T10:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.06 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/ai-reviewer-decision-points" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-reviewer-decision-points-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AI エージェントのパイプラインでレビュアーはどこに配置すべきか：全8話ですり抜けた欠陥から学ぶ「判断点」へのシフトレフト</span> <time datetime="2026-11-11T11:18:46.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.11 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/measure-before-adding-agent-rules" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>AI エージェントの運用ルールを追加する前に手元の発生件数を数える：CLAUDE.md 肥大化を防ぐ判断軸</span> <time datetime="2026-12-18T15:05:55.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.19 </time> </a><a href="/blog/prompt-judgment-upgraded-to-spec" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>プロンプトに書いた当時の判断は、後工程で仕様として読まれる：原典と逆向きの引用が検証で止まるまで</span> <time datetime="2026-12-19T17:51:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.20 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

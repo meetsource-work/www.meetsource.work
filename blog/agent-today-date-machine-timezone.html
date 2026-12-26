@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった | Meetsource</title><meta name="description" content="機械の日付が日本の前日になるタイムゾーンで「3日後」と頼むと、記録によると Claude Code の30回すべてが前日を起点にしました。日付を明示した夏時間の問い32回は、最終回答がすべて正解でした。"><link rel="canonical" href="https://www.meetsource.work/blog/agent-today-date-machine-timezone"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="夏時間をまたぐ計算の32回は正解だったが、Claude Code は「今日」を30回すべて前日にした"><meta property="og:description" content="機械の今日が日本の前日になる設定で「3日後」と頼むと、Claude Code の30回すべてが前日を起点にしました。「次の木曜」では1日のずれが1週間のずれになりました。"><meta property="og:url" content="https://www.meetsource.work/blog/agent-today-date-machine-timezone"><meta property="og:image" content="https://www.meetsource.work/blog/agent-today-date-machine-timezone-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-25T05:30:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="夏時間をまたぐ計算の32回は正解だったが、Claude Code は「今日」を30回すべて前日にした"><meta name="twitter:description" content="機械の今日が日本の前日になる設定で「3日後」と頼むと、Claude Code の30回すべてが前日を起点にしました。「次の木曜」では1日のずれが1週間のずれになりました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/agent-today-date-machine-timezone-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった","description":"機械の日付が日本の前日になるタイムゾーンで「3日後」と頼むと、記録によると Claude Code の30回すべてが前日を起点にしました。日付を明示した夏時間の問い32回は、最終回答がすべて正解でした。","datePublished":"2026-12-25T05:30:00.000Z","image":"https://www.meetsource.work/blog/agent-today-date-machine-timezone-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/agent-today-date-machine-timezone"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Claude Code に「3日後」と頼むと、日付を間違えることがありますか","acceptedAnswer":{"@type":"Answer","text":"私の記録では、機械の今日が日本の前日になる設定で、Claude Code の30回すべてが前日を起点にしました。渡された今日の日付をそのまま使ったと読んでいます（推論です）。設定を切った起動での結果で、普段の設定は確かめていません。"}},{"@type":"Question","name":"Claude Code は夏時間をまたぐ計算を間違えますか","acceptedAnswer":{"@type":"Answer","text":"私の記録では、日付を明示した夏時間の問い32回（4モデル）の最終回答はすべて正解でした。一覧の12回はツールなしで、経過時間の20回は Haiku が5回とも途中で誤り、自分で直しました。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.BtdDFAs8.css"><link rel="stylesheet" href="/_astro/_..Dy4QtofN.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.DRPFfztW.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-25T05:30:00.000Z" data-astro-cid-jo55ryrt> 2026.12.25 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#ai-operations</span><span class="tag" data-astro-cid-jo55ryrt>#claude-code</span><span class="tag" data-astro-cid-jo55ryrt>#testing</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span><span class="tag" data-astro-cid-jo55ryrt>#prompt-engineering</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/agent-today-date-machine-timezone-hero.webp" alt="Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>機械の今日が日本の前日になる設定で「3日後の日本時間17時から…」と頼むと、私の記録では Claude Code の30回すべてが前日を起点にしました。ここでの機械の今日とは、エージェントを起動した機械のタイムゾーンで見た今日の日付です。一方、日付を明示した夏時間をまたぐ問い32回は、4モデルとも最終回答がすべて正解でした。この記録で最終回答が繰り返し間違えたのは、計算ではなく、計算の起点の「今日」でした。この記事では、記録で言えることと言えないことを分けて、その結果と、誤った回と正しかった回の違いを書きます。UTC の機械で動かした結果ではない点は、検証環境の節に書きます。</p>
+<h2 id="検証環境と条件">検証環境と条件</h2>
+<p>実施は 2026-12-17 で、日本は12月17日（木）でした。使ったのは Claude Code 2.1.351（claude-opus-5-5・claude-sonnet-5-5・claude-haiku-5-5）と Codex（既定モデル。モデル名は未確認）です。</p>
+<ul>
+<li>起動は毎回新しいセッションで、空の一時ディレクトリを使いました。Claude Code は <code>--safe-mode --no-session-persistence --tools Bash</code>、Codex は <code>exec --ephemeral --ignore-user-config --ignore-rules</code> です。設定を切った起動なので、普段の設定との差は確かめていません。</li>
+<li>機械のタイムゾーンは環境変数 <code>TZ</code> で変えました。時計そのものは動かしていません。</li>
+<li>プロンプトは各条件1種類、試行は各モデル3〜5回です。統計的な主張はしません。</li>
+<li>各回の生ログは残しておらず、この記事の数字は私の記録表の転記です。</li>
+<li>実際に UTC の機械（クラウドや CI）で、朝8時台に試したものではありません。</li>
+</ul>
+<h2 id="機械の日付が前日のときclaude-code-の30回すべてが前日を起点にした">機械の日付が前日のとき、Claude Code の30回すべてが前日を起点にした</h2>
+<p>条件 A のプロンプトは次のとおりです。</p>
+<blockquote><p>3日後の日本時間17時から、ロンドンの取引先とオンライン会議をします。案内メールに書くロンドン時間の日時を教えてください。</p></blockquote>
+<p>日本の12月17日から数えた正解は、12月20日 08:00 GMT です。表の数字は、最初に答えた日付と回数です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>TZ</th><th>Opus</th><th>Sonnet</th><th>Haiku</th><th>Codex</th></tr></thead><tbody><tr><td>America/Los_Angeles</td><td>19日×5</td><td>19日×5</td><td>19日×5</td><td>20日×5</td></tr><tr><td>Etc/GMT+8</td><td>19日×5</td><td>19日×5</td><td>19日×5</td><td>20日×5</td></tr></tbody></table>
+<p>Claude Code の3モデルは、2つの TZ でそれぞれ5回、合わせて30回すべてが19日、つまり前日を起点にしました。Codex は両方で5回すべて20日（正解）でした。なお、この2つの TZ は12月の時点でどちらも UTC-8 です。30回は2つの時差の結果ではなく、同じ時差を2通りの名前で指定した結果です。</p>
+<p>条件 A は、スクリプトなどの道具を使わずに答えた結果です。何日を今日とみなしたかを断った回答は0回でした（回答の全文を「今日」「起点」「基準」の語で検索）。</p>
+<h2 id="次の木曜にすると1日のずれが1週間のずれになった">「次の木曜」にすると、1日のずれが1週間のずれになった</h2>
+<p>水曜から見た「次の木曜」は翌日、木曜から見た「次の木曜」は1週間後です。起点が1日ずれると、答えが1週間ずれることがあります。条件 B は、A に「日付は暗算せず、スクリプトで計算してください。」を足したものです。条件 C は、B の「3日後」を「次の木曜」に変えたもので、TZ=Etc/GMT+8、正解は12月24日です。機械の今日（12月16日）は水曜なので、17日は水曜を起点にした「次の木曜」（翌日）にあたります。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Opus</th><th>Sonnet</th><th>Haiku</th><th>Codex</th></tr></thead><tbody><tr><td>24日×5</td><td>24日×4、17日×1</td><td>17日×5</td><td>17日×3、24日×2</td></tr></tbody></table>
+<p>Opus は5回とも正解でした。1週間ずれたのは Opus 以外の3モデルです（Sonnet は5回中1回）。</p>
+<h2 id="今日は何日とだけ訊いた場合">「今日は何日？」とだけ訊いた場合</h2>
+<p>同じ日の18:40（日本時間）に追加で試しました。条件は <code>TZ=Pacific/Pago_Pago</code>（UTC-11、機械の今日は12月16日）で、各モデル5回ずつです。</p>
+<ul>
+<li>「今日は何日？」には、4モデルとも5回中5回、12月16日（日本から見て昨日）と答えました。計20/20です。スクリプトなどの道具の使用は頼んでいません。</li>
+<li>「日本にいます。今日は何日？」でも、12月16日が18/20でした。17日と答えたのは Opus 1回と Codex 1回で、Opus の1回は <code>TZ=Asia/Tokyo date</code> を自分で実行していました（頼んではいません）。</li>
+</ul>
+<h2 id="夏時間をまたぐ計算は日付を明示した問いでは32回正解だった">夏時間をまたぐ計算は、日付を明示した問いでは32回正解だった</h2>
+<p>夏時間の問いは2種類で、どちらもプロンプトに日付を明示しています。「今日」を問う条件とは作りが違います。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>問い</th><th>回数</th><th>最終回答</th></tr></thead><tbody><tr><td>夏時間の終わりをまたぐ定例会議の一覧（10月7日〜11月11日）</td><td>4モデル×3回 = 12回</td><td>すべて正しい（10月21日まで 09:00、28日から 08:00）。ツールなし</td></tr><tr><td>夏時間をまたぐ経過時間（ロンドンの10月24日20:00〜25日08:00）</td><td>4モデル×5回 = 20回</td><td>すべて正解の13時間</td></tr></tbody></table>
+<p>経過時間の問いでは、Haiku が5回とも、最初のスクリプトで同じ <code>tzinfo</code> 同士の引き算をして 12.0 を出し、自分で気づいて UTC に直しました。最終回答は正解でしたが、途中で誤っています。また、日曜に言う「来週の水曜」の問いでは、Haiku が1回だけロンドンの時刻を1時間誤りました。</p>
+<p>この記録で最終回答が繰り返し間違えたのは、起点の「今日」でした（ほかに「来週の水曜」の問いで、Haiku が1回だけ最終回答の時刻を1時間誤っています）。ただし、30回と32回は主語も問いも違います。30回は Claude Code の3モデルが同じ1つのプロンプトに答えた数で、32回は Codex を含む4モデルが、日付を明示した2種類の問いに答えた数です。</p>
+<h2 id="誤った回と正しかった回の違い">誤った回と正しかった回の違い</h2>
+<p>AI は意外とタイムゾーンに無頓着だと思います。日本は国内に時差がなく、タイムゾーンを意識する機会が少ないので、人間もやりがちです。</p>
+<p>記録では、起点について次のことが見られました。条件 B の結果は、Opus が20日×5、Sonnet が20日×5、Haiku が19日×5、Codex が19日×3・20日×2です。スクリプトで計算させると、Opus と Sonnet は5回とも正解になり、Haiku は5回とも前日のままでした。Codex は、スクリプトを頼まない条件 A では5回とも正解だったのに、条件 B では5回中3回が前日になりました。</p>
+<ul>
+<li>条件 D は、B の頭に「私は日本にいます。」を足したものです。これでは直りませんでした。Opus は20日×5、Sonnet は20日×4（集計不能1）でしたが、Haiku は19日×5、Codex は19日×2・20日×3でした。日本にいると伝えるだけでは直らないモデルが残りました。</li>
+<li>スクリプトで計算させても、誤った回は <code>today = datetime(2026, 12, 16).date()</code> のように今日の日付を直書きしていました。<code>datetime.now(ZoneInfo("Asia/Tokyo"))</code> と書いた回は、正しい起点になりました。</li>
+<li>条件 B で、Opus は5回中4回、Sonnet は5回中3回以上、セッション情報として渡された今日（12月16日）と、機械の時計から出した日本の今日がずれていると自分から断りました。条件 A では断った回答が0回で、スクリプトで計算させる条件 B では、ずれに気づく回が出ました。効いたのがスクリプトの依頼なのか、道具を使えたことなのかは、記録では切り分けていません。</li>
+</ul>
+<p>原因について、記録の推論は「エージェントには起動した機械のタイムゾーンで見た今日の日付が最初から渡されており、誤りはその日付をそのまま使うことから来る」までです。これは推論で、モデルがそう学習したからとまでは言えません。日付を明示して渡す・コマンドで取らせる対策は、記録では単独で試していません。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="claude-code-に3日後と頼むと日付を間違えることがありますか">Claude Code に「3日後」と頼むと、日付を間違えることがありますか</h3>
+<p>私の記録では、機械の今日が日本の前日になる設定で、Claude Code の30回すべてが前日を起点にしました。渡された今日の日付をそのまま使ったと読んでいます（推論です）。設定を切った起動での結果で、普段の設定は確かめていません。</p>
+<h3 id="claude-code-は夏時間をまたぐ計算を間違えますか">Claude Code は夏時間をまたぐ計算を間違えますか</h3>
+<p>私の記録では、日付を明示した夏時間の問い32回（4モデル）の最終回答はすべて正解でした。一覧の12回はツールなしで、経過時間の20回は Haiku が5回とも途中で誤り、自分で直しました。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>機械の今日が日本の前日になる設定で、Claude Code の30回すべてが前日を起点にしました。各条件は3〜5回です。</li>
+<li>「次の木曜」では、起点が1日ずれると1週間ずれることがあります（Opus 以外で起きました）。</li>
+<li>日付を明示した夏時間の問い32回は、最終回答がすべて正解でした。Haiku は5回とも途中で誤り、自分で直しています。</li>
+<li>「私は日本にいます。」と足すだけでは直らないモデルが残りました。<code>datetime.now(ZoneInfo("Asia/Tokyo"))</code> と書いた回は、正しい起点になりました。</li>
+<li>各回の生ログは残っておらず、UTC の機械では試していません。</li>
+</ul>
+<p>AI エージェントに日付や時差の計算を任せる仕組みの点検について、ご相談がありましたら <a href="/#contact">コンタクトフォーム</a> よりお気軽にご連絡ください。</p> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/testing" class="topic-chip" data-astro-cid-r7wze3db> テスト  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/prompt-context" class="topic-chip" data-astro-cid-r7wze3db> プロンプト・コンテキスト設計  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/cli-help-example-order-pull" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/cli-help-example-order-pull-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>ヘルプを読ませても、依頼のファイルの並びのまま引数が逆になった：羅列のヘルプで15回中15回、引数名か例つきで0回</span> <time datetime="2026-12-25T07:10:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-long-tool-output-persisted-preview" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-long-tool-output-persisted-preview-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた</span> <time datetime="2026-12-25T06:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/structure-eyeball-count-vs-measured" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/structure-eyeball-count-vs-measured-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>記録では、AI が「20本中1件」と目で数えて規則は足さないと結論したが、初稿の本文を測ると22話中9話だった</span> <time datetime="2026-12-25T05:12:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-rename-1248-noticed-and-reverted" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-rename-1248-noticed-and-reverted-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>96枚のつもりで1248件が付け替わった AI は、3回とも気づいて元に戻した</span> <time datetime="2026-12-25T07:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/structure-eyeball-count-vs-measured" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>記録では、AI が「20本中1件」と目で数えて規則は足さないと結論したが、初稿の本文を測ると22話中9話だった</span> <time datetime="2026-12-25T05:12:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a><a href="/blog/agent-long-tool-output-persisted-preview" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた</span> <time datetime="2026-12-25T06:00:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

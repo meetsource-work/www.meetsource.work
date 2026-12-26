@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>AI が書いた調査文書の日時欄を git 履歴で数える：296件中68件が最初のコミットより未来で、191件が切りのよい時刻だった | Meetsource</title><meta name="description" content="雛形に時刻の取り方がない調査文書では、AI が書いた date: が296件中68件で最初のコミットより未来でした。date -Iseconds の出力を写す指示を足す前後を、git 履歴で数えた結果を示します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-timestamp-template-date-command"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="AI が書いた日時欄を git 履歴で数えたら、296件中68件が未来だった"><meta property="og:description" content="調査文書の date: を最初のコミットの時刻と比べると、未来が68件。うち67件は1分より大きく、34件は1時間より大きい未来でした。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-timestamp-template-date-command"><meta property="og:image" content="https://www.meetsource.work/blog/ai-timestamp-template-date-command-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-25T05:00:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AI が書いた日時欄を git 履歴で数えたら、296件中68件が未来だった"><meta name="twitter:description" content="調査文書の date: を最初のコミットの時刻と比べると、未来が68件。うち67件は1分より大きく、34件は1時間より大きい未来でした。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-timestamp-template-date-command-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI が書いた調査文書の日時欄を git 履歴で数える：296件中68件が最初のコミットより未来で、191件が切りのよい時刻だった","description":"雛形に時刻の取り方がない調査文書では、AI が書いた date: が296件中68件で最初のコミットより未来でした。date -Iseconds の出力を写す指示を足す前後を、git 履歴で数えた結果を示します。","datePublished":"2026-12-25T05:00:00.000Z","image":"https://www.meetsource.work/blog/ai-timestamp-template-date-command-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-timestamp-template-date-command"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI が書いた日時欄が実際の時刻と合わないのは、どのくらいの頻度ですか","acceptedAnswer":{"@type":"Answer","text":"今回の計測では、雛形に時刻の取り方がなかった296件のうち68件で、date: が最初のコミットより未来でした。"}},{"@type":"Question","name":"AI に現在時刻を書かせるときは、どう指示すればよいですか","acceptedAnswer":{"@type":"Answer","text":"私は、雛形に date -Iseconds の出力を写す指示を書いています。この指示の後に作った10件では、未来の date: は2件（3秒と178秒）でした。件数が少なく、指示の効果の有無までは判断できません。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.BtdDFAs8.css"><link rel="stylesheet" href="/_astro/_..Dy4QtofN.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.DRPFfztW.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-25T05:00:00.000Z" data-astro-cid-jo55ryrt> 2026.12.25 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#ai-operations</span><span class="tag" data-astro-cid-jo55ryrt>#prompt-engineering</span><span class="tag" data-astro-cid-jo55ryrt>#quality-gate</span><span class="tag" data-astro-cid-jo55ryrt>#git</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>AI が書いた調査文書の日時欄を git 履歴で数える：296件中68件が最初のコミットより未来で、191件が切りのよい時刻だった</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/ai-timestamp-template-date-command-hero.webp" alt="AI が書いた調査文書の日時欄を git 履歴で数える：296件中68件が最初のコミットより未来で、191件が切りのよい時刻だった" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>調査文書の <code>date:</code> を最初のコミットの時刻と比べると、雛形に時刻の取り方を書いていなかった296件のうち68件が未来でした。私は AI に調査文書を書かせ、文書の先頭に <code>date:</code> を置いています。この記事では、その日時欄を git 履歴で数えた結果と、雛形に <code>date -Iseconds</code> の出力を写す指示を足す前後の違いを示します。</p>
+<h2 id="検証環境と数え方の定義">検証環境と数え方の定義</h2>
+<p>測定日は 2026-12-25 です。対象は私の別のブログのリポジトリにある git 履歴で、使ったのは Python 3 と <code>git</code> だけです。</p>
+<p>数え方の定義は次のとおりです。</p>
+<ul>
+<li>「最初のコミット」は、その文書が最初に入ったコミットの author date です。マシン間の時計のずれや、rebase による author date の書き換えは確かめていません。</li>
+<li>「未来」は、文書の <code>date:</code> が最初のコミットより後であることです。タイムゾーン（+09:00）を付けて比べました。</li>
+</ul>
+<p>対象は2つに分かれます。</p>
+<ul>
+<li><strong>修正前</strong>: 雛形を直す直前にあった、調査文書と下調べの文書の Markdown 296件です。296件すべてに <code>date:</code> がありました。</li>
+<li><strong>修正後</strong>: 雛形を直した後に追加された調査文書です。11件を拾いましたが、最初のコミットが修正の時刻より前の1件を除き、10件で数えます。追加分はすべて調査文書でした。</li>
+</ul>
+<p>修正前の296件のうち、調査文書だけの内訳は数えていません。母数は296件と10件で大きく違います。修正前は期間を通して蓄積した全件、修正後は約2週間の新規分です。</p>
+<p>雛形の修正は、<code>date:</code> の欄に <code>date -Iseconds</code> の出力を写す指示を加えるものでした。修正前の雛形にこの指示はありませんでした。雛形以外の場所に、同じ趣旨の指示があったかどうかは記録していません。</p>
+<h2 id="修正前296件中68件が最初のコミットより未来だった">修正前：296件中68件が最初のコミットより未来だった</h2>
+<p><code>date:</code> が最初のコミットより未来だったのは、296件中68件（約23%）です。これは未来側のずれだけを数えた下限で、過去側のずれは、この数え方では検出できません。author date と committer date のどちらで比べても同じ68件でした。タイムゾーンを外して比べると69件、日付だけで比べると0件で、同じ日のうちの時刻のずれです。</p>
+<p>未来の68件のうち、67件は1分より大きく、34件は1時間より大きい未来でした。</p>
+<p>未来かどうかを問わない296件全体では、分が00か30で秒が00の切りのよい時刻が191件ありました。そのうち、最初のコミットより未来のものは57件です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>件数</th></tr></thead><tbody><tr><td>対象の文書</td><td>296件</td></tr><tr><td><code>date:</code> が最初のコミットより未来</td><td>68件（約23%）</td></tr><tr><td>未来のうち、1分より大きい</td><td>67件</td></tr><tr><td>未来のうち、1時間より大きい</td><td>34件</td></tr><tr><td>分が00か30で秒が00（切りのよい時刻）</td><td>191件</td></tr></tbody></table>
+<p>切りのよい時刻が多いのは、時刻を取得せずに書いた結果と読めます。ただし、取得したかどうかそのものは記録していません。</p>
+<h2 id="雛形に取り方を書く後から直さず書かれる場所を直した">雛形に取り方を書く：後から直さず、書かれる場所を直した</h2>
+<p>私は、AI は日時を適当に扱うものとして、日時はコマンドで取るように指示しています。</p>
+<p>雛形の <code>date:</code> の欄に、<code>date -Iseconds</code> の出力を写す指示を書きました（2か所、2026-12-11）。AI が書いた日時を後から直すのではなく、日時が書かれる場所の指示を直しています。</p>
+<h2 id="修正後10件のうち未来は2件だった">修正後：10件のうち未来は2件だった</h2>
+<p>雛形を直した後に追加された調査文書10件で、同じ数え方をしました。</p>
+<ul>
+<li>未来でない8件は、最初のコミットが <code>date:</code> より18〜154秒後でした。</li>
+<li>未来の2件は、3秒と178秒の未来でした。修正前と同じ閾値（1分より大きい）で見ると、1件が1分より大きく、1件は1分以内です。</li>
+<li>切りのよい時刻（分が00か30で秒が00）は、修正前と同じ定義で数えて10件中0件でした。</li>
+<li>秒が <code>:00</code> の <code>date:</code> は10件中4件（分は48・45・14・20）で、未来の2件はこの4件に含まれます。<code>date -Iseconds</code> の出力をそのまま写したなら秒が <code>:00</code> になる確率は低いので、指示どおりに写されていない文書が混ざっている可能性がありますが、原因は切り分けていません。</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>修正前</th><th>修正後</th></tr></thead><tbody><tr><td>対象の文書</td><td>296件</td><td>10件</td></tr><tr><td>未来の件数と割合</td><td>68件（約23%）</td><td>2件（20%）</td></tr><tr><td>未来の大きさ</td><td>67件が1分より大きく、34件が1時間より大きい</td><td>3秒と178秒（1分より大きいのは1件）</td></tr><tr><td>切りのよい時刻（分が00か30で秒が00）</td><td>191件</td><td>0件</td></tr></tbody></table>
+<p>未来の割合は修正の前後でほぼ同じです。修正後は10件と少なく、未来の2件から大きさの分布は言えないので、指示を足した効果の有無は、この数字からは判断できません。切りのよい時刻は、修正前は191件、修正後は0件でした。母数が大きく違うので、件数の増減では比べていません。</p>
+<h2 id="数え直し方最初のコミットの時刻と比べる">数え直し方：最初のコミットの時刻と比べる</h2>
+<p>手元の文書で同じことを確かめる手順は3つです。</p>
+<ol>
+<li>文書ごとに、最初のコミットの時刻を <code>git log</code> で引きます。</li>
+<li>文書の <code>date:</code> を、その時刻と比べます。</li>
+<li>未来の件数、その大きさ、切りのよい時刻の件数を数えます。</li>
+</ol>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="ai-が書いた日時欄が実際の時刻と合わないのはどのくらいの頻度ですか">AI が書いた日時欄が実際の時刻と合わないのは、どのくらいの頻度ですか</h3>
+<p>今回の計測では、雛形に時刻の取り方がなかった296件のうち68件で、<code>date:</code> が最初のコミットより未来でした。</p>
+<h3 id="ai-に現在時刻を書かせるときはどう指示すればよいですか">AI に現在時刻を書かせるときは、どう指示すればよいですか</h3>
+<p>私は、雛形に <code>date -Iseconds</code> の出力を写す指示を書いています。この指示の後に作った10件では、未来の <code>date:</code> は2件（3秒と178秒）でした。件数が少なく、指示の効果の有無までは判断できません。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>雛形に時刻の取り方がなかった296件のうち、68件で <code>date:</code> が最初のコミットより未来でした（最初のコミットの author date との比較）。うち67件は1分より大きい未来でした。これは未来側だけを数えた下限です。</li>
+<li>296件中191件が、分が00か30で秒が00の切りのよい時刻でした。</li>
+<li>雛形に <code>date -Iseconds</code> の出力を写す指示を足した後の10件では、未来は2件（3秒と178秒）、切りのよい時刻は0件でした。未来の割合は修正の前後でほぼ同じ（約23%と20%）で、10件では効果の有無は判断できません。</li>
+<li>後から直すのではなく、時刻が書かれる雛形の側に取り方を書きました。</li>
+<li>件数は、最初のコミットの時刻との比較で数え直せます。</li>
+</ul>
+<p>AI エージェントに書かせる記録や雛形の点検について、ご相談がありましたら <a href="/#contact">コンタクトフォーム</a> よりお気軽にご連絡ください。</p> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/verification" class="topic-chip" data-astro-cid-r7wze3db> 検証・品質ゲート  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/prompt-context" class="topic-chip" data-astro-cid-r7wze3db> プロンプト・コンテキスト設計  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/dev-environment" class="topic-chip" data-astro-cid-r7wze3db> 開発環境・CI  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/citation-gate-cache-version-overwrite" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/citation-gate-cache-version-overwrite-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>記録によると、逐語照合ゲートは入れた日に落ちた：再取得で逐語1つがキャッシュから消え、合否が照合した版に結び付いていなかった</span> <time datetime="2026-12-25T07:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/exit-code-only-test-masking" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/exit-code-only-test-masking-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>終了コード exit 1 だけを見るテストは、停止条件の追加で緑のまま空洞化しうる ── 衝突解消の後に残った4箇所の実測</span> <time datetime="2026-11-22T01:35:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.22 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/count-only-verification-reversed-diff" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/count-only-verification-reversed-diff-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>件数チェックと実文字列照合の違い：git diff の向きが7件中6件逆のまま7工程を通過した記録と両側照合のやり方</span> <time datetime="2026-11-17T00:30:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.17 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/raw-bom-markdown-gitattributes-crlf" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/raw-bom-markdown-gitattributes-crlf-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>BOM（U+FEFF）とテストデータの CRLF 保護 ── .gitattributes の -text 指定と行番号付き公開前機械検査</span> <time datetime="2026-11-16T03:51:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.16 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/node-glob-first-file-only" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>node tests/*.test.mjs は22本中1本しか走らないのに exit 0 だった：テスト手順の空洞を本数で見つける</span> <time datetime="2026-12-25T04:15:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a><a href="/blog/structure-eyeball-count-vs-measured" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>記録では、AI が「20本中1件」と目で数えて規則は足さないと結論したが、初稿の本文を測ると22話中9話だった</span> <time datetime="2026-12-25T05:12:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

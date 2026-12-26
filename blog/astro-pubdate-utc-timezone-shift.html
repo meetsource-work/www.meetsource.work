@@ -1,0 +1,466 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>Astro の pubDate に +09:00 を書いても UTC ビルドで日付が前日にずれる原因と Intl.DateTimeFormat による修正・テスト | Meetsource</title><meta name="description" content="静的サイトの日付表示におけるタイムゾーン依存バグとは、pubDate に +09:00 を明記しても Date のローカル時刻メソッドで読むことでビルド環境の TZ に応じて前日にずれる現象です。2026-12-14 時点の公開記事165本の実測（TZ=UTC で56本ずれ、TZ=Asia/Tokyo で0本）をもとに、Intl.DateTimeFormat での固定と process.env.TZ 切替テストを解説します。"><link rel="canonical" href="https://www.meetsource.work/blog/astro-pubdate-utc-timezone-shift"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="UTC のマシンでビルドしたら記事165本中56本の日付が前日になった：+09:00 付きの pubDate をビルドマシンの時刻で読んでいた"><meta property="og:description" content="日本時間環境（TZ=Asia/Tokyo）では165本すべて一致して気づけなかった Astro ブログの日付ずれが、年月見出し導入時の月またぎ2本から発覚。原因の仕組み、時間帯別の実測データ、Intl.DateTimeFormat による修正と TZ 切替テストの実装をまとめました。"><meta property="og:url" content="https://www.meetsource.work/blog/astro-pubdate-utc-timezone-shift"><meta property="og:image" content="https://www.meetsource.work/blog/astro-pubdate-utc-timezone-shift-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-20T05:00:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="UTC のマシンでビルドしたら記事165本中56本の日付が前日になった：+09:00 付きの pubDate をビルドマシンの時刻で読んでいた"><meta name="twitter:description" content="日本時間環境（TZ=Asia/Tokyo）では165本すべて一致して気づけなかった Astro ブログの日付ずれが、年月見出し導入時の月またぎ2本から発覚。原因の仕組み、時間帯別の実測データ、Intl.DateTimeFormat による修正と TZ 切替テストの実装をまとめました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/astro-pubdate-utc-timezone-shift-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Astro の pubDate に +09:00 を書いても UTC ビルドで日付が前日にずれる原因と Intl.DateTimeFormat による修正・テスト","description":"静的サイトの日付表示におけるタイムゾーン依存バグとは、pubDate に +09:00 を明記しても Date のローカル時刻メソッドで読むことでビルド環境の TZ に応じて前日にずれる現象です。2026-12-14 時点の公開記事165本の実測（TZ=UTC で56本ずれ、TZ=Asia/Tokyo で0本）をもとに、Intl.DateTimeFormat での固定と process.env.TZ 切替テストを解説します。","datePublished":"2026-12-20T05:00:00.000Z","image":"https://www.meetsource.work/blog/astro-pubdate-utc-timezone-shift-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/astro-pubdate-utc-timezone-shift"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"pubDate に +09:00 を書いていればタイムゾーンのずれは起きないのではないですか？","acceptedAnswer":{"@type":"Answer","text":"結論として、+09:00 を書いていても表示側が Date のローカルタイムゾーン依存メソッド（getFullYear()・getMonth()・getDate()）を使っていれば、UTC 環境のビルドで日本時間 0:00〜8:59 の記事が前日にずれます。Date は内部で UTC 基準のエポックミリ秒だけを保持し、元の +09:00 というオフセット情報を保持しないためです。"}},{"@type":"Question","name":"ビルド環境や CI の環境変数に TZ=Asia/Tokyo を設定するだけでは不十分ですか？","acceptedAnswer":{"@type":"Answer","text":"結論として、環境変数 TZ=Asia/Tokyo だけでもその環境上のずれは防げますが、別の CI ワークフロー・クラウドのエージェント環境・新規メンバーのローカル環境へ移した瞬間に設定漏れで再発します。コード側の Intl.DateTimeFormat で timeZone: 'Asia/Tokyo' を明示しておけば、実行環境の TZ に依存せず常に同じ日付を出力できます。"}},{"@type":"Question","name":"Astro 以外の静的サイトジェネレーター（Hugo や Eleventy）でも同じ問題は起きますか？","acceptedAnswer":{"@type":"Answer","text":"結論として、SSG ごとに既定のタイムゾーンの扱いと注意点が異なりますが、タイムゾーンの既定値やオフセット省略時の解釈・テンプレート表示の基準をフレームワーク任せにすると、意図しない日付ずれが起きやすい点は共通しています。たとえば Hugo の timeZone 設定は既定値が UTC であり、タイムゾーンオフセットを持たない日付の解釈に適用されます（Local や IANA タイムゾーン名も指定可能）。また Eleventy では時刻を省略した YAML の日付が UTC 0時として解釈され、テンプレートでローカル表示すると前日にずれる現象が公式ドキュメントで注意喚起されており、toUTCString() の利用や v3.0 の eleventyConfig.addDateParsing によるカスタマイズが案内されています。"}},{"@type":"Question","name":"JavaScript の新しい Temporal API を使えば解決しますか？","acceptedAnswer":{"@type":"Answer","text":"結論として、Temporal API はタイムゾーン付き日時（Temporal.ZonedDateTime）や暦日のみ（Temporal.PlainDate）を専用の型で表現できるため、Date が UTC とローカルの2タイムゾーンしか直接扱えない制約を根本から解消する設計になっています。一方で、MDN 上で Temporal は Baseline 2026（Newly available）であるのに対し、Intl.DateTimeFormat.prototype.formatToParts() は Baseline Widely available であり、既存の Astro / Zod の z.coerce.date() が出力する Date オブジェクトをそのまま安全にフォーマットする用途ではすぐ導入できます。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.BtdDFAs8.css"><link rel="stylesheet" href="/_astro/_..Dy4QtofN.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.DRPFfztW.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-20T05:00:00.000Z" data-astro-cid-jo55ryrt> 2026.12.20 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#astro</span><span class="tag" data-astro-cid-jo55ryrt>#ssg</span><span class="tag" data-astro-cid-jo55ryrt>#ci-cd</span><span class="tag" data-astro-cid-jo55ryrt>#testing</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>Astro の pubDate に +09:00 を書いても UTC ビルドで日付が前日にずれる原因と Intl.DateTimeFormat による修正・テスト</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/astro-pubdate-utc-timezone-shift-hero.webp" alt="Astro の pubDate に +09:00 を書いても UTC ビルドで日付が前日にずれる原因と Intl.DateTimeFormat による修正・テスト" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>本番サイトを日本標準時（JST、UTC+9）のマシンでビルドしていると、記事の表示日付が全件一致するため、タイムゾーン依存のバグは表面化しません。このブログ（Astro 製の静的サイト）でも同様でした。ところが、記事一覧を年月見出しで区切る改修を進めた際、月をまたいで前月に分類される記事が2本見つかったことで問題が発覚しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>2026-12-14 時点の公開記事165本を対象に、修正前の実装と修正後の実装を <code>TZ=UTC</code>（協定世界時）と <code>TZ=Asia/Tokyo</code> で再現比較したところ、<code>TZ=Asia/Tokyo</code> では165本すべてが一致した一方、<code>TZ=UTC</code> では <strong>165本中56本（33.9%）</strong> の日付がすべて前日にずれていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。CI コンテナやデプロイランナーは UTC で動作するのが一般的であり<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>、ローカルの日本時間環境から CI やクラウド上のエージェント環境へビルドを移した瞬間に顕在化する構造です。</p>
+<p>静的サイトの日付表示におけるタイムゾーン依存バグとは、フロントマターの <code>pubDate</code> に <code>+09:00</code> のようなオフセットを明記していても、表示側のコードが <code>Date</code> オブジェクトのローカルタイムゾーン依存メソッド（<code>getFullYear()</code>・<code>getMonth()</code>・<code>getDate()</code>）で年・月・日を取り出してしまうことで、ビルドマシンのタイムゾーンによって出力日付が前日にずれる現象です。言い換えると、記事ファイル側に正しい日本時間を書いていても、ビルドを実行する環境の時計設定に引きずられて表示日が変わってしまう状態を指します。</p>
+<p>本記事では、2026-12-14 時点の公開記事165本の実測データをもとに、なぜ <code>+09:00</code> を書いていても日付がずれるのかという仕組み、<code>Intl.DateTimeFormat</code> で <code>timeZone: 'Asia/Tokyo'</code> を明示する修正実装、<code>process.env.TZ</code> を3つのタイムゾーンに切り替えて前提チェックまで行う自動テスト、そして手元のサイトを <code>TZ=UTC</code> で確かめる手順を整理します。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>本記事の計測は、自社で運用している Astro 製静的ブログの 2026-12-14 時点の凍結スナップショットに含まれる公開記事165本を母数とし、2026-12-20 に同じ凍結時点のファイル群に対して旧実装・新実装の比較コマンドを実行して再現検算した結果に基づいています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。自動テスト（<code>tests/date.test.mjs</code>）は Node.js の型ストリップ機能で <code>.ts</code> ファイルを直接 import して実行する構成で検証しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>（フラグなしで <code>.ts</code> を直接実行できない Node.js バージョンでは <code>--experimental-strip-types</code> 等の指定が必要です）。</p>
+<p>調査の対象と対象外は次のとおりです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<ul>
+<li><strong>対象</strong>: <code>src/content/config.ts</code> の <code>pubDate: z.coerce.date()</code> 定義、<code>src/utils/date.ts</code> の <code>formatDate</code>（修正前は <code>src/components/BlogList.astro</code>・<code>src/components/RelatedPosts.astro</code>・<code>src/pages/blog/[...slug].astro</code>・<code>src/pages/index.astro</code> の4ファイル各1箇所から呼び出し）、および一覧の年月見出しグルーピング <code>src/utils/archive.ts</code>（<code>groupByMonth</code>）</li>
+<li><strong>対象外</strong>: <code>&#x3C;time datetime={post.data.pubDate.toISOString()}></code> 等の ISO 8601 属性出力や RSS フィードなど別経路の日付出力、および <code>UTC</code>・<code>Asia/Tokyo</code> 以外のタイムゾーンでの165本全件計測</li>
+</ul>
+<p>2026-12-14 時点の公開記事165本におけるフロントマター <code>pubDate</code> の書式内訳を確認したところ、全件にタイムゾーンオフセットが付いていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th><code>pubDate</code> の書式</th><th>2026-12-14 時点の本数</th><th>備考</th></tr></thead><tbody><tr><td><code>+09:00</code> 付き（例: <code>2026-12-01T03:03:00+09:00</code>）</td><td>164本</td><td>公開記事の大半</td></tr><tr><td><code>Z</code> 付き（UTC 明示、<code>2026-08-08T16:36:00.000Z</code>）</td><td>1本</td><td><a href="/blog/quality-gate-constraint-tax">指摘に全部対応したら、何も言っていない記事になった</a></td></tr><tr><td>日付のみ（<code>YYYY-MM-DD</code>）</td><td>0本</td><td>公開記事の実データには含まれない</td></tr><tr><td><strong>合計</strong></td><td><strong>165本</strong></td><td></td></tr></tbody></table>
+<p>公開記事の実データには、タイムゾーンを省略した「日付のみ」の形式は1本も含まれていませんでした。オフセットを明記していたにもかかわらず、約3分の1の記事で日付がずれていたことになります。</p>
+<h2 id="なぜ-0900-を書いていても日付が前日にずれるのか">なぜ +09:00 を書いていても日付が前日にずれるのか</h2>
+<p><code>pubDate</code> に <code>+09:00</code> を明記していても UTC 環境で日付が前日にずれるのは、フロントマターのパースから画面表示までの3段階で、元のオフセット情報が失われて実行マシンのローカルタイムゾーンに置き換わるためです。</p>
+<ol>
+<li><strong><code>z.coerce.date()</code> による <code>Date</code> 化</strong>: Astro の Content Collections 公式ガイドでは、<code>pubDate: z.coerce.date()</code> でフロントマターの文字列を <code>Date</code> へ変換するスキーマが標準パターンとして示されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。通常の Zod の <code>z.date()</code> は <code>Date</code> インスタンスのみを検証して ISO 文字列を弾くため、型強制する <code>z.coerce</code> 系スキーマが使われます<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。このブログの <code>src/content/config.ts</code> でも同じく <code>pubDate: z.coerce.date()</code> を採用していました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong><code>Date</code> は元のオフセット情報を保持しない</strong>: JavaScript の <code>Date</code> オブジェクトは、1970年1月1日 00:00:00 UTC（エポック）からの経過ミリ秒数として単一の瞬間（タイムスタンプ）だけを保持します<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。パース時に <code>+09:00</code> は正しく解釈されますが、変換後の <code>Date</code> インスタンス自体には「元の文字列が <code>+09:00</code> だった」というタイムゾーン情報は残りません。</li>
+<li><strong>ローカルタイムゾーン依存メソッドでの読み出し</strong>: 年月日の各要素を取り出す <code>getFullYear()</code>・<code>getMonth()</code>・<code>getDate()</code> は、実行マシンのローカルタイムゾーン基準で値を返すメソッドです<sup><a href="#user-content-fn-5" id="user-content-fnref-5-2" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup><sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。<code>2026-12-01T03:03:00+09:00</code> のエポック時刻（UTC では <code>2026-11-30T18:03:00Z</code>）を UTC 環境でこれらのメソッドに渡すと、<code>2026.11.30</code> が返ります。</li>
+</ol>
+<p>実際にこのブログで使っていた修正前の <code>formatDate</code> は、次のようにローカルタイムゾーン依存メソッドで日付を組み立てていました。</p>
+<p>引用元: このブログの修正前の src/utils/date.ts</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#7C7F93;font-style:italic">// src/utils/date.ts</span></span>
+<span class="line"><span style="color:#8839EF">export</span><span style="color:#8839EF"> const</span><span style="color:#1E66F5;font-style:italic"> formatDate</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">date</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> Date</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> separator</span><span style="color:#179299"> =</span><span style="color:#40A02B"> '.'</span><span style="color:#7C7F93">)</span><span style="color:#179299"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> y </span><span style="color:#179299">=</span><span style="color:#4C4F69"> date</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">getFullYear</span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> m </span><span style="color:#179299">=</span><span style="color:#1E66F5;font-style:italic"> String</span><span style="color:#4C4F69">(date</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">getMonth</span><span style="color:#4C4F69">() </span><span style="color:#179299">+</span><span style="color:#FE640B"> 1</span><span style="color:#4C4F69">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">padStart</span><span style="color:#4C4F69">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '0'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> d </span><span style="color:#179299">=</span><span style="color:#1E66F5;font-style:italic"> String</span><span style="color:#4C4F69">(date</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">getDate</span><span style="color:#4C4F69">())</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">padStart</span><span style="color:#4C4F69">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '0'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  return</span><span style="color:#40A02B"> `</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">y</span><span style="color:#7C7F93">}${</span><span style="color:#4C4F69">separator</span><span style="color:#7C7F93">}${</span><span style="color:#4C4F69">m</span><span style="color:#7C7F93">}${</span><span style="color:#4C4F69">separator</span><span style="color:#7C7F93">}${</span><span style="color:#4C4F69">d</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">};</span></span></code></pre>
+<p><code>getFullYear()</code>・<code>getMonth() + 1</code>・<code>getDate()</code> の3つがいずれもビルドマシンのローカルタイムゾーンに依存しています。UTC と JST（UTC+9）の時差は9時間あるため、日本時間 0:00〜8:59 に公開した記事は UTC では前日の 15:00〜23:59 になり、日付が1日前にずれます。一方、日本時間 9:00〜23:59 に公開した記事は UTC でも同日の 0:00〜14:59 に収まるためずれません。さらに日本時間のマシンでビルドしていれば全時間帯で一致するため、ビルド環境を移すまで問題に気づきにくい構造になっています。</p>
+<h2 id="実測tzutc-と-tzasiatokyo-で165本を比較した結果">実測：TZ=UTC と TZ=Asia/Tokyo で165本を比較した結果</h2>
+<p>2026-12-14 時点の公開記事全165本のフロントマター <code>pubDate</code> を <code>new Date(raw)</code> に変換し、旧実装（<code>getFullYear</code> / <code>getMonth</code> / <code>getDate</code>）の出力 <code>YYYY.MM.DD</code> と新実装（<code>Asia/Tokyo</code> 固定）の出力 <code>YYYY.MM.DD</code> が不一致になった記事を1本として数えました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>実行環境の <code>TZ</code></th><th>母数（2026-12-14 時点）</th><th>新旧不一致の本数</th><th>ずれの方向</th></tr></thead><tbody><tr><td><code>TZ=UTC</code></td><td>165本</td><td><strong>56本（33.9%）</strong></td><td>56本すべてが日本時間の日付より1日早い（前日）</td></tr><tr><td><code>TZ=Asia/Tokyo</code></td><td>165本</td><td><strong>0本（全件一致）</strong></td><td>ずれなし</td></tr></tbody></table>
+<p>なお、33.9% という割合はこのブログの公開時刻分布に依存する値であり、日中に公開することが多いサイトでは割合は小さくなります。</p>
+<p>同じ165本について、日本時間（<code>Asia/Tokyo</code>）の公開時間帯ごとに全件数と <code>TZ=UTC</code> でずれた本数を集計した結果が次の表です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>日本時間の時間帯</th><th>全165本中の本数</th><th><code>TZ=UTC</code> でずれた本数</th></tr></thead><tbody><tr><td>0時台（00:00〜00:59）</td><td>13本</td><td>13本</td></tr><tr><td>1時台（01:00〜01:59）</td><td>14本</td><td>14本</td></tr><tr><td>2時台（02:00〜02:59）</td><td>10本</td><td>10本</td></tr><tr><td>3時台（03:00〜03:59）</td><td>8本</td><td>8本</td></tr><tr><td>4時台（04:00〜04:59）</td><td>2本</td><td>2本</td></tr><tr><td>5時台（05:00〜05:59）</td><td>4本</td><td>4本</td></tr><tr><td>6時台（06:00〜06:59）</td><td>0本</td><td>0本</td></tr><tr><td>7時台（07:00〜07:59）</td><td>2本</td><td>2本</td></tr><tr><td>8時台（08:00〜08:59）</td><td>3本</td><td>3本</td></tr><tr><td>9時台〜23時台（09:00〜23:59）</td><td>109本</td><td>0本</td></tr><tr><td><strong>合計</strong></td><td><strong>165本</strong></td><td><strong>56本</strong></td></tr></tbody></table>
+<p>ずれた56本は <strong>すべて日本時間 0:00〜8:59 の記事</strong> であり、なかでも深夜 0:00〜3:59 だけで45本（ずれた56本のうち 80.4%）を占めていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。また、<code>Z</code> 付きだった1本（<a href="/blog/quality-gate-constraint-tax">指摘に全部対応したら、何も言っていない記事になった</a>、<code>pubDate: "2026-08-08T16:36:00.000Z"</code>）も日本時間では <code>2026.08.09 01:36</code> にあたるため、<code>TZ=UTC</code> で <code>2026.08.08</code> にずれる56本に含まれていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>165本のうち、<code>TZ=UTC</code> で年月の部分（<code>YYYY.MM</code>）まで前月にまたいだのは次の2本でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>公開記事</th><th><code>pubDate</code>（原文）</th><th>日本時間（新実装）</th><th>UTC（旧実装）</th></tr></thead><tbody><tr><td><a href="/blog/cdp-runtime-evaluate-timeout-wasm-nodejs">Chrome 拡張で長い試行を回すと、CDP が45秒で切れる</a></td><td><code>2026-11-01T01:27:00+09:00</code></td><td><code>2026.11.01</code>（2026年11月）</td><td><code>2026.10.31</code>（2026年10月）</td></tr><tr><td><a href="/blog/temporary-config-commit-reason">AIパイプラインの一時的なモデル切替コミットに理由と戻す条件を残す</a></td><td><code>2026-12-01T03:03:00+09:00</code></td><td><code>2026.12.01</code>（2026年12月）</td><td><code>2026.11.30</code>（2026年11月）</td></tr></tbody></table>
+<p>個別記事の日付が1日ずれているだけでは見過ごしやすいですが、記事一覧に年月見出しを導入する改修時に、月をまたぐ記事が2本あったことで問題が顕在化しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="よくある日付のみの罠との違いと対策手法の比較">よくある「日付のみ」の罠との違いと、対策手法の比較</h2>
+<p>静的サイトの日付前日ずれには、よく知られる「オフセット省略（<code>YYYY-MM-DD</code>）の罠」と、今回起きた「<code>+09:00</code> 付き × ローカル時刻メソッドの罠」の2つがあり、発生するタイムゾーンの向きと対策の入り口が異なります。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>観点</th><th>パターン1: オフセットなし <code>YYYY-MM-DD</code> の罠<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup><sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup></th><th>パターン2: <code>+09:00</code> 付き × ローカル時刻メソッド（今回）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup><sup><a href="#user-content-fn-5" id="user-content-fnref-5-3" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup></th></tr></thead><tbody><tr><td>フロントマター記法</td><td><code>2026-03-13</code>（時刻・オフセット省略）</td><td><code>2026-12-01T03:03:00+09:00</code>（オフセット明記）</td></tr><tr><td>パース時の解釈（ECMA-262）</td><td><code>date-only</code> 形式は UTC の 0時（<code>00:00:00Z</code>）として解釈される（オフセットなしの <code>date-time</code> 形式はローカル時刻になる非対称仕様がある）<sup><a href="#user-content-fn-7" id="user-content-fnref-7-2" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup><sup><a href="#user-content-fn-8" id="user-content-fnref-8-2" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup></td><td>オフセット込みで正しいエポックミリ秒へ変換されるが、オフセット自体は <code>Date</code> に残らない<sup><a href="#user-content-fn-5" id="user-content-fnref-5-4" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup></td></tr><tr><td>ずれが起きるビルド環境</td><td>UTC より西のタイムゾーン（例: Los Angeles 等）でローカル表示したとき<sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup></td><td>日本（UTC+9）の記事を UTC やそれより西のマシンでビルドしたとき</td></tr><tr><td>ずれる記事の条件</td><td>日付のみを書いた全記事</td><td>UTC 環境では日本時間 0:00〜8:59 の記事（西のタイムゾーンではさらに広がる）</td></tr><tr><td>本質的な原因</td><td>入力側のオフセット省略と UTC 0時解釈の組み合わせ</td><td>表示側が <code>getDate()</code> 等のローカル時刻メソッドで読んでいること</td></tr></tbody></table>
+<p>フロントマターに <code>+09:00</code> を書くだけではパターン1は防げてもパターン2は防げません。表示（フォーマット）側で基準タイムゾーンを明示して初めて、ビルド環境への依存を断てます。</p>
+<p>では、ビルド環境のタイムゾーン依存を断つにはどの実装を採るべきでしょうか。CI 設定だけで <code>TZ=Asia/Tokyo</code> を指定する対策はビルド環境ごとに設定漏れのリスクが残るため、表示コード側で <code>Intl.DateTimeFormat</code> に <code>timeZone: 'Asia/Tokyo'</code> を明示する方が、ビルド環境の設定に依存せず同じ結果を得やすいです。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>対策手法</th><th>ビルド環境設定への依存</th><th>対象タイムゾーン変更・夏時間対応</th><th>主な注意点</th></tr></thead><tbody><tr><td>環境変数で <code>TZ=Asia/Tokyo</code> を設定する<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup></td><td>あり（CI・コンテナ・ローカル端末ごとに設定が必要）</td><td>IANA タイムゾーン名を指定すれば対応可能（略称は非推奨）</td><td>別環境（クラウド上のエージェント環境や別メンバーの端末など）へ移した際に設定を忘れると再発する</td></tr><tr><td><code>Intl.DateTimeFormat</code> に <code>timeZone: 'Asia/Tokyo'</code> を明示する（今回採用）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-15" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup><sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup><sup><a href="#user-content-fn-11" id="user-content-fnref-11" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup><sup><a href="#user-content-fn-12" id="user-content-fnref-12" data-footnote-ref="" aria-describedby="footnote-label">12</a></sup></td><td><strong>なし</strong>（コード側に基準タイムゾーンを固定）</td><td>IANA タイムゾーン名を指定でき、標準 API として夏時間のある地域にも対応可能</td><td><code>timeZone</code> を省略すると実行環境のシステムタイムゾーンへフォールバックするため明示が必須</td></tr><tr><td>エポックミリ秒に +9時間を手動加算し <code>getUTC*</code> で読む<sup><a href="#user-content-fn-5" id="user-content-fnref-5-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup></td><td>なし</td><td>固定時差（JST のみ）に限定され、夏時間のあるタイムゾーンへ広げにくい</td><td>9時間加算というマジックナンバーと「UTC メソッドで JST を読む」読み替えが必要になり、コードの意図が伝わりにくい</td></tr></tbody></table>
+<p>環境変数 <code>TZ</code> の設定は、新しい実行環境が増えるたびに設定漏れのリスクを抱えます。コード自体に <code>timeZone: 'Asia/Tokyo'</code> を書き込めば、どの環境でビルドしても同じ結果になります。</p>
+<h2 id="推奨実装intldatetimeformat-で-timezone-asiatokyo-に固定する">推奨実装：Intl.DateTimeFormat で timeZone: ‘Asia/Tokyo’ に固定する</h2>
+<p><code>Intl.DateTimeFormat</code> コンストラクタは <code>timeZone</code> オプションに IANA タイムゾーン名（<code>'Asia/Tokyo'</code> 等）を指定できます。<code>timeZone</code> を省略すると実行環境のシステムタイムゾーン（ECMA-402 の <code>SystemTimeZoneIdentifier</code>、MDN の説明では <code>Date.prototype.toString()</code> と同じランタイムのタイムゾーン）が既定で使われるため、必ず明示します<sup><a href="#user-content-fn-10" id="user-content-fnref-10-2" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup><sup><a href="#user-content-fn-12" id="user-content-fnref-12-2" data-footnote-ref="" aria-describedby="footnote-label">12</a></sup>。</p>
+<p>さらに <code>formatToParts(date)</code> を使うと、フォーマット結果が <code>year</code>・<code>month</code>・<code>day</code> などの部品オブジェクト配列として返ります（Baseline Widely available）<sup><a href="#user-content-fn-11" id="user-content-fnref-11-2" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup>。区切り文字（<code>.</code> や <code>-</code>）やゼロ埋めを安全に組み立てられるうえ、日本時間の年・月・日を数値として返す共通関数 <code>tokyoDateParts</code> に切り出せます。</p>
+<p>このブログで修正した <code>src/utils/date.ts</code> の全体は次のとおりです。</p>
+<p>引用元: このブログの修正後の src/utils/date.ts</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#7C7F93;font-style:italic">// src/utils/date.ts</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// 日付は日本時間で読む。pubDate は `2026-12-01T03:03:00+09:00` のように日本時間で書かれているので、</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// ビルドするマシンのタイムゾーンで読むと、UTC のマシン（クラウド環境や CI）では日本時間0時〜9時の記事が</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// 前日の日付になり、月初の記事は前月に入る（2026-12-14 確認: 165本中2本が月をまたいでいた）。</span></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> tokyo </span><span style="color:#179299">=</span><span style="color:#8839EF;font-weight:bold"> new</span><span style="color:#4C4F69"> Intl</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">DateTimeFormat</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'en-US'</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#4C4F69">  timeZone</span><span style="color:#179299">:</span><span style="color:#40A02B"> 'Asia/Tokyo'</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">  year</span><span style="color:#179299">:</span><span style="color:#40A02B"> 'numeric'</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">  month</span><span style="color:#179299">:</span><span style="color:#40A02B"> 'numeric'</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">  day</span><span style="color:#179299">:</span><span style="color:#40A02B"> 'numeric'</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#7C7F93">}</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">/** 日本時間での年・月・日（月は1〜12）。 */</span></span>
+<span class="line"><span style="color:#8839EF">export</span><span style="color:#8839EF"> const</span><span style="color:#1E66F5;font-style:italic"> tokyoDateParts</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">date</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> Date</span><span style="color:#7C7F93">)</span><span style="color:#179299"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> parts </span><span style="color:#179299">=</span><span style="color:#4C4F69"> Object</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">fromEntries</span><span style="color:#4C4F69">(tokyo</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">formatToParts</span><span style="color:#4C4F69">(date)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">map</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">part</span><span style="color:#7C7F93">)</span><span style="color:#179299"> =></span><span style="color:#4C4F69"> [part</span><span style="color:#179299">.</span><span style="color:#4C4F69">type</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> part</span><span style="color:#179299">.</span><span style="color:#4C4F69">value]))</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  return</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> year</span><span style="color:#179299">:</span><span style="color:#1E66F5;font-style:italic"> Number</span><span style="color:#4C4F69">(parts</span><span style="color:#179299">.</span><span style="color:#4C4F69">year)</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> month</span><span style="color:#179299">:</span><span style="color:#1E66F5;font-style:italic"> Number</span><span style="color:#4C4F69">(parts</span><span style="color:#179299">.</span><span style="color:#4C4F69">month)</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> day</span><span style="color:#179299">:</span><span style="color:#1E66F5;font-style:italic"> Number</span><span style="color:#4C4F69">(parts</span><span style="color:#179299">.</span><span style="color:#4C4F69">day) </span><span style="color:#7C7F93">};</span></span>
+<span class="line"><span style="color:#7C7F93">};</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">export</span><span style="color:#8839EF"> const</span><span style="color:#1E66F5;font-style:italic"> formatDate</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">date</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> Date</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> separator</span><span style="color:#179299"> =</span><span style="color:#40A02B"> '.'</span><span style="color:#7C7F93">)</span><span style="color:#179299"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> year</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> month</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> day </span><span style="color:#7C7F93">}</span><span style="color:#179299"> =</span><span style="color:#1E66F5;font-style:italic"> tokyoDateParts</span><span style="color:#4C4F69">(date)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  return</span><span style="color:#40A02B"> `</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">year</span><span style="color:#7C7F93">}${</span><span style="color:#4C4F69">separator</span><span style="color:#7C7F93">}${</span><span style="color:#1E66F5;font-style:italic">String</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">month</span><span style="color:#40A02B">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">padStart</span><span style="color:#40A02B">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '0'</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}${</span><span style="color:#4C4F69">separator</span><span style="color:#7C7F93">}${</span><span style="color:#1E66F5;font-style:italic">String</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">day</span><span style="color:#40A02B">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">padStart</span><span style="color:#40A02B">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '0'</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">};</span></span></code></pre>
+<p>ロケールに <code>'en-US'</code>、オプションに <code>timeZone: 'Asia/Tokyo'</code> と数値指定の <code>year</code> / <code>month</code> / <code>day</code> を渡した <code>tokyo</code> フォーマッタをモジュールスコープで1度だけ生成して使い回しています。<code>tokyoDateParts</code> で年・月・日の数値を取り出し、<code>formatDate</code> がそれを任意の区切り文字とゼロ埋めで文字列化する責務分離です。</p>
+<p>また、記事一覧の年月見出しを生成する <code>src/utils/archive.ts</code>（<code>groupByMonth</code>）も、<code>formatDate</code> と同じ <code>tokyoDateParts</code> を呼ぶように統一しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-16" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>引用元: このブログの src/utils/archive.ts</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="ts"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> tokyoDateParts </span><span style="color:#7C7F93">}</span><span style="color:#8839EF"> from</span><span style="color:#40A02B"> './date.ts'</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">export</span><span style="color:#8839EF"> interface</span><span style="color:#DF8E1D;font-style:italic"> MonthGroup</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#DF8E1D;font-style:italic">T</span><span style="color:#04A5E5">></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">  /** `2026-12` の形。ページ内リンクのアンカーに使う。 */</span></span>
+<span class="line"><span style="color:#4C4F69">  key</span><span style="color:#179299">:</span><span style="color:#8839EF"> string</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  year</span><span style="color:#179299">:</span><span style="color:#8839EF"> number</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  month</span><span style="color:#179299">:</span><span style="color:#8839EF"> number</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  posts</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> T[]</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">/** 記事を年月ごとにまとめる。グループは入力に最初に現れた順、グループ内は入力の順を保つ。 */</span></span>
+<span class="line"><span style="color:#8839EF">export</span><span style="color:#8839EF"> function</span><span style="color:#1E66F5;font-style:italic"> groupByMonth</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#DF8E1D;font-style:italic">T </span><span style="color:#8839EF">extends</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69;font-style:italic"> data</span><span style="color:#179299">:</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69;font-style:italic"> pubDate</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> Date </span><span style="color:#7C7F93">}</span><span style="color:#7C7F93"> }</span><span style="color:#04A5E5">></span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">posts</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> T[]</span><span style="color:#7C7F93">)</span><span style="color:#179299">:</span><span style="color:#DF8E1D;font-style:italic"> MonthGroup</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#DF8E1D;font-style:italic">T</span><span style="color:#04A5E5">></span><span style="color:#DF8E1D;font-style:italic">[]</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> groups </span><span style="color:#179299">=</span><span style="color:#8839EF;font-weight:bold"> new</span><span style="color:#1E66F5;font-style:italic"> Map</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#8839EF">string</span><span style="color:#7C7F93">,</span><span style="color:#DF8E1D;font-style:italic"> MonthGroup</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#DF8E1D;font-style:italic">T</span><span style="color:#04A5E5">>></span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  for</span><span style="color:#4C4F69"> (</span><span style="color:#8839EF">const</span><span style="color:#4C4F69"> post </span><span style="color:#8839EF">of</span><span style="color:#4C4F69"> posts) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#8839EF">    const</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> year</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> month </span><span style="color:#7C7F93">}</span><span style="color:#179299"> =</span><span style="color:#1E66F5;font-style:italic"> tokyoDateParts</span><span style="color:#4C4F69">(post</span><span style="color:#179299">.</span><span style="color:#4C4F69">data</span><span style="color:#179299">.</span><span style="color:#4C4F69">pubDate)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">    const</span><span style="color:#4C4F69"> key </span><span style="color:#179299">=</span><span style="color:#40A02B"> `</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">year</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">-</span><span style="color:#7C7F93">${</span><span style="color:#1E66F5;font-style:italic">String</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">month</span><span style="color:#40A02B">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">padStart</span><span style="color:#40A02B">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '0'</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">    let</span><span style="color:#4C4F69"> group </span><span style="color:#179299">=</span><span style="color:#4C4F69"> groups</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">get</span><span style="color:#4C4F69">(key)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> (</span><span style="color:#179299">!</span><span style="color:#4C4F69">group) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#4C4F69">      group </span><span style="color:#179299">=</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> key</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> year</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> month</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> posts</span><span style="color:#179299">:</span><span style="color:#4C4F69"> [] </span><span style="color:#7C7F93">};</span></span>
+<span class="line"><span style="color:#4C4F69">      groups</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">set</span><span style="color:#4C4F69">(key</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> group)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span></span>
+<span class="line"><span style="color:#4C4F69">    group</span><span style="color:#179299">.</span><span style="color:#4C4F69">posts</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">push</span><span style="color:#4C4F69">(post)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">  }</span></span>
+<span class="line"><span style="color:#8839EF">  return</span><span style="color:#4C4F69"> [</span><span style="color:#179299">...</span><span style="color:#4C4F69">groups</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">values</span><span style="color:#4C4F69">()]</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span></code></pre>
+<p>見出しの年月と各記事行の日付が同じ <code>tokyoDateParts</code> で計算されるため、月初・月末の記事で見出しと日付が食い違う構造を防げます。なお <code>./date.ts</code> のように <code>.ts</code> 拡張子付きで import しているのは、後述のテストスクリプトが Node.js の型ストリップ機能でこのファイルを直接読み込むためです。</p>
+<h2 id="検証と再発防止processenvtz-を切り替える自動テストと手元確認">検証と再発防止：process.env.TZ を切り替える自動テストと手元確認</h2>
+<p>修正後の挙動がビルド環境のタイムゾーンに依存しないことを継続的に保証するため、<code>process.env.TZ</code> を <code>'UTC'</code>・<code>'America/Los_Angeles'</code>・<code>'Asia/Tokyo'</code> の3つに順番に切り替えながら検証する自動テスト（<code>tests/date.test.mjs</code>）を追加しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-17" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>Node.js の公式 CLI ドキュメントでは起動時の <code>TZ</code> 環境変数が基本的な IANA タイムゾーン ID をサポートすること（および略称が非推奨であること）は明記されていますが、プロセス起動後に <code>process.env.TZ</code> を動的に書き換えたときの全環境での動作保証は書かれていません<sup><a href="#user-content-fn-9" id="user-content-fnref-9-2" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。もし実行環境で <code>process.env.TZ</code> の動的書き換えが効いていなかった場合、日本時間のマシン上でテストを回すと旧実装のままでも全ケースが通ってしまいます（偽の緑）。</p>
+<p>そこで <code>America/Los_Angeles</code> の回に <code>new Date('2026-12-01T03:03:00+09:00').getDate()</code> が <code>30</code> になること自体をアサーションする前提チェックを置き、日本時間環境で実行した際に <code>TZ</code> 切り替えが実際に効いていることをテスト内で確かめています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-18" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、<code>2026-12-01T03:03:00+09:00</code> は UTC でも <code>2026-11-30T18:03:00Z</code>（<code>getDate()</code> が <code>30</code>）になるため、UTC 環境から <code>Asia/Tokyo</code> への切り替えまではこの前提チェック単体では保証できず、後述のとおり CI では起動時の <code>TZ=UTC</code> 指定と併用するのが安全です。また改修時には実装をわざと壊してテストが失敗することも確かめました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-19" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。こうした回帰テストの逆検証の考え方については、<a href="/blog/regression-test-mutation-fault-masking">過去のバグ4件を防ぐために書いた長期テストを、コード変異（Mutation）で逆検証したら半分しか捕まらなかった</a> でも詳しく扱っています。</p>
+<p>引用元: このブログの tests/date.test.mjs</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#7C7F93;font-style:italic">// src/utils/date.ts の日付表示のテスト。Node は v22.6+ の型ストリップで .ts をそのまま読む。</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// 日付は日本時間で読む。ビルドするマシンのタイムゾーン（UTC のクラウド環境や CI、西のタイムゾーン）によらず、</span></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// 日本時間の0時〜9時に公開した記事が前日の日付にならないことを見る。</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> formatDate</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> tokyoDateParts </span><span style="color:#7C7F93">}</span><span style="color:#8839EF"> from</span><span style="color:#40A02B"> '../src/utils/date.ts'</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">let</span><span style="color:#4C4F69"> failed </span><span style="color:#179299">=</span><span style="color:#FE640B"> 0</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">function</span><span style="color:#1E66F5;font-style:italic"> check</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">name</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> actual</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> expected</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> ok </span><span style="color:#179299">=</span><span style="color:#FE640B"> JSON</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">stringify</span><span style="color:#4C4F69">(actual) </span><span style="color:#179299">===</span><span style="color:#FE640B"> JSON</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">stringify</span><span style="color:#4C4F69">(expected)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">ok</span><span style="color:#179299"> ?</span><span style="color:#40A02B"> '⭕'</span><span style="color:#179299"> :</span><span style="color:#40A02B"> '❌'</span><span style="color:#7C7F93">}</span><span style="color:#7C7F93"> ${</span><span style="color:#4C4F69">name</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  if</span><span style="color:#4C4F69"> (</span><span style="color:#179299">!</span><span style="color:#4C4F69">ok) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#4C4F69">    console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`   期待: </span><span style="color:#7C7F93">${</span><span style="color:#FE640B">JSON</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">stringify</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">expected</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">    console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`   実際: </span><span style="color:#7C7F93">${</span><span style="color:#FE640B">JSON</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">stringify</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">actual</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">    failed</span><span style="color:#179299">++</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">  }</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// pubDate の書式は実データのもの（`+09:00` 付き・`Z` 付き・日付だけの3種）。</span></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> cases </span><span style="color:#179299">=</span><span style="color:#4C4F69"> [</span></span>
+<span class="line"><span style="color:#4C4F69">  [</span><span style="color:#40A02B">'2026-11-30T23:59:00+09:00'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '2026.11.30'</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">  [</span><span style="color:#40A02B">'2026-12-01T03:03:00+09:00'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '2026.12.01'</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93;font-style:italic"> // 実データ: 月初未明の公開</span></span>
+<span class="line"><span style="color:#4C4F69">  [</span><span style="color:#40A02B">'2026-08-08T16:36:00.000Z'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '2026.08.09'</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93;font-style:italic"> // 日本時間では 8/9 01:36</span></span>
+<span class="line"><span style="color:#4C4F69">  [</span><span style="color:#40A02B">'2026-12-10'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '2026.12.10'</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93;font-style:italic"> // 日付だけは UTC 0時 = 日本時間 9時</span></span>
+<span class="line"><span style="color:#4C4F69">  [</span><span style="color:#40A02B">'2026-12-31T23:30:00+09:00'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '2026.12.31'</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">]</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> saved </span><span style="color:#179299">=</span><span style="color:#4C4F69"> process</span><span style="color:#179299">.</span><span style="color:#4C4F69">env</span><span style="color:#179299">.</span><span style="color:#FE640B">TZ</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">for</span><span style="color:#4C4F69"> (</span><span style="color:#8839EF">const</span><span style="color:#4C4F69"> tz </span><span style="color:#8839EF">of</span><span style="color:#4C4F69"> [</span><span style="color:#40A02B">'UTC'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> 'America/Los_Angeles'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> 'Asia/Tokyo'</span><span style="color:#4C4F69">]) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#4C4F69">  process</span><span style="color:#179299">.</span><span style="color:#4C4F69">env</span><span style="color:#179299">.</span><span style="color:#FE640B">TZ</span><span style="color:#179299"> =</span><span style="color:#4C4F69"> tz</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  if</span><span style="color:#4C4F69"> (tz </span><span style="color:#179299">===</span><span style="color:#40A02B"> 'America/Los_Angeles'</span><span style="color:#4C4F69">) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">    check</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`[</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">tz</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">]（前提）タイムゾーンが切り替わっている`</span><span style="color:#7C7F93">,</span><span style="color:#8839EF;font-weight:bold"> new</span><span style="color:#1E66F5;font-style:italic"> Date</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'2026-12-01T03:03:00+09:00'</span><span style="color:#4C4F69">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">getDate</span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 30</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">  }</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">  check</span><span style="color:#4C4F69">(</span></span>
+<span class="line"><span style="color:#40A02B">    `[</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">tz</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">] formatDate は日本時間の日付を出す`</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">    cases</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">map</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">([</span><span style="color:#E64553;font-style:italic">input</span><span style="color:#7C7F93">])</span><span style="color:#8839EF"> =></span><span style="color:#1E66F5;font-style:italic"> formatDate</span><span style="color:#4C4F69">(</span><span style="color:#8839EF;font-weight:bold">new</span><span style="color:#1E66F5;font-style:italic"> Date</span><span style="color:#4C4F69">(input)))</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">    cases</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">map</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">([,</span><span style="color:#E64553;font-style:italic"> expected</span><span style="color:#7C7F93">])</span><span style="color:#8839EF"> =></span><span style="color:#4C4F69"> expected)</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">  )</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">  check</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`[</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">tz</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">] tokyoDateParts は日本時間の年・月・日`</span><span style="color:#7C7F93">,</span><span style="color:#1E66F5;font-style:italic"> tokyoDateParts</span><span style="color:#4C4F69">(</span><span style="color:#8839EF;font-weight:bold">new</span><span style="color:#1E66F5;font-style:italic"> Date</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'2026-12-01T03:03:00+09:00'</span><span style="color:#4C4F69">))</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#4C4F69">    year</span><span style="color:#179299">:</span><span style="color:#FE640B"> 2026</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">    month</span><span style="color:#179299">:</span><span style="color:#FE640B"> 12</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">    day</span><span style="color:#179299">:</span><span style="color:#FE640B"> 1</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#7C7F93">  }</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> (saved </span><span style="color:#179299">===</span><span style="color:#8839EF"> undefined</span><span style="color:#4C4F69">) </span><span style="color:#179299">delete</span><span style="color:#4C4F69"> process</span><span style="color:#179299">.</span><span style="color:#4C4F69">env</span><span style="color:#179299">.</span><span style="color:#FE640B">TZ</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">else</span><span style="color:#4C4F69"> process</span><span style="color:#179299">.</span><span style="color:#4C4F69">env</span><span style="color:#179299">.</span><span style="color:#FE640B">TZ</span><span style="color:#179299"> =</span><span style="color:#4C4F69"> saved</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">check</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'区切り文字を指定できる'</span><span style="color:#7C7F93">,</span><span style="color:#1E66F5;font-style:italic"> formatDate</span><span style="color:#4C4F69">(</span><span style="color:#8839EF;font-weight:bold">new</span><span style="color:#1E66F5;font-style:italic"> Date</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'2026-08-08T16:36:00.000Z'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '-'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '2026-08-09'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">if</span><span style="color:#4C4F69"> (failed </span><span style="color:#179299">></span><span style="color:#FE640B"> 0</span><span style="color:#4C4F69">) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#4C4F69">  console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`</span><span style="color:#EA76CB">\n</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">failed</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> 件失敗`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  process</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">exit</span><span style="color:#4C4F69">(</span><span style="color:#FE640B">1</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"><span style="color:#4C4F69">console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'</span><span style="color:#EA76CB">\n</span><span style="color:#40A02B">すべて成功'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span></code></pre>
+<p>このテストを <code>node tests/date.test.mjs</code> で実行した際の出力は次のとおりです（終了コード 0）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-20" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>⭕ [UTC] formatDate は日本時間の日付を出す</span></span>
+<span class="line"><span>⭕ [UTC] tokyoDateParts は日本時間の年・月・日</span></span>
+<span class="line"><span>⭕ [America/Los_Angeles]（前提）タイムゾーンが切り替わっている</span></span>
+<span class="line"><span>⭕ [America/Los_Angeles] formatDate は日本時間の日付を出す</span></span>
+<span class="line"><span>⭕ [America/Los_Angeles] tokyoDateParts は日本時間の年・月・日</span></span>
+<span class="line"><span>⭕ [Asia/Tokyo] formatDate は日本時間の日付を出す</span></span>
+<span class="line"><span>⭕ [Asia/Tokyo] tokyoDateParts は日本時間の年・月・日</span></span>
+<span class="line"><span>⭕ 区切り文字を指定できる</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>すべて成功</span></span></code></pre>
+<p>テストフレームワークを使わない素の Node.js スクリプトで完結しており、テスト終了後は <code>saved</code> に退避しておいた元の <code>process.env.TZ</code> を復元しています。なお、コード中のコメントには3種を「実データのもの」と書いてありますが、前述のとおり 2026-12-14 時点の公開記事165本の実データに日付のみ（<code>YYYY-MM-DD</code>）は0本でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-21" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。<code>'2026-12-10'</code> のケースは、将来の記事でオフセットを書き落とした場合の境界検証として機能します。</p>
+<p>一方で、<code>process.env.TZ</code> の実行時書き換えがすべての Node.js バージョンや OS（Windows や ICU データが欠けたビルド等）で同様に機能するかどうかは検証していません。CI で確実に検証するには、テスト内の前提チェックに加えて、起動時に <code>TZ=UTC</code> を渡してテストやビルドを実行するのが安全です<sup><a href="#user-content-fn-9" id="user-content-fnref-9-3" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。</p>
+<p>手元のローカル環境（日本時間マシンの POSIX シェル: macOS / Linux）で、<code>TZ</code> による <code>Date</code> メソッドの挙動差と自社サイトのビルド出力差分を確かめるには、ターミナルで次のコマンドを実行します（<code>dist</code> は Astro 既定の出力ディレクトリであり、Hugo の <code>public</code> など出力先が異なる SSG ではディレクトリ名を読み替えてください）。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#7C7F93;font-style:italic"># 1. Node.js ワンライナーで TZ による getDate() の差を確認する</span></span>
+<span class="line"><span style="color:#4C4F69">TZ</span><span style="color:#179299">=</span><span style="color:#40A02B">Asia/Tokyo</span><span style="color:#1E66F5;font-style:italic"> node</span><span style="color:#40A02B"> -pe</span><span style="color:#40A02B"> "new Date('2026-12-01T03:03:00+09:00').getDate()"</span></span>
+<span class="line"><span style="color:#4C4F69">TZ</span><span style="color:#179299">=</span><span style="color:#40A02B">UTC</span><span style="color:#1E66F5;font-style:italic"> node</span><span style="color:#40A02B"> -pe</span><span style="color:#40A02B"> "new Date('2026-12-01T03:03:00+09:00').getDate()"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic"># 2. 自分の静的サイトで TZ=Asia/Tokyo と TZ=UTC のビルド出力差分を比較する</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">rm</span><span style="color:#40A02B"> -rf</span><span style="color:#40A02B"> dist-jst</span><span style="color:#7C7F93"> &#x26;&#x26;</span><span style="color:#4C4F69"> TZ</span><span style="color:#179299">=</span><span style="color:#40A02B">Asia/Tokyo</span><span style="color:#1E66F5;font-style:italic"> npm</span><span style="color:#40A02B"> run</span><span style="color:#40A02B"> build</span><span style="color:#7C7F93"> &#x26;&#x26;</span><span style="color:#1E66F5;font-style:italic"> cp</span><span style="color:#40A02B"> -r</span><span style="color:#40A02B"> dist</span><span style="color:#40A02B"> dist-jst</span></span>
+<span class="line"><span style="color:#4C4F69">TZ</span><span style="color:#179299">=</span><span style="color:#40A02B">UTC</span><span style="color:#1E66F5;font-style:italic"> npm</span><span style="color:#40A02B"> run</span><span style="color:#40A02B"> build</span><span style="color:#7C7F93"> &#x26;&#x26;</span><span style="color:#1E66F5;font-style:italic"> diff</span><span style="color:#40A02B"> -rq</span><span style="color:#40A02B"> dist-jst</span><span style="color:#40A02B"> dist</span></span></code></pre>
+<p>1つ目のワンライナーで環境変数 <code>TZ</code> が Node.js に効いていることを確かめ、2つ目の <code>diff -rq</code> で HTML 出力に日付差分が出ないかを確認できます。対象サイトに日本時間 0:00〜8:59 公開の記事が含まれている前提で、記事の日付表示に差分が出なければ UTC 環境への移行で日付がずれないことを確認できます（日中の公開記事しかないサイトでは、日本時間 0:00〜8:59 のテスト用記事を1本加えて比較します）。なお、サイトマップやフィードにビルド時刻を埋め込んでいる場合は日付表示以外の差分が出るため、HTML 内の日付箇所を確認してください（確認後は一時ディレクトリ <code>dist-jst</code> を削除してください）。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-pubdate-に-0900-を書いていればタイムゾーンのずれは起きないのではないですか">Q. pubDate に +09:00 を書いていればタイムゾーンのずれは起きないのではないですか？</h3>
+<p><strong>A.</strong> 結論として、<code>+09:00</code> を書いていても表示側が <code>Date</code> のローカルタイムゾーン依存メソッド（<code>getFullYear()</code>・<code>getMonth()</code>・<code>getDate()</code>）を使っていれば、UTC 環境のビルドで日本時間 0:00〜8:59 の記事が前日にずれます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-22" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。<code>Date</code> は内部で UTC 基準のエポックミリ秒だけを保持し、元の <code>+09:00</code> というオフセット情報を保持しないためです<sup><a href="#user-content-fn-5" id="user-content-fnref-5-6" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<h3 id="q-ビルド環境や-ci-の環境変数に-tzasiatokyo-を設定するだけでは不十分ですか">Q. ビルド環境や CI の環境変数に TZ=Asia/Tokyo を設定するだけでは不十分ですか？</h3>
+<p><strong>A.</strong> 結論として、環境変数 <code>TZ=Asia/Tokyo</code> だけでもその環境上のずれは防げますが<sup><a href="#user-content-fn-9" id="user-content-fnref-9-4" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>、別の CI ワークフロー・クラウドのエージェント環境・新規メンバーのローカル環境へ移した瞬間に設定漏れで再発します。コード側の <code>Intl.DateTimeFormat</code> で <code>timeZone: 'Asia/Tokyo'</code> を明示しておけば、実行環境の <code>TZ</code> に依存せず常に同じ日付を出力できます<sup><a href="#user-content-fn-10" id="user-content-fnref-10-3" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup><sup><a href="#user-content-fn-12" id="user-content-fnref-12-3" data-footnote-ref="" aria-describedby="footnote-label">12</a></sup>。</p>
+<h3 id="q-astro-以外の静的サイトジェネレーターhugo-や-eleventyでも同じ問題は起きますか">Q. Astro 以外の静的サイトジェネレーター（Hugo や Eleventy）でも同じ問題は起きますか？</h3>
+<p><strong>A.</strong> 結論として、SSG ごとに既定のタイムゾーンの扱いと注意点が異なりますが、タイムゾーンの既定値やオフセット省略時の解釈・テンプレート表示の基準をフレームワーク任せにすると、意図しない日付ずれが起きやすい点は共通しています。たとえば Hugo の <code>timeZone</code> 設定は既定値が <code>UTC</code> であり、タイムゾーンオフセットを持たない日付の解釈に適用されます（<code>Local</code> や IANA タイムゾーン名も指定可能）<sup><a href="#user-content-fn-13" id="user-content-fnref-13" data-footnote-ref="" aria-describedby="footnote-label">13</a></sup>。また Eleventy では時刻を省略した YAML の日付が UTC 0時として解釈され、テンプレートでローカル表示すると前日にずれる現象が公式ドキュメントで注意喚起されており、<code>toUTCString()</code> の利用や v3.0 の <code>eleventyConfig.addDateParsing</code> によるカスタマイズが案内されています<sup><a href="#user-content-fn-14" id="user-content-fnref-14" data-footnote-ref="" aria-describedby="footnote-label">14</a></sup>。</p>
+<h3 id="q-javascript-の新しい-temporal-api-を使えば解決しますか">Q. JavaScript の新しい Temporal API を使えば解決しますか？</h3>
+<p><strong>A.</strong> 結論として、<code>Temporal</code> API はタイムゾーン付き日時（<code>Temporal.ZonedDateTime</code>）や暦日のみ（<code>Temporal.PlainDate</code>）を専用の型で表現できるため、<code>Date</code> が UTC とローカルの2タイムゾーンしか直接扱えない制約を根本から解消する設計になっています<sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。一方で、MDN 上で <code>Temporal</code> は Baseline 2026（Newly available）であるのに対し<sup><a href="#user-content-fn-6" id="user-content-fnref-6-3" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>、<code>Intl.DateTimeFormat.prototype.formatToParts()</code> は Baseline Widely available であり<sup><a href="#user-content-fn-11" id="user-content-fnref-11-3" data-footnote-ref="" aria-describedby="footnote-label">11</a></sup>、既存の Astro / Zod の <code>z.coerce.date()</code> が出力する <code>Date</code> オブジェクト<sup><a href="#user-content-fn-3" id="user-content-fnref-3-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>をそのまま安全にフォーマットする用途ではすぐ導入できます。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li><code>pubDate</code> に <code>+09:00</code> を明記していても、<code>Date</code> に変換した時点でオフセット情報は保持されず、<code>getFullYear()</code>・<code>getMonth()</code>・<code>getDate()</code> はビルドマシンのローカルタイムゾーンで年・月・日を返す。</li>
+<li>2026-12-14 時点の公開記事165本（うち <code>+09:00</code> 付き164本・<code>Z</code> 付き1本）を再現比較した結果、<code>TZ=Asia/Tokyo</code> では165本すべて一致した一方、<code>TZ=UTC</code> では日本時間 0:00〜8:59 公開の56本（33.9%）がすべて前日にずれ、月初未明の2本は月をまたいでいた。</li>
+<li>対策はビルド環境の <code>TZ</code> 設定任せにせず、表示側で <code>Intl.DateTimeFormat</code> に <code>timeZone: 'Asia/Tokyo'</code> を明示して <code>formatToParts()</code> で年・月・日を取り出し、年月見出しのグルーピングなど関連処理も同じ関数に統一する。</li>
+<li>回帰テストでは <code>process.env.TZ</code> を複数タイムゾーン（<code>UTC</code>・<code>America/Los_Angeles</code>・<code>Asia/Tokyo</code>）に切り替え、<code>America/Los_Angeles</code> で <code>getDate()</code> が前日になる前提チェックを入れることで、日本時間環境で <code>TZ</code> 切り替えが実際に効いていることも含めて検証できる。</li>
+<li>本番を日本時間のマシンでビルドしているサイトほど問題が潜伏しやすいため、CI やクラウド環境へ移す前に <code>TZ=UTC</code> でビルド出力の差分を一度確認しておくと安全である。</li>
+</ul>
+<p>CI/CD へのビルド移行や、静的サイト・運用自動化のテスト設計および検証についてご相談がありましたら、<a href="/#contact">コンタクトフォーム</a> よりお気軽にお問い合わせください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>当ブログの一次計測記録（非公開、2026-12-14 時点の公開記事165本に対する 2026-12-20 再現検算記録）。修正前の <code>src/utils/date.ts</code> と呼び出し元4ファイル、165本における <code>pubDate</code> 書式内訳（<code>+09:00</code> 付き164本・<code>Z</code> 付き1本・日付のみ0本）、<code>TZ=UTC</code> で56本前日ずれ（すべて日本時間 0時〜8時台、うち0時〜3時台45本、月またぎ2本）と <code>TZ=Asia/Tokyo</code> で0本不一致の実測、および <code>tests/date.test.mjs</code> 全8チェック通過と実装をわざと壊して失敗を確認した記録。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a> <a href="#user-content-fnref-1-15" data-footnote-backref="" aria-label="Back to reference 1-15" class="data-footnote-backref">↩<sup>15</sup></a> <a href="#user-content-fnref-1-16" data-footnote-backref="" aria-label="Back to reference 1-16" class="data-footnote-backref">↩<sup>16</sup></a> <a href="#user-content-fnref-1-17" data-footnote-backref="" aria-label="Back to reference 1-17" class="data-footnote-backref">↩<sup>17</sup></a> <a href="#user-content-fnref-1-18" data-footnote-backref="" aria-label="Back to reference 1-18" class="data-footnote-backref">↩<sup>18</sup></a> <a href="#user-content-fnref-1-19" data-footnote-backref="" aria-label="Back to reference 1-19" class="data-footnote-backref">↩<sup>19</sup></a> <a href="#user-content-fnref-1-20" data-footnote-backref="" aria-label="Back to reference 1-20" class="data-footnote-backref">↩<sup>20</sup></a> <a href="#user-content-fnref-1-21" data-footnote-backref="" aria-label="Back to reference 1-21" class="data-footnote-backref">↩<sup>21</sup></a> <a href="#user-content-fnref-1-22" data-footnote-backref="" aria-label="Back to reference 1-22" class="data-footnote-backref">↩<sup>22</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://staticsignal.io/posts/your-publish-date-is-a-timezone-bug/">Your Publish Date Is a Timezone Bug - Static Signal</a> Static Signal、2026年9月7日公開（参照日 2026-12-20）。冒頭および「The two parsing rules nobody remembers」節: CI コンテナ・デプロイランナーが UTC であるのが一般的な旨、および日付のみ（<code>YYYY-MM-DD</code>）のフロントマターが UTC 0時として解釈され UTC より西のタイムゾーンで前日にずれる典型事例。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://docs.astro.build/en/guides/content-collections/">Content collections - Astro Docs</a> Astro Docs（参照日 2026-12-20）。「Defining build-time content collections」節のコード例: ブログ記事スキーマで <code>pubDate: z.coerce.date()</code> が標準パターンとして紹介されていること。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-3-3" data-footnote-backref="" aria-label="Back to reference 3-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://zod.dev/api#coercion">Defining schemas - Zod</a> Zod 公式ドキュメント（参照日 2026-12-20）。「Coercion」節: <code>z.coerce</code> 系スキーマが入力値を対応型へ強制変換すること。「Dates」節: 通常の <code>z.date()</code> は <code>Date</code> インスタンスのみを検証し ISO 文字列は <code>success: false</code> となること。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date">Date - MDN Web Docs</a> MDN Web Docs、最終更新 2026年11月15日（参照日 2026-12-20）。冒頭説明: <code>Date</code> オブジェクトが1970年1月1日 UTC エポックからの経過ミリ秒で単一の瞬間を表すこと。「Date components and time zones」および「Instance methods」節: <code>getFullYear()</code> 等がローカル時刻用メソッドであること、および <code>getUTC*</code> 系の UTC メソッド仕様。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-5-2" data-footnote-backref="" aria-label="Back to reference 5-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-5-3" data-footnote-backref="" aria-label="Back to reference 5-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-5-4" data-footnote-backref="" aria-label="Back to reference 5-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-5-5" data-footnote-backref="" aria-label="Back to reference 5-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-5-6" data-footnote-backref="" aria-label="Back to reference 5-6" class="data-footnote-backref">↩<sup>6</sup></a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal">Temporal - MDN Web Docs</a> MDN Web Docs、最終更新 2026年11月25日（参照日 2026-12-20）。「Description」→「Background and concepts」節: 従来の <code>Date</code> を年月日の要素の組み合わせで扱うと UTC とローカルの2タイムゾーンしか扱えない制約があること。「API overview」節: <code>Temporal.ZonedDateTime</code>・<code>Temporal.PlainDate</code> など用途別の型で表現する設計であること。冒頭 Baseline 表示: Baseline 2026（Newly available）であること。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-6-3" data-footnote-backref="" aria-label="Back to reference 6-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/parse">Date.parse() - MDN Web Docs</a> MDN Web Docs、最終更新 2026年11月15日（参照日 2026-12-20）。「Using Date.parse()」節: <code>Date.parse("2019-01-01")</code> のような日付のみの文字列が UTC 0時として解釈され、<code>"2019-01-01T00:00:00.000Z"</code> 等と同じタイムスタンプを返すこと。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-7-2" data-footnote-backref="" aria-label="Back to reference 7-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://tc39.es/ecma262/#sec-date.parse">ECMAScript® 2027 Language Specification: 21.4.3.2 Date.parse ( string ) (Draft ECMA-262)</a> Ecma International / TC39、Draft ECMA-262（2026年12月17日版、参照日 2026-12-20）。§21.4.3.2「Date.parse ( string )」: UTC オフセットが省略された場合、date-only 形式は UTC 時刻、date-time 形式はローカル時刻として解釈される非対称仕様。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-8-2" data-footnote-backref="" aria-label="Back to reference 8-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://nodejs.org/api/cli.html#tz">Command-line API (<code>TZ</code>) - Node.js Documentation</a> Node.js 公式ドキュメント（参照日 2026-12-20）。「<code>TZ</code>」節: 環境変数 <code>TZ</code> がタイムゾーン設定の指定に使われ、基本的な IANA タイムゾーン ID をサポートすること、略称やエイリアスは強く非推奨で動作保証されないこと、および <code>TZ=... node -pe</code> の CLI 実行例。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-9-2" data-footnote-backref="" aria-label="Back to reference 9-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-9-3" data-footnote-backref="" aria-label="Back to reference 9-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-9-4" data-footnote-backref="" aria-label="Back to reference 9-4" class="data-footnote-backref">↩<sup>4</sup></a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat">Intl.DateTimeFormat() constructor - MDN Web Docs</a> MDN Web Docs、最終更新 2026年11月13日（参照日 2026-12-20）。「Parameters」→ <code>timeZone</code> 項: <code>timeZone</code> に IANA タイムゾーン名を指定できること、および省略時の既定値がランタイムのタイムゾーン（<code>Date.prototype.toString()</code> と同じタイムゾーン）であること。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-10-2" data-footnote-backref="" aria-label="Back to reference 10-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-10-3" data-footnote-backref="" aria-label="Back to reference 10-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-11">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/formatToParts">Intl.DateTimeFormat.prototype.formatToParts() - MDN Web Docs</a> MDN Web Docs（参照日 2026-12-20）。冒頭説明および Baseline 表示: <code>formatToParts()</code> がフォーマット結果の各要素をオブジェクト配列で返し独自書式の組み立てに使えること、および Baseline Widely available であること。 <a href="#user-content-fnref-11" data-footnote-backref="" aria-label="Back to reference 11" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-11-2" data-footnote-backref="" aria-label="Back to reference 11-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-11-3" data-footnote-backref="" aria-label="Back to reference 11-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-12">
+<p><a href="https://tc39.es/ecma402/#datetimeformat-objects">ECMAScript Internationalization API Specification: 11 DateTimeFormat Objects (ECMA-402)</a> Ecma International / TC39（参照日 2026-12-20）。§11.1.2「CreateDateTimeFormat」手順18: <code>timeZone</code> オプション未指定時のフォールバックとして <code>SystemTimeZoneIdentifier()</code>（実行環境のシステムタイムゾーン）が使われること。 <a href="#user-content-fnref-12" data-footnote-backref="" aria-label="Back to reference 12" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-12-2" data-footnote-backref="" aria-label="Back to reference 12-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-12-3" data-footnote-backref="" aria-label="Back to reference 12-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-13">
+<p><a href="https://gohugo.io/configuration/all/#timezone">All settings (<code>timeZone</code>) - Hugo Documentation</a> Hugo 公式ドキュメント（参照日 2026-12-20）。「General settings」→ <code>timeZone</code> 項: Hugo の <code>timeZone</code> 設定（既定値 <code>UTC</code>）はオフセットを持たない日付の解釈に適用されること。 <a href="#user-content-fnref-13" data-footnote-backref="" aria-label="Back to reference 13" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-14">
+<p><a href="https://www.11ty.dev/docs/dates/">Content Dates - Eleventy Documentation</a> Eleventy 公式ドキュメント、更新日 2026年12月16日（参照日 2026-12-20）。「Setting a Content Date in Front Matter」節: 時刻省略時は UTC 0時（<code>00:00:00Z</code>）とみなされること。「Dates off by one day?」節: ローカル表示で前日にずれる注意喚起と <code>toUTCString()</code> の案内。「Configuration API for Custom Date Parsing」節: Eleventy v3.0 の <code>eleventyConfig.addDateParsing</code>。 <a href="#user-content-fnref-14" data-footnote-backref="" aria-label="Back to reference 14" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/testing" class="topic-chip" data-astro-cid-r7wze3db> テスト  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/dev-environment" class="topic-chip" data-astro-cid-r7wze3db> 開発環境・CI  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/ssg-publish-status-check" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ssg-publish-status-check-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>「日付が過去＝公開済み」が成立しないサイトで、公開判定をどう作るか</span> <time datetime="2026-08-07T07:39:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.08.07 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/related-posts-idf-distribution-bias" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/related-posts-idf-distribution-bias-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>関連記事アルゴリズムの偏りを被推薦回数分布で測る：IDF 単純合算と正規化の比較、4 本表示の決め方</span> <time datetime="2026-12-20T18:54:23.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.21 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/code-excerpt-provenance-line-matching" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/code-excerpt-provenance-line-matching-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>実コード抜粋の行単位照合で踏んだ3つの境界：二重エスケープ事故の検出とAI検収ハーネス</span> <time datetime="2026-11-06T10:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.06 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/zero-source-audit-gate-pass" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/zero-source-audit-gate-pass-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>出典ゼロの記録は、実在性監査ゲートの検査対象からすり抜ける ── 「空虚な真」を防ぐ品質ゲートの分母設計</span> <time datetime="2026-10-11T10:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.10.11 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/claude-code-prompt-cache-ttl-log" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>Claude Code のプロンプトキャッシュ TTL は本体 1 時間・サブエージェント 5 分：2,505 本のローカル JSONL ログで休止書き直しを実測</span> <time datetime="2026-12-20T03:15:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.20 </time> </a><a href="/blog/related-posts-idf-distribution-bias" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>関連記事アルゴリズムの偏りを被推薦回数分布で測る：IDF 単純合算と正規化の比較、4 本表示の決め方</span> <time datetime="2026-12-20T18:54:23.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.21 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

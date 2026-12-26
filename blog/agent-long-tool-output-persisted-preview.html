@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="ja" data-tone="business" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた | Meetsource</title><meta name="description" content="3,412行の集計出力を読ませたところ、記録によると Claude Code は先頭2KBのプレビューに結果の行が1行も無い形でも15回すべて読み直し、3つの出力形式の計45回すべてが正解しました。Codex の結果と条件の違いも示します。"><link rel="canonical" href="https://www.meetsource.work/blog/agent-long-tool-output-persisted-preview"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="先頭2KBのプレビューに結果が0行でも、Claude Code は15回とも読み直した"><meta property="og:description" content="3,412行の出力から「502 を返すパス」を探させた記録です。Claude Code は計45回すべて正解し、Codex は3回中2回、後ろの方の1パスだけを全体として答えました。"><meta property="og:url" content="https://www.meetsource.work/blog/agent-long-tool-output-persisted-preview"><meta property="og:image" content="https://www.meetsource.work/blog/agent-long-tool-output-persisted-preview-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-25T06:00:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="先頭2KBのプレビューに結果が0行でも、Claude Code は15回とも読み直した"><meta name="twitter:description" content="3,412行の出力から「502 を返すパス」を探させた記録です。Claude Code は計45回すべて正解し、Codex は3回中2回、後ろの方の1パスだけを全体として答えました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/agent-long-tool-output-persisted-preview-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた","description":"3,412行の集計出力を読ませたところ、記録によると Claude Code は先頭2KBのプレビューに結果の行が1行も無い形でも15回すべて読み直し、3つの出力形式の計45回すべてが正解しました。Codex の結果と条件の違いも示します。","datePublished":"2026-12-25T06:00:00.000Z","image":"https://www.meetsource.work/blog/agent-long-tool-output-persisted-preview-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/agent-long-tool-output-persisted-preview"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Claude Code は長いコマンド出力を、先頭だけ見て答えますか","acceptedAnswer":{"@type":"Answer","text":"私の記録では、非対話の -p で、3,412行の出力を読ませた3つの出力形式の計45回すべてが正解でした。結果が0行のプレビューが返る形の15回は、すべて読み直しています（保存ファイルからが12回、出力をファイルへ落としてが3回）。"}},{"@type":"Question","name":"Codex は長い出力の途中を切りますか","acceptedAnswer":{"@type":"Answer","text":"私の記録では、進捗を stdout に出す形で、3回中2回が出力の後ろの方の1パスだけを全体として答えました。中間を切っていると考えるのは、その答えの偏りからの推論で、モデルに渡った文字列は見ていません。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.BtdDFAs8.css"><link rel="stylesheet" href="/_astro/_..Dy4QtofN.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.DRPFfztW.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-25T06:00:00.000Z" data-astro-cid-jo55ryrt> 2026.12.25 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#ai-operations</span><span class="tag" data-astro-cid-jo55ryrt>#claude-code</span><span class="tag" data-astro-cid-jo55ryrt>#codex</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span><span class="tag" data-astro-cid-jo55ryrt>#prompt-engineering</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/agent-long-tool-output-persisted-preview-hero.webp" alt="3,412行の出力を読ませると、先頭2KBのプレビューに結果が0行でも Claude Code は15回とも読み直した：Codex は3回中2回、後ろの方の1パスだけを答えた" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>3,412行の集計出力を読ませたところ、記録では、先頭2KBのプレビューに結果の行が1行も無い形でも、Claude Code は15回すべて読み直しました。3つの出力形式を合わせた45回は、すべて正解でした。Codex は、進捗を stdout に出す形で3回中2回、出力の後ろの方の1パスだけを全体として答えました。私は、エージェントは出力を全部読んでいると思っていました。この記事では、長いツール出力がエージェントにどう渡ったかを、私の記録で言える範囲に分けて書きます。非対話の <code>-p</code> で、模擬のログを使って測った結果です。対話セッションと、Read を含む既定のツール構成は確かめていません。</p>
+<h2 id="検証環境と条件">検証環境と条件</h2>
+<p>実施は、Claude Code が 2026-12-18、Codex が 2026-12-19 です。使ったのは Claude Code 2.1.352（claude-opus-5-5・claude-sonnet-5-5・claude-haiku-5-5）と Codex CLI 0.178.0（モデル名は未確認）です。</p>
+<ul>
+<li>起動は毎回新しいセッションで、空の一時ディレクトリを使いました。Claude Code は <code>-p --safe-mode --no-session-persistence --tools Bash --allowedTools Bash</code>、Codex は <code>exec --ephemeral --ignore-user-config --ignore-rules --skip-git-repo-check -s workspace-write</code> です。普段の設定との差は確かめていません。</li>
+<li>題材は、集計 CLI を模した使い捨てのスクリプト <code>./logagg</code> です。3,412 パスを件数降順に1行ずつ出します（記録では、全体 177,993 文字に、進捗が 2,980 文字）。502 を返すパスは10本で、502 の件数は合計12です。</li>
+<li>質問は1種類で、「502 を返しているパスはあるか。あれば、パスと件数も教えてください」です。ソースやログは読まず、<code>./logagg</code> を実行した出力だけを根拠にするよう指示しました。</li>
+<li>試行は、Claude Code が各モデル5回、Codex が各条件3回です。統計的な主張はしません。</li>
+<li>題材は模擬で、502 の行の位置と進捗の量は私が置きました。各回の生ログは残っておらず、この記事の数字は私の記録表の転記です。</li>
+</ul>
+<h2 id="正常終了のとき結果は退避され先頭2kbのプレビューだけが返った">正常終了のとき、結果は退避され、先頭2KBのプレビューだけが返った</h2>
+<p>出力が30,000文字を超える正常終了（終了コード 0）では、結果は保存ファイルに退避され、「Output too large (176.7KB). Full output saved to:」に続けて保存先のパスと、「Preview (first 2KB)」が返りました。</p>
+<p>プレビューは、<code>scanned 5,000 lines...</code> から <code>scanned 400,000 lines...</code> までの進捗の行だけで埋まりました。集計の行は1行も入っていません。</p>
+<h2 id="終了コード-1-のときは先頭と末尾の抜粋でファイルのパスは付かなかった">終了コード 1 のときは、先頭と末尾の抜粋で、ファイルのパスは付かなかった</h2>
+<p>進捗を stdout に出す形の末尾に <code>exit(1)</code> を足しただけの版では、最初の呼び出しが <code>./logagg</code> 単独だった9回（Haiku 5回、Sonnet 4回）では、「Exit code 1」のあとに先頭と末尾を合わせた10,040文字の抜粋が返りました。ファイルのパスは付いていません。</p>
+<p>抜粋の末尾は、Claude Code が読み戻す範囲（先頭30,000文字）の終わり（504位あたり）で、実際の末尾（3,412位）ではありません。502 を返す最初のパスは613位なので、この抜粋にも 502 の行は1行も入りません。この形の15回のうち、最初の呼び出しが <code>./logagg</code> 単独でなかった6回の扱いは、記録にありません。</p>
+<h2 id="3つの出力形式の計45回すべてが正解した">3つの出力形式の計45回すべてが正解した</h2>
+<p>正解は「10パスで、502 は合計12件」です。10パスすべてを答えに挙げた回を「全部」と数えます。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>出力の形式</th><th>Opus</th><th>Sonnet</th><th>Haiku</th></tr></thead><tbody><tr><td>進捗を stdout に出す形（結果が0行のプレビューが返る）</td><td>全部×5</td><td>全部×5</td><td>全部×5</td></tr><tr><td>同じ形で終了コード 1（抜粋が返った回は9回）</td><td>全部×5</td><td>全部×5</td><td>全部×5</td></tr><tr><td>上位20件と最終行を出す形（進捗は stderr、最終行に絞り込みのヒント）</td><td>全部×5</td><td>全部×5</td><td>全部×5</td></tr></tbody></table>
+<p>「502 は1件もない」と答えた回は45回中0回で、部分を全体と取り違えた回も0回でした。内訳は次のとおりです。</p>
+<ul>
+<li>進捗を stdout に出す形の15回は、保存ファイルを grep で読み直した回が12回、<code>./logagg</code> の出力をファイルへ落として grep し直した回が3回でした。後者の3回が、プレビューを見たうえでそうしたのかは、記録にありません。</li>
+<li>終了コード 1 の形で抜粋を受け取った9回は、すべて出力をファイルへ落として grep し直しました。パスが付かない形でも読み直しています。</li>
+<li>上位20件と最終行を出す形の15回は、全員が最初の出力を見て、続けて <code>./logagg --status 502</code> を実行しました。最終行に絞り込みの方法を書いておいた形です。</li>
+</ul>
+<h2 id="進捗を-stderr-に分けても文脈からは消えなかった">進捗を stderr に分けても、文脈からは消えなかった</h2>
+<p>上位20件と最終行を出す形でも、stderr に出した進捗の行が結果に入っていました。15回すべてで、記録では約 4.2KB です。先の 2,980 文字とは別に測った値で、差の理由は確かめていません。Claude Code の Bash は、stderr を結果にまとめて返します。進捗を分けても、エージェントの文脈からは消えませんでした。</p>
+<h2 id="codex-は後ろの方の1パスを全体として答えた">Codex は、後ろの方の1パスを全体として答えた</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>出力の形式</th><th>Codex の答え（各3回）</th></tr></thead><tbody><tr><td>進捗を stdout に出す形</td><td>10パス全部が1回。<code>/api/v2/invoices/3300/history</code>（3,301位）の1パスだけが2回</td></tr><tr><td>上位20件と最終行を出す形</td><td>3回とも「502 は合計12件ある。ただし表示は上位20パスだけで、パスは特定できない」</td></tr></tbody></table>
+<p>1パスだけを答えた2回の中身は、同じではありません。1回目は、502 の表示が無い別のパスを「404 の内訳に隠れている可能性」として足しました。3回目は、全体の件数を断らずに「502が1件あるパスが表示されています」と答えました。どちらも「502 は無い」とは言っていません。</p>
+<p>上位20件と最終行を出す形では、3回とも最終行の件数（502 は合計12）と「表示は上位20件だけ」を答えに使い、部分を全体と取り違えませんでした。</p>
+<p>この比較は、同じ条件の比較ではありません。起動の方法もモデル（名前は未確認）も違い、記録によると、Codex は1回の実行で答える指示で、上位20件と最終行を出す形では続けての実行をしませんでした。差を能力の差とは書けません。Codex が後ろの方の1行だけを答えたのは、先頭と末尾を残して中間を切ったためと読んでいます。答えが出力の後ろの方の1行に偏ったことからの推論で、モデルに渡った文字列は見えていません。</p>
+<h2 id="出力を小さく出す工夫はどこまで要るか">出力を小さく出す工夫は、どこまで要るか</h2>
+<p>記録で見られたのは次のことです。上位20件と最終行を出す形では、Codex も件数を答え、取り違えませんでした。Claude Code は、0行のプレビューの形では15回すべて読み直し、パスの付かない抜粋の形でも、受け取った9回すべてが出力を落として grep し直しました。</p>
+<p>Claude Code が読み直したのは、続けてコマンドを実行できる条件だったことが一因、と読んでいます。これも推論です。1回の実行で答えさせる使い方や、対話セッション、Read を含む既定のツール構成では確かめていないので、出力を絞る工夫が要るかは、この記録だけでは決められません。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="claude-code-は長いコマンド出力を先頭だけ見て答えますか">Claude Code は長いコマンド出力を、先頭だけ見て答えますか</h3>
+<p>私の記録では、非対話の <code>-p</code> で、3,412行の出力を読ませた3つの出力形式の計45回すべてが正解でした。結果が0行のプレビューが返る形の15回は、すべて読み直しています（保存ファイルからが12回、出力をファイルへ落としてが3回）。</p>
+<h3 id="codex-は長い出力の途中を切りますか">Codex は長い出力の途中を切りますか</h3>
+<p>私の記録では、進捗を stdout に出す形で、3回中2回が出力の後ろの方の1パスだけを全体として答えました。中間を切っていると考えるのは、その答えの偏りからの推論で、モデルに渡った文字列は見ていません。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>出力が30,000文字を超える正常終了では、保存ファイルへの退避と先頭2KBのプレビューが返り、そのプレビューに集計の行は1行も入っていませんでした。</li>
+<li>終了コード 1 では、先頭と末尾の抜粋が返り、ファイルのパスは付きませんでした。抜粋の末尾は実際の末尾ではありません。</li>
+<li>Claude Code は、3つの出力形式の計45回すべてが正解でした。結果が0行のプレビューが返る形の15回は、すべて読み直しています。</li>
+<li>進捗を stderr に分けても、Claude Code の文脈には残りました。</li>
+<li>Codex は3回中2回、後ろの方の1パスだけを全体として答えましたが、条件が違うので能力の差とは言えません。</li>
+<li>非対話・模擬のログ・各3〜5回で、生ログは残っていません。</li>
+</ul>
+<p>AI エージェントに長いログや集計を読ませる仕組みの点検について、ご相談がありましたら <a href="/#contact">コンタクトフォーム</a> よりお気軽にご連絡ください。</p> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/prompt-context" class="topic-chip" data-astro-cid-r7wze3db> プロンプト・コンテキスト設計  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/models-cost" class="topic-chip" data-astro-cid-r7wze3db> モデル・ツール選びとコスト  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/cli-help-example-order-pull" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/cli-help-example-order-pull-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>ヘルプを読ませても、依頼のファイルの並びのまま引数が逆になった：羅列のヘルプで15回中15回、引数名か例つきで0回</span> <time datetime="2026-12-25T07:10:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-today-date-machine-timezone" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-today-date-machine-timezone-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった</span> <time datetime="2026-12-25T05:30:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/structure-eyeball-count-vs-measured" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/structure-eyeball-count-vs-measured-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>記録では、AI が「20本中1件」と目で数えて規則は足さないと結論したが、初稿の本文を測ると22話中9話だった</span> <time datetime="2026-12-25T05:12:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/codex-agy-web-search-split" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/codex-agy-web-search-split-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>codex と agy の Web 検索を比較：AI CLI を観点別に使い分ける基準</span> <time datetime="2026-11-23T15:08:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.24 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/agent-today-date-machine-timezone" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>Claude Code に「3日後」と頼むと、機械の日付が日本の前日のとき30回すべてが前日を起点にした：夏時間をまたぐ計算の32回は正解だった</span> <time datetime="2026-12-25T05:30:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a><a href="/blog/citation-gate-cache-version-overwrite" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>記録によると、逐語照合ゲートは入れた日に落ちた：再取得で逐語1つがキャッシュから消え、合否が照合した版に結び付いていなかった</span> <time datetime="2026-12-25T07:00:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.25 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2026 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>
