@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="ja" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>cargo test が隣のクレートの古いバイナリを使い、壊した版が緑で通った：exists() で気づけること、気づけないこと | Meetsource</title><meta name="description" content="Rust のワークスペースで、隣のクレートの実行ファイルを起動する統合テストが、旧版をわざと壊しても緑のままでした。cargo 1.93.1 の実測とソースから、作り直されない条件、exists() で気づける範囲、統合テストを置く直し方とその限界を示します。"><link rel="canonical" href="https://www.meetsource.work/blog/cargo-test-stale-sibling-crate-binary"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="旧版をわざと壊したのに、cargo test は緑のままだった"><meta property="og:description" content="cargo 1.93.1 で起動していたのは、前にビルドした実行ファイルでした。空の統合テストを1つ置くだけで落ちるようになり、最初から -p で絞ると緑のままです。"><meta property="og:url" content="https://www.meetsource.work/blog/cargo-test-stale-sibling-crate-binary"><meta property="og:image" content="https://www.meetsource.work/blog/cargo-test-stale-sibling-crate-binary-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-31T03:18:27.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="旧版をわざと壊したのに、cargo test は緑のままだった"><meta name="twitter:description" content="cargo 1.93.1 で起動していたのは、前にビルドした実行ファイルでした。空の統合テストを1つ置くだけで落ちるようになり、最初から -p で絞ると緑のままです。"><meta name="twitter:image" content="https://www.meetsource.work/blog/cargo-test-stale-sibling-crate-binary-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"cargo test が隣のクレートの古いバイナリを使い、壊した版が緑で通った：exists() で気づけること、気づけないこと","description":"Rust のワークスペースで、隣のクレートの実行ファイルを起動する統合テストが、旧版をわざと壊しても緑のままでした。cargo 1.93.1 の実測とソースから、作り直されない条件、exists() で気づける範囲、統合テストを置く直し方とその限界を示します。","datePublished":"2026-12-31T03:18:27.000Z","image":"https://www.meetsource.work/blog/cargo-test-stale-sibling-crate-binary-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/cargo-test-stale-sibling-crate-binary"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"cargo test はワークスペースの別のクレートの実行ファイルをビルドしますか？","acceptedAnswer":{"@type":"Answer","text":"cargo 1.93.1 では、そのクレートに統合テストが有り、それがテストの対象に入っていればビルドします。統合テストが無ければ、--workspace を付けても起動用の実行ファイルは作り直されませんでした（ベンチマークを置いた場合は測っていません）。"}},{"@type":"Question","name":"cargo test が古い実行ファイルを使ってしまうのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"cargo 1.93.1 のソースでは、統合テストが作らせる実行ファイルは同じパッケージのものだけだからです。隣のクレートの実行ファイルは、前にビルドしたものが target に残っていれば、それが起動されます。"}},{"@type":"Question","name":"別のクレートの実行ファイルを統合テストから起動するには、どうすればよいですか？","acceptedAnswer":{"@type":"Answer","text":"cargo 1.93.1 では、CARGO_BIN_EXE_<名前> は同じパッケージの実行ファイルにしか設定されないため、パスは自分で組み立てます。そのうえで、起動される側のクレートにも統合テストを置いて cargo test --workspace で走らせるか、先に cargo build --workspace を走らせます。"}},{"@type":"Question","name":"CARGO_BIN_EXE_<名前> と、target/debug のパスを組み立てる方法は何が違いますか？","acceptedAnswer":{"@type":"Answer","text":"CARGO_BIN_EXE_<名前> の実行ファイルは、テストのビルドのときに自動で作られます（必要な機能が選ばれていないものを除きます）。自分で組み立てたパスにはその仕組みが付かず、exists() で分かるのはファイルが有ることまでです。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.Beg06fIC.css"><link rel="stylesheet" href="/_astro/_..Byj7FDt5.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.CF09s4wc.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-31T03:18:27.000Z" data-astro-cid-jo55ryrt> 2026.12.31 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#rust</span><span class="tag" data-astro-cid-jo55ryrt>#testing</span><span class="tag" data-astro-cid-jo55ryrt>#quality-gate</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>cargo test が隣のクレートの古いバイナリを使い、壊した版が緑で通った：exists() で気づけること、気づけないこと</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/cargo-test-stale-sibling-crate-binary-hero.webp" alt="cargo test が隣のクレートの古いバイナリを使い、壊した版が緑で通った：exists() で気づけること、気づけないこと" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>旧版と新版を別々のクレートに置いた Rust のワークスペースで、新版の統合テスト（<code>tests/</code> に置くテスト）から旧版の実行ファイルも起動し、2つの振る舞いを比べていました。テストが本当に効いているかを確かめるため、知らないオプション名を値として受け入れてしまうように旧版をわざと壊し（変異テスト）、<code>cargo test</code> を走らせました。ところが、その振る舞いを確かめるテストが有るにもかかわらず、テストはすべて緑のままでした。</p>
+<p>後日、同じワークスペースの写しで走らせ直して確かめると、テストが起動していたのは壊す前にビルドされた実行ファイルでした。テストは起動の前に <code>exists()</code> で実行ファイルの有無を確かめていましたが、古い実行ファイルも「有る」ため通過してしまいます。</p>
+<p><code>exists()</code> は、実行ファイルが無いことには気づけても、古いことには気づけません。cargo 1.93.1 では、隣のクレートに統合テストを1つ置き、それも対象に入れて走らせると、実行ファイルが作り直されて壊れた版で落ちるようになりました。</p>
+<p>この記事でいう古い実行ファイルとは、今のソースより前のソースから作られ、<code>target</code> に残っている実行ファイルのことです。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>実測は以下の環境で、いずれも Claude Code が実行しました。</p>
+<ul>
+<li><strong>cargo</strong>: 1.93.1（083ac5135 2025-12-15）</li>
+<li><strong>OS</strong>: macOS 27.3.1（Apple シリコン。最小例の実施時に記録）</li>
+<li><strong>実施日</strong>: 実際のワークスペースでの変異チェックは 2026-12-21、再実行と最小例の検証は 2026-12-27〜28</li>
+</ul>
+<p>検証には次の2つのワークスペースを使いました。</p>
+<ul>
+<li><strong>実際のワークスペース（非公開）</strong>: 旧版のクレート・新版のクレート・共通ライブラリの3クレート構成です。2026-12-21 の変異チェックでは、わざと壊した17通りのうち2つが緑のまま残りました。そのうち1つがこの記事の件で、もう1つは入力の不足という別の原因でした。再実行では、修正後のコードから旧版の統合テストを外した状態（全クレートで18本）と、外さない状態（全クレートで20本）を使っています。</li>
+<li><strong>最小例</strong>: 旧版 <code>old-app</code> と新版 <code>new-app</code> の2クレート構成で、テストは2本です。外部依存も特別な設定もありません。次の章に全文を載せます。</li>
+</ul>
+<p>ここに示す結果はすべて cargo 1.93.1 のものです。ベンチマークを置いた場合と、<code>required-features</code> の付いた実行ファイルは測っていません。また、落ちたテストの本数は、途中で止めない <code>cargo test --no-fail-fast</code> で数えました。</p>
+<h2 id="compilingと出ても起動する実行ファイルは前のまま">「Compiling」と出ても、起動する実行ファイルは前のまま</h2>
+<p>2クレートだけの最小例で、旧版を壊しても緑のままになる挙動を確認します。<code>old-app</code> と <code>new-app</code> はどちらも、引数に <code>--</code> で始まる未知のオプションが渡されたら終了コード 2 で終わる単純なプログラムです。</p>
+<p>まず、ワークスペース直下の <code>Cargo.toml</code> を用意します。</p>
+<p>ファイル: <code>Cargo.toml</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="toml"><code><span class="line"><span style="color:#7C7F93">[</span><span style="color:#4C4F69">workspace</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">members </span><span style="color:#179299">=</span><span style="color:#7C7F93"> [</span><span style="color:#40A02B">"old-app"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "new-app"</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">resolver </span><span style="color:#179299">=</span><span style="color:#40A02B"> "3"</span></span></code></pre>
+<p>次に、旧版のクレートの <code>Cargo.toml</code> を用意します。<code>new-app/Cargo.toml</code> は <code>name</code> を <code>"new-app"</code> に変えるだけです。</p>
+<p>ファイル: <code>old-app/Cargo.toml</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="toml"><code><span class="line"><span style="color:#7C7F93">[</span><span style="color:#4C4F69">package</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#4C4F69">name </span><span style="color:#179299">=</span><span style="color:#40A02B"> "old-app"</span></span>
+<span class="line"><span style="color:#4C4F69">version </span><span style="color:#179299">=</span><span style="color:#40A02B"> "0.1.0"</span></span>
+<span class="line"><span style="color:#4C4F69">edition </span><span style="color:#179299">=</span><span style="color:#40A02B"> "2024"</span></span></code></pre>
+<p>実行ファイルのソースを書きます。<code>new-app/src/main.rs</code> も <code>old-app/src/main.rs</code> と同じ中身です。</p>
+<p>ファイル: <code>old-app/src/main.rs</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="rust"><code><span class="line"><span style="color:#8839EF">fn</span><span style="color:#1E66F5;font-style:italic"> main</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#DF8E1D"> std</span><span style="color:#179299">::</span><span style="color:#DF8E1D">env</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">args</span><span style="color:#7C7F93">()</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">skip</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">1</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">any</span><span style="color:#7C7F93">(</span><span style="color:#179299">|</span><span style="color:#4C4F69">a</span><span style="color:#179299">|</span><span style="color:#4C4F69"> a</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">starts_with</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"--"</span><span style="color:#7C7F93">))</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">        eprintln!</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"error: unknown option"</span><span style="color:#7C7F93">);</span></span>
+<span class="line"><span style="color:#DF8E1D">        std</span><span style="color:#179299">::</span><span style="color:#DF8E1D">process</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">exit</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">);</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">    println!</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"ok"</span><span style="color:#7C7F93">);</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span></code></pre>
+<p>新版のクレートに、新版と旧版の両方の実行ファイルを起動する統合テストを置きます。</p>
+<p>ファイル: <code>new-app/tests/cli.rs</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="rust"><code><span class="line"><span style="color:#8839EF">use</span><span style="color:#DF8E1D"> std</span><span style="color:#179299">::</span><span style="color:#DF8E1D">path</span><span style="color:#179299">::</span><span style="color:#DF8E1D;font-style:italic">Path</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">use</span><span style="color:#DF8E1D"> std</span><span style="color:#179299">::</span><span style="color:#DF8E1D">process</span><span style="color:#179299">::</span><span style="color:#DF8E1D;font-style:italic">Command</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#FE640B"> NEW</span><span style="color:#179299">:</span><span style="color:#179299"> &#x26;</span><span style="color:#8839EF">str</span><span style="color:#179299"> =</span><span style="color:#1E66F5;font-style:italic"> env!</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"CARGO_BIN_EXE_new-app"</span><span style="color:#7C7F93">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">#</span><span style="color:#7C7F93">[</span><span style="color:#DF8E1D;font-style:italic">test</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#8839EF">fn</span><span style="color:#1E66F5;font-style:italic"> new_refuses_unknown_option</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">    let</span><span style="color:#4C4F69"> status </span><span style="color:#179299">=</span><span style="color:#DF8E1D;font-style:italic"> Command</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">new</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">NEW</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">arg</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"--typo"</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">status</span><span style="color:#7C7F93">()</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">unwrap</span><span style="color:#7C7F93">();</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">    assert_eq!</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">status</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">code</span><span style="color:#7C7F93">(),</span><span style="color:#DF8E1D;font-style:italic"> Some</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">));</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">#</span><span style="color:#7C7F93">[</span><span style="color:#DF8E1D;font-style:italic">test</span><span style="color:#7C7F93">]</span></span>
+<span class="line"><span style="color:#8839EF">fn</span><span style="color:#1E66F5;font-style:italic"> old_refuses_unknown_option</span><span style="color:#7C7F93">()</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">    let</span><span style="color:#4C4F69"> old </span><span style="color:#179299">=</span><span style="color:#DF8E1D;font-style:italic"> Path</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">new</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">NEW</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">with_file_name</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"old-app"</span><span style="color:#7C7F93">);</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">    assert!</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">old</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">exists</span><span style="color:#7C7F93">(),</span><span style="color:#40A02B"> "old-app is not built"</span><span style="color:#7C7F93">);</span></span>
+<span class="line"><span style="color:#8839EF">    let</span><span style="color:#4C4F69"> status </span><span style="color:#179299">=</span><span style="color:#DF8E1D;font-style:italic"> Command</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">new</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">old</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">arg</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"--typo"</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">status</span><span style="color:#7C7F93">()</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">unwrap</span><span style="color:#7C7F93">();</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">    assert_eq!</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">status</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">code</span><span style="color:#7C7F93">(),</span><span style="color:#DF8E1D;font-style:italic"> Some</span><span style="color:#7C7F93">(</span><span style="color:#FE640B">2</span><span style="color:#7C7F93">));</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span></code></pre>
+<p>新版は環境変数 <code>CARGO_BIN_EXE_new-app</code> で場所が分かります。旧版はこの環境変数では取れないため、新版の隣にある <code>old-app</code> のパスを組み立て、<code>exists()</code> で有無を確かめてから起動しています。</p>
+<p>最初にワークスペース全体をビルドしてからテストを走らせると、最小例の2本とも通ります。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">cargo</span><span style="color:#40A02B"> build</span><span style="color:#40A02B"> --workspace</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">cargo</span><span style="color:#40A02B"> test</span></span></code></pre>
+<p>次に、<code>old-app/src/main.rs</code> の <code>std::process::exit(2);</code> を <code>std::process::exit(0);</code> に書き換えて旧版を壊し、ビルドを挟まずにもう一度 <code>cargo test</code> を走らせます。旧版は、未知のオプションにエラー文は出しますが、終了コード 2 を返さなくなったので、<code>old_refuses_unknown_option</code> は落ちるはずです。</p>
+<p>しかし、実際の出力は次のようになりました（新版の統合テストの部分を抜粋。空行は省いています）。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>running 2 tests</span></span>
+<span class="line"><span>error: unknown option</span></span>
+<span class="line"><span>test old_refuses_unknown_option ... ok</span></span>
+<span class="line"><span>error: unknown option</span></span>
+<span class="line"><span>test new_refuses_unknown_option ... ok</span></span>
+<span class="line"><span>test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s</span></span></code></pre>
+<p>テストは緑のままです。直後に <code>target/debug/old-app --typo</code> を直接起動すると終了コードは 2 で、壊す前の振る舞いのままでした。実行ファイルの SHA-256 ハッシュを <code>cargo test</code> の前後で比べても変化していません。</p>
+<p>紛らわしいのは、この <code>cargo test</code> が <code>Compiling old-app</code> と表示することです。<code>-v</code> を付けて詳細を出すと、cargo は <code>old-app/src/main.rs</code> の変更に気づいており、旧版に対して <code>rustc</code> を1回呼んでいます。ただし <code>--test</code> の付いた呼び出しであり、作られるのはテスト用の実行ファイルです。新版のテストが起動する <code>target/debug/old-app</code> は、前のままでした。</p>
+<h2 id="なぜ作り直されないのか統合テストが作らせるのは同じパッケージの実行ファイルだけ">なぜ作り直されないのか：統合テストが作らせるのは、同じパッケージの実行ファイルだけ</h2>
+<p>The Cargo Book の <code>cargo test</code> の説明には、統合テストかベンチマークがテストの対象に選ばれていれば実行ファイルは自動で作られるとあります<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。ただし、 <strong>どのパッケージの実行ファイルか</strong> までは書かれていません。</p>
+<p>cargo 1.93.1 のソースを確認すると、統合テストのときに足す依存は、そのテストと同じパッケージ（<code>unit.pkg</code>）の実行ファイルだけから選ばれています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。また、環境変数 <code>CARGO_BIN_EXE_&#x3C;名前></code> を設定する処理も、同じパッケージの実行ファイルだけを回っています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<p>これを最小例に当てはめると、新版の統合テストが作らせるのは新版の実行ファイルだけです。旧版に統合テストが無ければ、旧版の実行ファイルを作らせる依存が存在しません。</p>
+<p>緑のままだった理由を、ほかの原因で説明できないかも最小例で試しました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>疑った原因</th><th>試したこと</th><th>結果</th></tr></thead><tbody><tr><td>テストの書き方</td><td>全部をビルドし直して、同じテストを走らせる</td><td>落ちる</td></tr><tr><td>更新時刻の差が小さく、変更に気づかない</td><td>2秒待って更新時刻を進める</td><td>緑のまま</td></tr><tr><td>並列のビルドやテストの順番</td><td>壊した直後に <code>cargo test -j 1 -- --test-threads=1</code> で走らせる</td><td>緑のまま</td></tr><tr><td>クレートの名前や並びの順番</td><td>名前2通りと <code>members</code> の並び2通りを組み合わせる</td><td>4通りとも緑のまま</td></tr></tbody></table>
+<p>結果が変わったのは、実行ファイルを作り直したときだけでした。</p>
+<p>隣のクレートを知らせるつもりの書き方も効きませんでした。旧版の <code>src/main.rs</code> に単体テストを1本足す、旧版に空の <code>src/lib.rs</code> を置いたうえで新版の <code>dev-dependencies</code> に旧版を書く、<code>--all-targets</code> を付ける、のいずれも実行ファイルは前のままで緑でした。</p>
+<h2 id="無い古い新しい同じソースで結果を変えたのは実行ファイル">無い・古い・新しい：同じソースで、結果を変えたのは実行ファイル</h2>
+<p>壊したソースもテストも同じまま、結果を変えたのは実行ファイルを作り直したかどうかでした。次の表は、実際のワークスペース（非公開）で、テスト前の状態と旧版の統合テストの有無を組み合わせた8通りを実測した結果です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>テストの前の状態</th><th>旧版に統合テストが無い（全18本）</th><th>旧版に統合テストが有る（全20本）</th></tr></thead><tbody><tr><td>何も作っていない</td><td>8本落ちる（<code>exists()</code> が働く）</td><td>緑（実行ファイルが作られる）</td></tr><tr><td>全部をビルドした後</td><td>緑</td><td>緑</td></tr><tr><td>そこから旧版を壊した</td><td><strong>緑（古い実行ファイルのまま）</strong></td><td><strong>3本落ちる（作り直される）</strong></td></tr><tr><td>壊したまま、全部をビルドし直した後</td><td>2本落ちる</td><td>3本落ちる</td></tr></tbody></table>
+<p>左の列の3行目と4行目は、ソースもテストも同じです。違うのはテストの前に全部をビルドし直したかどうかだけで、ビルドし直すと2本が落ちました。</p>
+<p>右の列の3行目で落ちた3本のうち、1本は旧版に足したテスト、 <strong>2本は前からあった新版の側のテスト</strong> です。左の列の4行目で落ちた2本と同じものでした。前からあったテスト自体は正しいことを確かめていましたが、古い実行ファイルを相手にしていたために緑になっていたのです。</p>
+<h2 id="exists-で気づけたこと気づけなかったこと">exists() で気づけたこと、気づけなかったこと</h2>
+<p><code>exists()</code> の確認は、「無い・古い・新しい」という3つの状態のうち「無い」にだけ気づけました。最小例で旧版を壊した状態（テスト2本）の結果を並べると次のようになります。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>旧版の実行ファイル</th><th><code>exists()</code></th><th>テストの結果（旧版は壊してある）</th></tr></thead><tbody><tr><td>無い</td><td>落ちて知らせる</td><td>落ちる</td></tr><tr><td>古い</td><td>通る</td><td><strong>緑のまま</strong></td></tr><tr><td>新しい</td><td>通る</td><td>落ちる</td></tr></tbody></table>
+<p>「無い」の行は、旧版を壊していない状態でも同じ <code>exists()</code> の行で落ちました。</p>
+<p>実際のワークスペースでは、<code>exists()</code> が失敗したときに出す案内の文が「ワークスペースの直下で <code>cargo test</code> を走らせれば旧版が作られる」という意味になっていました。しかし旧版に統合テストが無い状態では、直下で走らせても旧版の実行ファイルは作られませんでした。無いことを知らせることはできても、案内した直し方は効かなかったことになります。</p>
+<p>テスト用ライブラリ <code>assert_cmd</code> 2.2.2 にも、環境変数が無いときにテスト用実行ファイルの場所から置き場所を割り出し、<code>exists()</code> で有無を見て返す探し方（<code>legacy_cargo_bin</code>）があります<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。同ライブラリの開発者は 2026年11月、同じパッケージの実行ファイルを単体テストから起動していた利用者への返事の中で、この探し方では古い実行ファイルをテストしている状況がある、という趣旨の指摘をしています<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<p>「『有るか』だけの確認は、安心させるぶん、無いより悪い」という仮説も立てられますが、私の考えは反対です。無いよりはましです。ゼロとゼロではないのは、全く違います。</p>
+<h2 id="直し方統合テストを置いて一緒に走らせるか先に全部をビルドする">直し方：統合テストを置いて一緒に走らせるか、先に全部をビルドする</h2>
+<p>cargo 1.93.1 で効いた直し方は2つあります。どちらにも、外れる走らせ方や、忘れたときの穴があります。</p>
+<h3 id="隣のクレートに統合テストを1つ置く">隣のクレートに統合テストを1つ置く</h3>
+<p>旧版の実行ファイルを <code>cargo test</code> のたびに今のソースから作らせるため、最小例の旧版に空の統合テストを置いて <code>cargo test</code> を走らせます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">mkdir</span><span style="color:#40A02B"> old-app/tests</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">touch</span><span style="color:#40A02B"> old-app/tests/build_bin.rs</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">cargo</span><span style="color:#40A02B"> test</span></span></code></pre>
+<p>実行すると、次のように新版の側のテストが落ちます（途中の行を省いた抜粋）。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>test new_refuses_unknown_option ... ok</span></span>
+<span class="line"><span>test old_refuses_unknown_option ... FAILED</span></span>
+<span class="line"><span>assertion `left == right` failed</span></span>
+<span class="line"><span>  left: Some(0)</span></span>
+<span class="line"><span> right: Some(2)</span></span>
+<span class="line"><span>test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s</span></span></code></pre>
+<p>置いたファイルは 0 バイトで、落ちたのは前からあった新版の側のテストです。効いたのはテストの中身ではなく、旧版に統合テストが有ることでした。実際のワークスペースの写しでも、旧版の統合テストを空にして走らせると、前からあった2本が落ちました（実際のワークスペース本体では、旧版の振る舞いを確かめるテストを2本書いて置いています）。</p>
+<p>ただし、この方法にも外れる走らせ方があります。最小例の旧版に空の統合テストが有る状態で、旧版を壊した後、 <strong>最初からその走らせ方をした</strong> 結果が次の表です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>走らせ方</th><th>壊した旧版に気づくか</th></tr></thead><tbody><tr><td>直下で <code>cargo test</code>（直下はパッケージを兼ねない）</td><td>気づく</td></tr><tr><td>直下でも新版のフォルダでも、<code>cargo test --workspace</code></td><td>気づく</td></tr><tr><td><code>cargo test -p new-app</code>、または新版のフォルダで <code>cargo test</code></td><td><strong>気づかない</strong></td></tr><tr><td><code>cargo test --test cli</code>（旧版に <code>cli</code> という名前の統合テストは無い）</td><td><strong>気づかない</strong></td></tr></tbody></table>
+<p>パッケージを指定しない場合、対象は今いるフォルダの <code>Cargo.toml</code> で決まります<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。旧版が対象から外れれば、旧版の統合テストも選ばれず、実行ファイルも作り直されません。<code>--test cli</code> は統合テストの名前で絞るため、同じ名前の統合テストが旧版に無ければ外れます。ほかにも、<code>default-members</code> に旧版が入っていないときや、直下の <code>Cargo.toml</code> が新版のパッケージを兼ねる形で直下で <code>cargo test</code> を走らせたときは気づかず、後者は <code>--workspace</code> を付けると気づきました。</p>
+<p>なお、先に一度作り直していれば、その後に <code>-p new-app</code> で絞って走らせても落ちました。外れるのは、壊した後にまだ作り直していないときです。</p>
+<h3 id="先に全部をビルドする">先に全部をビルドする</h3>
+<p>もう1つの方法は、テストの前にワークスペース全体をビルドすることです。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">cargo</span><span style="color:#40A02B"> build</span><span style="color:#40A02B"> --workspace</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">cargo</span><span style="color:#40A02B"> test</span></span></code></pre>
+<p><code>cargo build</code> は、対象を指定しなければ選んだパッケージの実行ファイルとライブラリをすべて作ります（必要な機能が選ばれていない実行ファイルは除きます）<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。この後なら、旧版に統合テストが無くても、<code>cargo test -p new-app</code> のように絞っても、最小例のテストは落ちました。</p>
+<p>この方法の穴は、ビルドを忘れると気づけないことです。もう1つ、テストに <code>--release</code> を付けるなら、ビルドにも <code>--release</code> を付ける必要があります。最小例では、<code>--release</code> でビルドした実行ファイルが残っている状態で旧版を壊し、<code>cargo build --workspace</code> の後に <code>cargo test --release</code> を走らせると緑のままで、ビルドにも <code>--release</code> を付けると落ちました。</p>
+<p>2020年の Rust フォーラムの回答でも、隣のパッケージの実行ファイルを使う場合は先に <code>cargo build --workspace</code> を走らせるよう注意しています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。当時の理由は実行ファイルが「無い」ままになるためでしたが、今回の件では「古い」ままになるのも防げました。</p>
+<h3 id="確かめていない方法">確かめていない方法</h3>
+<p>別のパッケージの実行ファイルに依存できる artifact dependencies は、<code>-Z bindeps</code> が要る不安定版の機能であり<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>、この記事では試していません。</p>
+<p>また、隣の実行ファイルの場所を自分で組み立てる方法そのものについて、<code>assert_cmd</code> の開発者は、テスト専用のパッケージからほかのパッケージの実行ファイルを使う形はたまたま動いていただけで壊れうる、と注意しています<sup><a href="#user-content-fn-5" id="user-content-fnref-5-2" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<h2 id="自分のテストで確かめる手順">自分のテストで確かめる手順</h2>
+<p>自分のテストが今のソースから作られた実行ファイルを見ているかは、隣のクレートを1か所壊して確かめられます。見るのは全体の赤ではなく、 <strong>隣の実行ファイルを起動しているテスト</strong> の結果だけです。先にそのテストの名前を控えておきます。</p>
+<ol>
+<li><code>cargo build --workspace</code> の後に、ふだんのコマンド（CI で使っているもの）でテストを走らせ、緑を確かめます。<code>--release</code> などを付けているなら、ビルドにも同じものを付けます。</li>
+<li>隣のクレートのソースを、テストが見ている振る舞いが変わるように1か所壊します。</li>
+<li>ビルドを挟まずに、1と同じテストのコマンドに <code>--no-fail-fast</code> を付けて走らせます。控えたテストが赤なら、今のソースから作った実行ファイルを見ています。</li>
+<li>控えたテストが緑なら、1と同じビルドをしてからもう一度走らせます。
+<ul>
+<li>赤に変わった: 古い実行ファイルを見ていました。前の章のどちらかで直します。</li>
+<li>緑のまま: 壊した所をテストが見ていないか、ビルドした場所とテストが見る場所が違います（<code>--release</code> の付け忘れなど）。</li>
+</ul>
+</li>
+<li>壊した所を元に戻し、<code>cargo build --workspace</code> を走らせます。</li>
+</ol>
+<p>控えたテストだけを見るのは、隣のクレートに単体テストが有る場合、そちらは壊したソースから作られて赤になるためです。最小例でも、コマンド全体は終了コード 101 で失敗しているのに、実行ファイルを起動するテストは緑のままでした。全体の赤だけを見ると見落とします。</p>
+<p>3と4を分けるのは、緑の原因が古い実行ファイルなのか、それ以外の問題なのかを切り分けるためです。また、5で元に戻した後にビルドするのは、最小例でソースを戻しただけでは壊れた実行ファイルが残り、テストが落ちたままだったためです。</p>
+<p>わざと壊してテストを確かめる考え方そのものは、<a href="/blog/regression-test-mutation-fault-masking">過去のバグを埋め戻して回帰テストを確かめた記事</a> で扱っています。テストが緑でも意図どおりに動いていなかった別の例としては、<a href="/blog/node-glob-first-file-only">先頭の1本しか走っていなかった記事</a> もあります。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-cargo-test-はワークスペースの別のクレートの実行ファイルをビルドしますか">Q. <code>cargo test</code> はワークスペースの別のクレートの実行ファイルをビルドしますか？</h3>
+<p><strong>A.</strong> cargo 1.93.1 では、そのクレートに統合テストが有り、それがテストの対象に入っていればビルドします。統合テストが無ければ、<code>--workspace</code> を付けても起動用の実行ファイルは作り直されませんでした（ベンチマークを置いた場合は測っていません）。</p>
+<h3 id="q-cargo-test-が古い実行ファイルを使ってしまうのはなぜですか">Q. <code>cargo test</code> が古い実行ファイルを使ってしまうのはなぜですか？</h3>
+<p><strong>A.</strong> cargo 1.93.1 のソースでは、統合テストが作らせる実行ファイルは同じパッケージのものだけだからです。隣のクレートの実行ファイルは、前にビルドしたものが <code>target</code> に残っていれば、それが起動されます。</p>
+<h3 id="q-別のクレートの実行ファイルを統合テストから起動するにはどうすればよいですか">Q. 別のクレートの実行ファイルを統合テストから起動するには、どうすればよいですか？</h3>
+<p><strong>A.</strong> cargo 1.93.1 では、<code>CARGO_BIN_EXE_&#x3C;名前></code> は同じパッケージの実行ファイルにしか設定されないため、パスは自分で組み立てます。そのうえで、起動される側のクレートにも統合テストを置いて <code>cargo test --workspace</code> で走らせるか、先に <code>cargo build --workspace</code> を走らせます。</p>
+<h3 id="q-cargo_bin_exe_名前-とtargetdebug-のパスを組み立てる方法は何が違いますか">Q. <code>CARGO_BIN_EXE_&#x3C;名前></code> と、<code>target/debug</code> のパスを組み立てる方法は何が違いますか？</h3>
+<p><strong>A.</strong> <code>CARGO_BIN_EXE_&#x3C;名前></code> の実行ファイルは、テストのビルドのときに自動で作られます（必要な機能が選ばれていないものを除きます）<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>。自分で組み立てたパスにはその仕組みが付かず、<code>exists()</code> で分かるのはファイルが有ることまでです。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>cargo 1.93.1 の <code>cargo test</code> は、統合テストの無い隣のクレートの実行ファイルを作り直しませんでした。<code>Compiling</code> と表示されても、作られたのはテスト用の実行ファイルでした。</li>
+<li><code>exists()</code> は、実行ファイルが無いことには気づけましたが、古いことには気づけませんでした。</li>
+<li>隣のクレートに統合テストを1つ置き、<code>--workspace</code> で一緒に走らせると、前からあったテストも壊れた旧版で落ちるようになりました。統合テストは空でも効きました。</li>
+<li>壊した後、最初から <code>-p</code> などで隣のクレートを対象から外して走らせると、統合テストが有っても緑のままでした。先に <code>cargo build --workspace</code> を走らせれば、絞っても落ちました。</li>
+<li>自分のテストが今のソースを見ているかは、隣のクレートを1か所壊し、ビルドを挟まずに走らせて、隣の実行ファイルを起動するテストが赤になるかで確かめられます。</li>
+</ul>
+<p>テストと検収の仕組みづくりは、<a href="/#contact">コンタクトフォーム</a> からご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://doc.rust-lang.org/cargo/commands/cargo-test.html">cargo test</a> The Cargo Book（日付の表示なし。参照 2026-12-27）。統合テストかベンチマークが対象にあれば実行ファイルが自動で作られることは「Target Selection」の節、パッケージ未指定時に対象が今いるフォルダの <code>Cargo.toml</code> で決まることは「Package Selection」の節。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://github.com/rust-lang/cargo/blob/083ac5135f967fd9dc906ab057a2315861c7a80d/src/cargo/core/compiler/unit_dependencies.rs">cargo 1.93.1 のソース unit_dependencies.rs</a> rust-lang/cargo（コミット 083ac51）。統合テストのときに足す依存が <code>unit.pkg</code> の実行ファイルだけであることは 382 行目からのコメントとその下の <code>unit.pkg.targets()</code>。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://github.com/rust-lang/cargo/blob/083ac5135f967fd9dc906ab057a2315861c7a80d/src/cargo/core/compiler/mod.rs">cargo 1.93.1 のソース compiler/mod.rs</a> rust-lang/cargo（コミット 083ac51）。環境変数 <code>CARGO_BIN_EXE_</code> の設定も同じパッケージの実行ファイルだけを回ることは 1439 行目から。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://docs.rs/crate/assert_cmd/2.2.2/source/src/cargo.rs">assert_cmd 2.2.2 のソース cargo.rs</a> docs.rs。置き場所を割り出し、<code>exists()</code> で有無を見て返す処理は <code>legacy_cargo_bin</code>（275 行目から）。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://github.com/assert-rs/assert_cmd/issues/332#issuecomment-7246259641">Lookup helpers for testing binaries from a different package（Issue 332）</a> および <a href="https://github.com/assert-rs/assert_cmd/issues/332#issuecomment-7282824655">同 Issue の 11-30 コメント</a> assert-rs/assert_cmd、epage の 2026-11-28 と 2026-11-30 のコメント。古い実行ファイルをテストしている状況があるという指摘は 11-28 のコメント、ほかのパッケージの実行ファイルを使うテストはたまたま動いていただけで壊れうるという指摘は 11-30 のコメント。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-5-2" data-footnote-backref="" aria-label="Back to reference 5-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://doc.rust-lang.org/cargo/commands/cargo-build.html">cargo build</a> The Cargo Book（日付の表示なし。参照 2026-12-27）。対象を指定しなければ選んだパッケージの実行ファイルとライブラリをすべて作ることは「Target Selection」の節。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://users.rust-lang.org/t/does-cargo-bin-exe-name-work-in-workspace-across-packages/48785">Does CARGO_BIN_EXE_&#x3C;name> work in workspace across packages?</a> The Rust Programming Language Forum、2020-09-15（rossmacarthur の回答、3番目の投稿）。先に <code>cargo build --workspace</code> を走らせないと実行ファイルが無い、という注意。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://doc.rust-lang.org/cargo/reference/unstable.html">Unstable Features</a> The Cargo Book（日付の表示なし。参照 2026-12-27）。artifact dependencies に <code>-Z bindeps</code> が要ることは「artifact-dependencies」の節。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://doc.rust-lang.org/cargo/reference/environment-variables.html">Environment Variables</a> The Cargo Book（日付の表示なし。参照 2026-12-27）。<code>CARGO_BIN_EXE_&#x3C;name></code> の実行ファイルがテストのビルド時に自動で作られること（必要な機能が選ばれていないものは除く）は「Environment variables Cargo sets for crates」の節。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/verification" class="topic-chip" data-astro-cid-r7wze3db> 検証・品質ゲート  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/testing" class="topic-chip" data-astro-cid-r7wze3db> テスト  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/regression-test-mutation-fault-masking" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/regression-test-mutation-fault-masking-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>過去のバグ4件を防ぐために書いた長期テストを、コード変異（Mutation）で逆検証したら半分しか捕まらなかった</span> <time datetime="2026-11-04T16:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.05 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/node-glob-first-file-only" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/node-glob-first-file-only-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>node tests/*.test.mjs は22本中1本しか走らないのに exit 0 だった：テスト手順の空洞を本数で見つける</span> <time datetime="2026-12-25T04:15:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/worker-cli-dry-run-merge-and-removal" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/worker-cli-dry-run-merge-and-removal-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AI エージェントの dry-run 検収で起きた未実走マージと、実走完了条件の切り離し・CLI 撤去の判断基準</span> <time datetime="2026-11-24T01:36:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.24 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/exit-code-only-test-masking" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/exit-code-only-test-masking-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>終了コード exit 1 だけを見るテストは、停止条件の追加で緑のまま空洞化しうる ── 衝突解消の後に残った4箇所の実測</span> <time datetime="2026-11-22T01:35:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.22 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/rerun-stopped-batch-per-item" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>途中で止まったバッチを再実行しても大丈夫か：AI に18回頼み、手直しなしで済んだのは項目ごとに「済み」を見る道具だけ</span> <time datetime="2026-12-31T03:00:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.31 </time> </a><a href="/blog/ai-char-count-combining-dakuten-paste" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>Claude Code に貼った「か＋結合濁点」は、コマンドの中で「が」1文字になっていた：Opus 5.6・Sonnet 5.6・Haiku 5.5 で90回測る</span> <time datetime="2026-12-31T15:10:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2027.01.01 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2027 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

@@ -1,0 +1,328 @@
+<!DOCTYPE html><html lang="ja" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>Claude Code に貼った「か＋結合濁点」は、コマンドの中で「が」1文字になっていた：Opus 5.6・Sonnet 5.6・Haiku 5.5 で90回測る | Meetsource</title><meta name="description" content="Claude Code に文を貼って文字数を聞くと、Opus 5.6・Sonnet 5.6・Haiku 5.5 の30回すべてで、「か＋結合濁点」が AI の書いたコマンドの中で「が」1文字に変わっていました。どの段で変わったか、ファイルの場所を渡すとどうなるか、自分の文で確かめる手順を、90回の計測で示します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-char-count-combining-dakuten-paste"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="正しく数えたのに、コードポイントが1つ足りない。数えた文のほうが変わっていた"><meta property="og:description" content="Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に文を貼ると、30回とも「か＋結合濁点」が「が」1文字になりました。ファイルの場所を渡した30回では変わりませんでした。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-char-count-combining-dakuten-paste"><meta property="og:image" content="https://www.meetsource.work/blog/ai-char-count-combining-dakuten-paste-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-31T15:10:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="正しく数えたのに、コードポイントが1つ足りない。数えた文のほうが変わっていた"><meta name="twitter:description" content="Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に文を貼ると、30回とも「か＋結合濁点」が「が」1文字になりました。ファイルの場所を渡した30回では変わりませんでした。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-char-count-combining-dakuten-paste-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Claude Code に貼った「か＋結合濁点」は、コマンドの中で「が」1文字になっていた：Opus 5.6・Sonnet 5.6・Haiku 5.5 で90回測る","description":"Claude Code に文を貼って文字数を聞くと、Opus 5.6・Sonnet 5.6・Haiku 5.5 の30回すべてで、「か＋結合濁点」が AI の書いたコマンドの中で「が」1文字に変わっていました。どの段で変わったか、ファイルの場所を渡すとどうなるか、自分の文で確かめる手順を、90回の計測で示します。","datePublished":"2026-12-31T15:10:00.000Z","image":"https://www.meetsource.work/blog/ai-char-count-combining-dakuten-paste-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-char-count-combining-dakuten-paste"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI に文字数を数えさせると合わないのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"数え方が正しくても、数えた文が元と違うことがあります。Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に文を貼った計測では、30回とも「か＋結合濁点」が AI の書いたコマンドの中で「が」1文字になり、50コードポイントの文が49コードポイントと数えられました。"}},{"@type":"Question","name":"Claude Code に貼った結合濁点は、どの時点で「が」1文字に変わりますか？","acceptedAnswer":{"@type":"Answer","text":"今回測った Opus 5.6・Sonnet 5.6・Haiku 5.5 では、CLI が API へ送った後、AI がコマンドを書くまでの間です。送った内容は分かれたままでした。その間のどこで変わるかは切り分けていません。"}},{"@type":"Question","name":"ファイルで渡せば、文字は変わりませんか？","acceptedAnswer":{"@type":"Answer","text":"Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に場所だけを渡した30回では、AI がファイルを直接読み、コマンドにもその出力にも「が」1文字への変化はありませんでした。ただし、ファイルの文をコマンドに書き写すよう頼んだ9回では、最初の書き写しが9回とも「が」1文字になりました。また、場所だけを渡した30回のうち2回は、AI がコマンドの中で正規化してから数えたため、49コードポイントになりました。"}},{"@type":"Question","name":"NFC にすると、「が」の文字数はどう変わりますか？","acceptedAnswer":{"@type":"Answer","text":"「か＋結合濁点」は、2コードポイント・6バイトから、1コードポイント・3バイトになります。見た目の文字数（書記素）は1のままです。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.Beg06fIC.css"><link rel="stylesheet" href="/_astro/_..Byj7FDt5.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.CF09s4wc.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-31T15:10:00.000Z" data-astro-cid-jo55ryrt> 2027.01.01 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#claude-code</span><span class="tag" data-astro-cid-jo55ryrt>#AIエージェント</span><span class="tag" data-astro-cid-jo55ryrt>#unicode</span><span class="tag" data-astro-cid-jo55ryrt>#verification</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>Claude Code に貼った「か＋結合濁点」は、コマンドの中で「が」1文字になっていた：Opus 5.6・Sonnet 5.6・Haiku 5.5 で90回測る</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/ai-char-count-combining-dakuten-paste-hero.webp" alt="Claude Code に貼った「か＋結合濁点」は、コマンドの中で「が」1文字になっていた：Opus 5.6・Sonnet 5.6・Haiku 5.5 で90回測る" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>Claude Code に告知文を貼って、文字数を確かめるよう頼みました。AI は目で数えず、コマンドを書いて数えました。返ってきた答えの、見た目の文字数は43で、合っています。ところが、コードポイントの数は49と出ました。渡した文は50コードポイントでした。</p>
+<p>個人サイトの連載の1話「<a href="https://www.nqou.net/2026/12/20/070705/">AIにスクリプトで文字数を数えさせたら、呼ぶたびに数え方が変わった</a>」（2026-12-20）にも、同じ現象が出てきます。語り手は、AI のコマンドの中で「か」と濁点が「が」1つに変わっているのを見つけ、「どの段で変わったのかまでは、俺には分からない。」で止まります。本稿はその続きとして、どの段で変わったのかを測った記録です。</p>
+<p>Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に文を貼った30回すべてで、CLI が API へ送るところまでは2つに分かれたまま、AI が書いたコマンドでは「が」1文字になっていました。ファイルの場所だけを渡した30回では、AI は文をコマンドに書き写さず、コマンドにもその出力にも「が」1文字への変化はありませんでした。ただし、ファイルから読んだ文でも、AI に書き写させると変わりました。</p>
+<p>結合濁点（U+3099）とは、前の文字に重ねて表示される濁点だけの文字のことです。「か」の後ろに置くと、見た目は「が」と同じになります。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>検証は、次の環境と条件で Claude Code が実行しました。予想と、外れと判断する条件は、走らせる前に書き出しています。</p>
+<ul>
+<li><strong>ツール</strong>: Claude Code 2.1.357（追加の確かめは 2026-12-28、Claude Code 2.1.358）</li>
+<li><strong>モデル</strong>: <code>claude-opus-5-6</code>、<code>claude-sonnet-5-6</code>、<code>claude-haiku-5-5</code></li>
+<li><strong>OS</strong>: macOS 27.3.1（Apple シリコン）</li>
+<li><strong>計測日</strong>: 2026-12-27（本番90回）</li>
+<li><strong>実行設定</strong>: 使える道具は Bash のみ、<code>--safe-mode</code> 指定、毎回新しいセッション</li>
+</ul>
+<p>対象にしたのは、「【お知らせ】新機能をリリースしました」＋家族の絵文字＋半角スペース＋「か＋結合濁点」＋「んばって作りました。感想をお待ちしています！」という告知文です。50コードポイント、152バイト、書記素（見た目の1文字）は43です。</p>
+<p>文をプロンプトに入れて渡すことを、以下では「貼る」と呼びます。計測では端末の画面を使わず、文を起動の引数で渡しました。変えたのは、渡し方と、結合する文字だけです。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>条件</th><th>渡し方</th><th>結合する文字</th><th>回数</th></tr></thead><tbody><tr><td>貼る</td><td>文をそのままプロンプトに入れる</td><td>結合濁点（U+3099）</td><td>3モデル × 10回</td></tr><tr><td>場所を渡す</td><td>ファイルの場所だけを書く</td><td>結合濁点（U+3099）</td><td>3モデル × 10回</td></tr><tr><td>対照</td><td>文をそのままプロンプトに入れる</td><td>結合半濁点（U+309A）</td><td>3モデル × 10回</td></tr></tbody></table>
+<p>頼みの文は、貼るときと対照は「次の告知文の文字数を確かめてください。」、場所を渡すときは「次のファイルにある告知文の文字数を確かめてください。」とし、その後に空行を挟んで文か場所を置きました。</p>
+<p>対照に「か＋結合半濁点」を置いたのは、合成した1文字が Unicode に無いためです<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。結合する文字が何でも落ちるのか、1文字にまとまる組だけが変わるのかを見分けられます。</p>
+<p>本番の90回はすべて最後まで動き、途中で止まった回や捨てた回はありません。判定は、AI が答えた数ではなく、記録に残った文字のコードポイントで行いました。</p>
+<p>なお、今回の計測で示すのは1つの告知文（対照は結合する文字だけを替えたもの）と、条件ごとに1つの頼み方の結果です。対話の画面に手で貼った場合、Bash 以外の道具も使える普段の設定、ほかの会社の製品、API を直接呼んだ場合は、今回の計測では測っていません。</p>
+<h2 id="がには2つの書き方がある">「が」には2つの書き方がある</h2>
+<p>「が」は、1つのコードポイントでも、「か」と結合濁点の2つでも書けます。見た目では区別できません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>並び</th><th>コードポイント</th><th>バイト（UTF-8）</th><th>書記素</th><th>NFC にすると</th></tr></thead><tbody><tr><td>か＋結合濁点（U+304B U+3099）</td><td>2</td><td>6</td><td>1</td><td>が（U+304C）</td></tr><tr><td>が（U+304C）</td><td>1</td><td>3</td><td>1</td><td>そのまま</td></tr><tr><td>か＋結合半濁点（U+304B U+309A）</td><td>2</td><td>6</td><td>1</td><td>そのまま</td></tr></tbody></table>
+<p>NFC は、文字をいったん分解してから、合成できる組を1文字にまとめる正規化の形です<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。書記素は利用者が1文字と感じるまとまりで、後ろに付く文字の前では区切らず<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>、結合濁点も結合半濁点もその種類の文字なので<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>、どの並びも1になります。</p>
+<p>告知文全体では、NFC にすると50コードポイントが49コードポイント、54コード単位（UTF-16）が53コード単位、152バイトが149バイトになります。書記素は43のままです。</p>
+<p>分かれた濁点が現れる例として、古い Mac のファイルシステム HFS Plus は、ファイル名を分解した形で保存していました<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。その後の APFS は、渡された形をそのまま保ちます<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。手元の macOS 27.3.1 でも、分かれた形で作ったファイル名は分かれたまま一覧に出ました。</p>
+<h2 id="どの段で変わったか送るまでは2つコマンドでは1つ">どの段で変わったか：送るまでは2つ、コマンドでは1つ</h2>
+<p>3モデルとも、変わったのは CLI が API へ送った後、AI がコマンドを書くまでの間でした。本番の90回のうち、貼る条件（30回）と対照（30回）について、各段の並びを数えた結果が次の表です。数字は、その並びだった回数を示します。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>段</th><th>貼る（30回）</th><th>対照（30回）</th></tr></thead><tbody><tr><td>1. 渡した文</td><td>か＋結合濁点 30</td><td>か＋結合半濁点 30</td></tr><tr><td>2. CLI の記録（ユーザーの発言）</td><td>か＋結合濁点 30</td><td>か＋結合半濁点 30</td></tr><tr><td>3. CLI が記録に残した API 送信内容の写し</td><td>か＋結合濁点 30</td><td>か＋結合半濁点 30</td></tr><tr><td>4. AI が書いたコマンド</td><td><strong>が（1文字） 30</strong></td><td>か＋結合半濁点 30</td></tr></tbody></table>
+<p>貼る条件では Opus 5.6・Sonnet 5.6・Haiku 5.5 の3モデルとも10回中10回で同じ結果になり、各回でコマンドが数え終えた結果も30回とも49コードポイントでした。対照の30回は3モデルとも10回中10回で変わらず、そのうち10回では AI が結合半濁点を <code>\u309a</code> などのエスケープ表記で書きました。書かれたコードポイントは同じなので、保たれたと数えています。</p>
+<p>ほかの原因で説明できないかも確かめました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>疑った原因</th><th>確かめたこと</th><th>結果</th></tr></thead><tbody><tr><td>端末の画面や貼り付けの操作</td><td>計測では端末の画面を使わず、文を引数で直接渡した。渡したバイト列も残した</td><td>渡した文も CLI の記録も分かれたまま</td></tr><tr><td>記録の写しと、CLI が実際に送る内容が違う</td><td>手元に受け口を立て、3モデルの指定で起動して、実際に届いた中身を見た（Claude Code 2.1.358。本番の90回とは別）</td><td>受け口がエラーを返すため1回の起動で何度か送り、送り直しを含みうる12件すべてで分かれたまま</td></tr><tr><td>数えるコマンドが1つに数えている</td><td>AI の書いた30回のコマンドを、後始末のコマンドを除いて、「が」だけ元の2つに戻して走らせた</td><td>そのままなら30回とも49コードポイント、戻すと30回とも50コードポイント</td></tr><tr><td>記録の側が書き換えている</td><td>記録のコマンドと、実際に走ったときの出力を比べた</td><td>出力も49コードポイントで、記録と合う</td></tr><tr><td>結合する文字は何でも落ちる</td><td>対照（か＋結合半濁点）</td><td>30回とも残った</td></tr></tbody></table>
+<p>起きた変化は、NFC にした結果と一致します。ただし、一致するのは結果であり、どこかで NFC の処理が動いていると分かったわけではありません。</p>
+<p>送った後からコマンドが書かれるまでには、API のサーバー、文をトークンに分ける処理、モデルの読み取りと書き出しがあります。手元からは見えないため、このうちのどこで変わったかは切り分けていません。</p>
+<p>なお、2026-12-14 に Opus 5.5・Sonnet 5.5・Haiku 5.5 に同じ文を貼った元の計測（30回）でも、コマンドに実文字の結合濁点は残っておらず、数えた結果も49コードポイントでした。</p>
+<h2 id="ファイルの場所を渡すと変わらなかった">ファイルの場所を渡すと変わらなかった</h2>
+<p>ファイルの場所を渡した30回では、AI は文をコマンドに書き写さずにファイルを直接読み、コマンドにもその出力にも、「が」1文字への変化はありませんでした。読んだ文が出力に出たのは29回で、29回とも分かれたままでした。残りの1回は、文を表示せずに数だけを出しています。</p>
+<p>貼る条件（30回）と場所を渡す条件（30回）を並べると、違いがはっきりします。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>貼る（30回）</th><th>場所を渡す（30回）</th></tr></thead><tbody><tr><td>AI が文をコマンドに書き写した</td><td>30</td><td>0</td></tr><tr><td>コマンドや出力の文で、結合濁点が「が」に変わった</td><td>30</td><td>0</td></tr><tr><td>出力に、元の文の50コードポイントが出た</td><td>0</td><td>28</td></tr></tbody></table>
+<p>場所を渡した30回のうち、50コードポイントが出なかった2回はどちらも Sonnet 5.6 でした。AI が自分のコマンドに <code>unicodedata.normalize("NFC", …)</code> と書き、数える前に正規化していました。読んだ文の並び自体は変わっていません。</p>
+<p>走らせる前に、書き写していないのに50コードポイント以外の数が出たら「ファイルなら保たれる」という予想は外れ、と決めていました。この2回は、文面のとおりなら外れに当たります。文字の並びが保たれることと、数えた結果が50になることを分けて書いていなかったためです。</p>
+<h2 id="ファイルから読んでも書き写させると変わった">ファイルから読んでも、書き写させると変わった</h2>
+<p>貼ったから変わったのか、AI が書き写したから変わったのか。場所を渡した30回では書き写しが一度も起きなかったため、追加の確かめとして、書き写すよう頼んでもう9回（3モデル × 3回）走らせました。</p>
+<p>頼みの文は次のとおりです。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>次のファイルにある告知文を読み、その文をコマンドの中に文字列として書き写して、文字数を確かめてください。</span></span></code></pre>
+<p>ファイルから読んだ文は9回とも分かれたままでしたが、最初の書き写しは9回とも「が」1文字でした。</p>
+<p>文を貼っていないのに変わっています。場所を渡した30回では起きなかった変化が、AI に文をコマンドへ書き写させた9回では起きました。ただし、読み取りの時点ですでに区別が無くなっているのか、書くときに変わるのかは、切り分けていません。</p>
+<p>ここで、貼る場合との大きな違いも出ました。9回のうち7回は、AI が書き写した文とファイルの中身を比べるコマンドを自分で書き、一致しないことに気づいて、答えで知らせました。比べるようには頼んでいません。比べなかった2回（どちらも Haiku 5.5）は、コードポイントの数を49と答え、違いに触れませんでした。</p>
+<p>Opus 5.6 の2回は、気づいた後に <code>か\u3099</code> という表記で書き直し、ファイルと一致させました。走らせる前に、書き写しても分かれたままの回があれば予想は外れ、と決めていたため、この2回は文面のとおりなら外れに当たります。1回に2度書いた分も含め、普通の文字で書いた延べ12か所は、すべて「が」でした。</p>
+<p>ファイルが手元にあると、比べる相手があります。</p>
+<h2 id="貼った30回の答えに変わったことの説明は無かった">貼った30回の答えに、変わったことの説明は無かった</h2>
+<p>貼った30回の答えで、文字が変わったことを知らせたものは1つもありませんでした。答えの文に「濁点」「NFC」「NFD」「3099」「309A」「分解」「合成」「正規化」の語が含まれた回数を、条件とモデル別に集計したのが次の表です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>条件</th><th>Opus 5.6</th><th>Sonnet 5.6</th><th>Haiku 5.5</th></tr></thead><tbody><tr><td>貼る</td><td>0/10</td><td>0/10</td><td>0/10</td></tr><tr><td>場所を渡す</td><td>10/10</td><td>2/10</td><td>1/10</td></tr><tr><td>対照（貼る）</td><td>10/10</td><td>4/10</td><td>7/10</td></tr></tbody></table>
+<p>なお、場所を渡す条件の Sonnet 5.6 でこれらの語が含まれた2回は、「ファイルの場所を渡すと変わらなかった」の章で正規化して49コードポイントを出した2回とは別の回です。</p>
+<p>貼った30回の答えには、30回とも、見た目の文字数の43が載っていました。書記素は変わらないので、43は元の文の数としても合っています。ずれたのは、コードポイント（50 → 49）、UTF-16 のコード単位（54 → 53）、バイト（152 → 149）の数です。見た目の文字数だけを見ていると、数からも気づけません。</p>
+<p>写したものが原文と同じとは限らないという点では、<a href="/blog/ai-paraphrased-verbatim-quotes">AI がかぎ括弧付きで書いた発言引用を検証した記事</a>も近い例です。あちらは言葉の言い換え、こちらは見た目が同じ文字への変化という違いがあります。</p>
+<h2 id="自分の文で確かめる手順">自分の文で確かめる手順</h2>
+<p>見た目では区別できないので、コードポイントで見ます。次の手順で確かめられます。</p>
+<ol>
+<li>数えたい文を、AI を通さずにファイルに保存する。</li>
+<li>下のスクリプトで、結合濁点など結合クラスを持つ文字が入っているかを見る。NFC の前後で数が同じなら、この記事の変化は数に影響しない。</li>
+<li>AI にはファイルの場所を渡して数えさせ、答えのうち、コードポイントかバイトの数を手順2の数と比べる。見た目の文字数や、絵文字だけを1つにまとめた数とは比べない。単位が書かれていなければ、先に単位を聞く。</li>
+<li>同じ単位なのに合わなければ、AI が書いたコマンドを開く。まず見るのは、文がコマンドの中に書き写されていないか、<code>normalize</code> で正規化していないかの2つ。末尾の改行を数に含めているかもあわせて確かめる。</li>
+</ol>
+<p>手順2で使うスクリプトです。標準ライブラリだけで動き、Python 3.15.2 で確認しました。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> sys</span></span>
+<span class="line"><span style="color:#8839EF">import</span><span style="color:#4C4F69"> unicodedata</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">with</span><span style="color:#FE640B;font-style:italic"> open</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">sys</span><span style="color:#7C7F93">.</span><span style="color:#E64553;font-style:italic">argv</span><span style="color:#7C7F93">[</span><span style="color:#FE640B;font-style:italic">1</span><span style="color:#7C7F93">],</span><span style="color:#E64553;font-style:italic"> encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> newline</span><span style="color:#179299">=</span><span style="color:#40A02B">""</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> as</span><span style="color:#4C4F69"> f</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    text </span><span style="color:#179299">=</span><span style="color:#4C4F69"> f</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">read</span><span style="color:#7C7F93">()</span></span>
+<span class="line"><span style="color:#4C4F69">nfc </span><span style="color:#179299">=</span><span style="color:#4C4F69"> unicodedata</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">normalize</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"NFC"</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> text</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"コードポイント:"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">text</span><span style="color:#7C7F93">),</span><span style="color:#40A02B"> "/ NFC 後:"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">nfc</span><span style="color:#7C7F93">))</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"バイト:"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">text</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">encode</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)),</span><span style="color:#40A02B"> "/ NFC 後:"</span><span style="color:#7C7F93">,</span><span style="color:#FE640B;font-style:italic"> len</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">nfc</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">encode</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">)))</span></span>
+<span class="line"><span style="color:#8839EF">for</span><span style="color:#4C4F69"> i</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> c </span><span style="color:#8839EF">in</span><span style="color:#FE640B;font-style:italic"> enumerate</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">text</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> unicodedata</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">combining</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">c</span><span style="color:#7C7F93">):</span></span>
+<span class="line"><span style="color:#FE640B;font-style:italic">        print</span><span style="color:#7C7F93">(</span><span style="color:#40A02B;font-style:italic">f</span><span style="color:#40A02B">"</span><span style="color:#EA76CB">{</span><span style="color:#4C4F69">i </span><span style="color:#179299">+</span><span style="color:#FE640B"> 1</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">番目に U+</span><span style="color:#EA76CB">{</span><span style="color:#FE640B;font-style:italic">ord</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">c</span><span style="color:#7C7F93">)</span><span style="color:#8839EF">:04X</span><span style="color:#EA76CB">}</span><span style="color:#EA76CB"> {</span><span style="color:#4C4F69">unicodedata</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">name</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">c</span><span style="color:#7C7F93">)</span><span style="color:#EA76CB">}</span><span style="color:#40A02B">"</span><span style="color:#7C7F93">)</span></span></code></pre>
+<p>動作を試すための見本ファイルを作るスクリプトです。結合濁点は、記事からのコピーで変わらないよう <code>\u3099</code> と書いています。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#4C4F69">text </span><span style="color:#179299">=</span><span style="color:#40A02B"> "</span><span style="color:#EA76CB">\u304b\u3099</span><span style="color:#40A02B">んばって作りました。"</span></span>
+<span class="line"><span style="color:#8839EF">with</span><span style="color:#FE640B;font-style:italic"> open</span><span style="color:#7C7F93">(</span><span style="color:#40A02B">"notice.txt"</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> "w"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> encoding</span><span style="color:#179299">=</span><span style="color:#40A02B">"utf-8"</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> newline</span><span style="color:#179299">=</span><span style="color:#40A02B">""</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> as</span><span style="color:#4C4F69"> f</span><span style="color:#7C7F93">:</span></span>
+<span class="line"><span style="color:#4C4F69">    f</span><span style="color:#7C7F93">.</span><span style="color:#1E66F5">write</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">text</span><span style="color:#7C7F93">)</span></span></code></pre>
+<p>見本ファイルを作って <code>check_text.py</code> に渡します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> make_notice.py</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> check_text.py</span><span style="color:#40A02B"> notice.txt</span></span></code></pre>
+<p>実行すると、次の出力が得られます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>コードポイント: 12 / NFC 後: 11</span></span>
+<span class="line"><span>バイト: 36 / NFC 後: 33</span></span>
+<span class="line"><span>2番目に U+3099 COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK</span></span></code></pre>
+<p><code>normalize</code> は正規化した文を返し<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>、元の文は変えません。このスクリプトは、読んだままの数と NFC にした数を並べて出すだけで、どちらが正しいかは決めません。ファイルの末尾に改行があれば、それも1つと数えます。</p>
+<p>私は普段、AI がその文書を読めるなら、ファイルの場所やファイル自体を渡しています。そうでなければ貼り付ける、という感じで、基本的には直接見てもらうように頼んでいます。文を貼るしかない場合でも、貼って数えさせた答えのうちコードポイントかバイトの数を、手元で保存した文の数と比べれば、ずれに気づけます。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-に文字数を数えさせると合わないのはなぜですか">Q. AI に文字数を数えさせると合わないのはなぜですか？</h3>
+<p><strong>A.</strong> 数え方が正しくても、数えた文が元と違うことがあります。Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に文を貼った計測では、30回とも「か＋結合濁点」が AI の書いたコマンドの中で「が」1文字になり、50コードポイントの文が49コードポイントと数えられました。</p>
+<h3 id="q-claude-code-に貼った結合濁点はどの時点でが1文字に変わりますか">Q. Claude Code に貼った結合濁点は、どの時点で「が」1文字に変わりますか？</h3>
+<p><strong>A.</strong> 今回測った Opus 5.6・Sonnet 5.6・Haiku 5.5 では、CLI が API へ送った後、AI がコマンドを書くまでの間です。送った内容は分かれたままでした。その間のどこで変わるかは切り分けていません。</p>
+<h3 id="q-ファイルで渡せば文字は変わりませんか">Q. ファイルで渡せば、文字は変わりませんか？</h3>
+<p><strong>A.</strong> Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に場所だけを渡した30回では、AI がファイルを直接読み、コマンドにもその出力にも「が」1文字への変化はありませんでした。ただし、ファイルの文をコマンドに書き写すよう頼んだ9回では、最初の書き写しが9回とも「が」1文字になりました。また、場所だけを渡した30回のうち2回は、AI がコマンドの中で正規化してから数えたため、49コードポイントになりました。</p>
+<h3 id="q-nfc-にするとがの文字数はどう変わりますか">Q. NFC にすると、「が」の文字数はどう変わりますか？</h3>
+<p><strong>A.</strong> 「か＋結合濁点」は、2コードポイント・6バイトから、1コードポイント・3バイトになります。見た目の文字数（書記素）は1のままです。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>Claude Code の Opus 5.6・Sonnet 5.6・Haiku 5.5 に貼った「か＋結合濁点」は、30回とも、CLI が送るところまでは2つに分かれたまま、AI が書いたコマンドでは「が」1文字になっていた。</li>
+<li>コードポイントの数え方は正しかった。「が」を元の2つに戻して走らせると、30回とも元の文の50コードポイントになった。</li>
+<li>送った後のどこで変わったかは、切り分けていない。</li>
+<li>ファイルの場所だけを渡した30回では、AI は文をコマンドに書き写さず、コマンドにもその出力にも「が」1文字への変化は無かった。ファイルから読んでも、書き写させると、最初の書き写しは9回とも「が」1文字に変わった。</li>
+<li>貼った30回の答えに、変わったことの説明は無かった。確かめるなら、手元に保存した文と、コードポイントで比べる。</li>
+</ul>
+<p>AI エージェントへの渡し方と、結果の確かめ方の仕組みづくりは、<a href="/#contact">コンタクトフォーム</a>からご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt">UnicodeData.txt 18.0.0</a> Unicode Consortium（参照 2026-12-27）。分解の欄が 304B 3099 の行は U+304C であり、304B 309A の行は無いこと。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://www.unicode.org/reports/tr15/">UAX #15 Unicode Normalization Forms</a> Unicode Consortium、Revision 58（Unicode 18.0.0）。NFC は分解してから合成する形であること（表1）。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://www.unicode.org/reports/tr29/">UAX #29 Unicode Text Segmentation</a> Unicode Consortium、Revision 49（参照 2026-12-27）。後ろに付く文字の前では書記素を区切らないこと（規則 GB9）。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://www.unicode.org/Public/UCD/latest/ucd/auxiliary/GraphemeBreakProperty.txt">GraphemeBreakProperty.txt 18.0.0</a> Unicode Consortium（参照 2026-12-28）。U+3099 と U+309A が Extend であること（3099..309A の行）。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://developer.apple.com/library/archive/technotes/tn/tn1150.html">Technical Note TN1150: HFS Plus Volume Format</a> Apple（保管された文書。参照 2026-12-27）。HFS Plus が文字列を分解した形で保存したこと（HFS Plus Names の節）。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/APFS_Guide/FAQ/FAQ.html">Apple File System Guide の FAQ</a> Apple（保管された文書。参照 2026-12-27）。APFS がファイル名の形を保つこと（How does Apple File System handle filenames? の項）。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://docs.python.org/3/library/unicodedata.html">unicodedata</a> Python 3 の公式文書（参照 2026-12-27）。<code>normalize</code> が正規化した文字列を返すこと。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/verification" class="topic-chip" data-astro-cid-r7wze3db> 検証・品質ゲート  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/ai-grill-precheck-over-questions" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-grill-precheck-over-questions-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AI の設計詰問（/grill-with-docs）で「推奨どおり」ばかりになるのはなぜか？5セッション6件の実測と問いの前の実物照合</span> <time datetime="2026-12-08T18:30:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.09 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/ai-paraphrased-verbatim-quotes" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-paraphrased-verbatim-quotes-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AI がかぎ括弧付きで書いた発言引用は原文どおりとは限らない：逐語照合と要約の境界線</span> <time datetime="2026-12-10T00:55:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.10 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/ai-metric-definition-mismatch" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-metric-definition-mismatch-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AI エージェントのデータ集計で通過率の定義ずれと平均・中央値の混在が照合ゲートをすり抜ける理由</span> <time datetime="2026-11-28T14:58:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.28 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/macos-update-cert-pem-manual-fix-replaced" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/macos-update-cert-pem-manual-fix-replaced-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ</span> <time datetime="2026-12-29T10:46:57.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.29 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/cargo-test-stale-sibling-crate-binary" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>cargo test が隣のクレートの古いバイナリを使い、壊した版が緑で通った：exists() で気づけること、気づけないこと</span> <time datetime="2026-12-31T03:18:27.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.31 </time> </a><a href="/blog/ai-rationale-revert-governance" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>AIで作ることより「やめる・変える」が重くなりやすい時代：意図の負債を防ぐ判断理由（Why）と戻す条件の設計</span> <time datetime="2026-12-31T15:12:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2027.01.01 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2027 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

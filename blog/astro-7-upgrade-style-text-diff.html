@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="ja" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>Astro 4 → 7 の更新で、ビルドは通るのに空白とぼかしが消える：全ページを旧版と比べて見つかる崩れ、見つからない崩れ | Meetsource</title><meta name="description" content="Astro 7 に上げると、改行をはさんだ要素の間の空白と、backdrop-filter の標準の行が消えることがあります。どちらもビルドは成功したままです。全201ページを旧版と比べ、計算後のスタイル・見える文字・画像のどの比較がどの崩れを見つけたかを実測し、自分のサイトで試せるスクリプトと手順にまとめました。"><link rel="canonical" href="https://www.meetsource.work/blog/astro-7-upgrade-style-text-diff"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="設定を1つ外した版は、201ページのスタイルの差が0件。それでも1ページで語がくっついていた"><meta property="og:description" content="Astro を 4 から 7 へ上げるとき、既定値の変更を止めないと、ビルドは通ったまま背景のぼかしと語の間の空白が消えました。スタイル・文字・画像の3つの比較が、それぞれ何を見つけたかの記録です。"><meta property="og:url" content="https://www.meetsource.work/blog/astro-7-upgrade-style-text-diff"><meta property="og:image" content="https://www.meetsource.work/blog/astro-7-upgrade-style-text-diff-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-29T03:09:24.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="設定を1つ外した版は、201ページのスタイルの差が0件。それでも1ページで語がくっついていた"><meta name="twitter:description" content="Astro を 4 から 7 へ上げるとき、既定値の変更を止めないと、ビルドは通ったまま背景のぼかしと語の間の空白が消えました。スタイル・文字・画像の3つの比較が、それぞれ何を見つけたかの記録です。"><meta name="twitter:image" content="https://www.meetsource.work/blog/astro-7-upgrade-style-text-diff-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Astro 4 → 7 の更新で、ビルドは通るのに空白とぼかしが消える：全ページを旧版と比べて見つかる崩れ、見つからない崩れ","description":"Astro 7 に上げると、改行をはさんだ要素の間の空白と、backdrop-filter の標準の行が消えることがあります。どちらもビルドは成功したままです。全201ページを旧版と比べ、計算後のスタイル・見える文字・画像のどの比較がどの崩れを見つけたかを実測し、自分のサイトで試せるスクリプトと手順にまとめました。","datePublished":"2026-12-29T03:09:24.000Z","image":"https://www.meetsource.work/blog/astro-7-upgrade-style-text-diff-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/astro-7-upgrade-style-text-diff"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Astro 7 に上げたら単語の間の空白が消えたのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"compressHTML の既定が 'jsx' に変わり、要素の前後の改行が空白ごと消えるようになったためです。astro.config.mjs に compressHTML: true と書けば、前の扱いに戻ります。"}},{"@type":"Question","name":"ビルド後に backdrop-filter が消えて -webkit- だけ残る原因は何ですか？","acceptedAnswer":{"@type":"Answer","text":"標準の行を先に、-webkit- の行を後に書いた CSS を Lightning CSS 1.33.0 に通すと、標準の行が消えます。CSS を標準の1行だけにし、vite.build.cssTarget に、接頭辞が要るブラウザー（このサイトでは safari16）を含めて書くと、両方の行が出ます。"}},{"@type":"Question","name":"getComputedStyle の比較とスクリーンショットの比較は何が違いますか？","acceptedAnswer":{"@type":"Answer","text":"getComputedStyle は要素ごとの CSS の値を、スクリーンショットは撮った範囲に描かれた画素を比べます。このサイトを Chromium で比べると、ぼかしの消失は、値の比較では全201ページに出ましたが、画像では一部のページにしか出ませんでした。語の間の空白の消失は、画像には出て、値の比較には出ませんでした。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.Beg06fIC.css"><link rel="stylesheet" href="/_astro/_..Byj7FDt5.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.CF09s4wc.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-29T03:09:24.000Z" data-astro-cid-jo55ryrt> 2026.12.29 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#astro</span><span class="tag" data-astro-cid-jo55ryrt>#ssg</span><span class="tag" data-astro-cid-jo55ryrt>#testing</span><span class="tag" data-astro-cid-jo55ryrt>#troubleshooting</span><span class="tag" data-astro-cid-jo55ryrt>#claude-code</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>Astro 4 → 7 の更新で、ビルドは通るのに空白とぼかしが消える：全ページを旧版と比べて見つかる崩れ、見つからない崩れ</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/astro-7-upgrade-style-text-diff-hero.webp" alt="Astro 4 → 7 の更新で、ビルドは通るのに空白とぼかしが消える：全ページを旧版と比べて見つかる崩れ、見つからない崩れ" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>このサイトの Astro を、4 から 7 へ上げました。更新の後で、Astro 7 で動くように直しただけで、既定値の変更を止める設定は入れない版も作ってみました。ビルドは成功します。ところが、Chromium で開くと全201ページで背景のぼかしが消え、プライバシーポリシーの1ページでは語と語がくっついていました。公開したのは、この2つを設定で止めた版のほうです。</p>
+<p>ビルドが通ったとき、「見た目は変わっていない」をどう確かめればよいでしょうか。</p>
+<p>公式の方針では、安全面の修正が出るのは最新と1つ前のメジャー版だけで、4系は対象の外です<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。私が上げると決めた理由は、「Astroのメジャーバージョンが上がりすぎてた。」です。</p>
+<p>結論を先に書きます。2つの崩れのうち、全ページの計算後のスタイルの比較で見つかったのは、背景のぼかしの消失だけでした。語の間の空白の消失は、スタイルの差が0件のまま残り、見える文字の比較で見つかりました。</p>
+<p><strong>計算後のスタイル</strong> とは、ブラウザーが CSS をすべて適用し終えた後に、要素ごとに持つ値のことです<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。JavaScript の <code>getComputedStyle</code> で読めます。<strong>見える文字</strong> は、画面に表示される形の文字のことで、<code>innerText</code> で読めます。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody><tr><td>Astro</td><td>4.16.19 → 7.5.3</td></tr><tr><td>CSS を圧縮する道具（Astro 7 側）</td><td>Lightning CSS 1.33.0</td></tr><tr><td>ブラウザー</td><td>Chromium 145（ヘッドレス）、Playwright 1.58.2</td></tr><tr><td>OS</td><td>macOS 27.3.1</td></tr><tr><td>実施日</td><td>2026-12-27〜28</td></tr></tbody></table>
+<p>全201ページを幅 1280・800・390px で開き、本文（<code>body</code>）の中の要素の計算後のスタイルと、ページの見える文字を比べました。1つのページを1つの幅で開いたときの1要素を1件と数えると、延べ 239,736 要素です。</p>
+<p>比べた版は4つです。以下、この呼び名で書きます。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>呼び名</th><th>中身</th></tr></thead><tbody><tr><td>旧版</td><td>更新の前（Astro 4）</td></tr><tr><td>新版</td><td>Astro 7。2つの崩れを設定で止めたもの</td></tr><tr><td>止めない版</td><td>Astro 7。設定を外し、CSS も更新前の書き方に戻したもの</td></tr><tr><td>空白だけ止めない版</td><td>新版から、空白を守る設定だけを外したもの</td></tr></tbody></table>
+<p>測るときは、画像と外部の通信を止め、ページの JavaScript は動かさず、アニメーションも切りました。文字は、続いた改行を1つにまとめてから比べています。</p>
+<p>次のものは、この比較の外にあります。</p>
+<ul>
+<li>画像、Web フォント、JavaScript で変わる部分（図を含む）</li>
+<li><code>::before</code> と <code>::after</code></li>
+<li>コードブロックの中の要素と色（枠だけを比べました）</li>
+<li>改行の数。コードブロックの末尾の空行は、141ページで消えていました</li>
+<li>Safari と Firefox での表示</li>
+</ul>
+<p>ビルドと比較を実行したのは Claude Code です。行ったのは、CSS の値と文字をスクリプトで比べることで、画面の目視ではありません。比較の道具も、更新の当時に使ったものではなく、後から書き直したものです。</p>
+<h2 id="消えた2つの正体既定値の変更とcss-の2行の順番">消えた2つの正体：既定値の変更と、CSS の2行の順番</h2>
+<h3 id="語の間の空白compresshtml-の既定が変わった">語の間の空白：<code>compressHTML</code> の既定が変わった</h3>
+<p>Astro 7 では、HTML の空白の扱いを決める <code>compressHTML</code> の既定が <code>'jsx'</code> になりました。要素の前後の改行は空白ごと消え、同じ行の中の空白は残ります<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。公式の更新ガイドには、改行で分けた <code>hello</code> と <code>world</code> が <code>helloworld</code> になる例が載っています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p>このサイトで見た目に出たのは、プライバシーポリシーの1ページだけでした。文の途中にあるリンクの前後で、改行していた箇所です。</p>
+<ul>
+<li>旧版: 「詳しくは Googleのポリシーと規約 をご確認ください。」</li>
+<li>空白だけ止めない版: 「詳しくはGoogleのポリシーと規約をご確認ください。」</li>
+</ul>
+<p>HTML の上では、ほぼ全ページで空白が消えています。たとえばヘッダーのリンクの間の空白も消えますが、見える文字には差が出ません。このサイトのヘッダーのリンクは flex で横に並べていて、flex の並びでは、要素の間の空白はもともと表示されないためです<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。</p>
+<h3 id="背景のぼかし消えたのは古い書き方ではなく標準の行だった">背景のぼかし：消えたのは古い書き方ではなく、標準の行だった</h3>
+<p>背景のぼかしは、標準の <code>backdrop-filter</code>（以下、標準の行）と、古いブラウザー向けの <code>-webkit-backdrop-filter</code>（以下、接頭辞つきの行）の2行で書いていました。</p>
+<p>Astro 7 は Vite 8 に上がり、CSS を圧縮する道具が Lightning CSS に変わりました。公式ガイドは、これによって古いブラウザー向けの接頭辞が消えることがある、と注意しています<sup><a href="#user-content-fn-4" id="user-content-fnref-4-2" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。ところが、このサイトで消えたのは逆で、標準の行のほうでした。</p>
+<p>条件は2行の順番です。Lightning CSS だけに同じ指定を通すと、次の結果になりました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>CSS の書き方</th><th>対象ブラウザーの指定なし</th><th>指定あり（chrome107・edge107・firefox104・safari16）</th></tr></thead><tbody><tr><td>標準 → 接頭辞つき（更新前の CSS）</td><td>接頭辞つきだけ</td><td>接頭辞つきだけ</td></tr><tr><td>接頭辞つき → 標準</td><td>標準だけ</td><td>両方</td></tr><tr><td>標準の1行だけ（更新後の CSS）</td><td>標準だけ</td><td>両方</td></tr></tbody></table>
+<p>標準の行を先に書いていると、対象ブラウザーを指定しても標準の行が消えます。</p>
+<p>同じ症状は2024年3月に Lightning CSS へ報告されていて<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>、直す変更は2026年11月25日に取り込まれました<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。ただし、2026年12月29日の時点で最新の版は7月20日公開の 1.33.0 で、この変更が入った版はまだ出ていません。</p>
+<h2 id="4つの版を比べるとスタイルの差0件のまま語がくっついていた">4つの版を比べると、スタイルの差0件のまま語がくっついていた</h2>
+<p>スタイルの比較は、ぼかしの消失を全ページで見つけ、空白の消失は1件も見つけませんでした。空白の消失は、見える文字の比較に出ました。</p>
+<p>どの版も、旧版と比べた結果です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>比べた版</th><th>ビルド</th><th>計算後のスタイルの差</th><th>語がくっついたページ（見える文字の比較）</th></tr></thead><tbody><tr><td>新版</td><td>成功</td><td>0</td><td>0</td></tr><tr><td>止めない版</td><td>成功</td><td>延べ 693 要素・201ページ（すべてぼかしの消失）</td><td>1</td></tr><tr><td>空白だけ止めない版</td><td>成功</td><td><strong>0</strong></td><td><strong>1</strong></td></tr></tbody></table>
+<p>見える文字の差は、このほかに引用符の向きの違い（<code>”</code> → <code>“</code>）が、3つの版すべてで同じ1ページにありました。</p>
+<p>注目したいのは3行目です。スタイルの差が0件でも、語はくっついていました。</p>
+<p>なお、この0件は、道具が出した差をそのまま数えたものではありません。旧版と新版の間には、<code>background-position</code> の書き方だけが違う要素（<code>0% 0%</code> と <code>0px 0px</code>）が延べ 816 要素ありました。どれも背景画像の無い要素なので、見た目の差には数えていません。差の件数は、中身を見て分けてから数える必要があります。</p>
+<h2 id="なぜスタイルの比較に空白の消失は出ないのか">なぜ、スタイルの比較に空白の消失は出ないのか</h2>
+<p><code>getComputedStyle</code> が返すのは、要素に効いている CSS の値です<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。そこに文字の中身は入っていません。</p>
+<p>見える文字を返すのは <code>innerText</code> です。CSS の空白の処理をした後の文字を集めます<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。HTML の文字列をそのまま比べると、ヘッダーのリンクの間のように、見た目に出ない空白の違いまでほぼ全ページで出てしまいます。<code>innerText</code> なら、表示に出る違いに絞れます。</p>
+<p>ただし、スタイルの比較に空白の消失が出ることもありえます。幅や高さは実際に使われた値が返るので<sup><a href="#user-content-fn-9" id="user-content-fnref-9" data-footnote-ref="" aria-describedby="footnote-label">9</a></sup>、文字が減って要素の大きさが変われば、差になります。このサイトの1ページでは、大きさの差は出ませんでした。</p>
+<h3 id="画面を撮って画像で比べるとどう見えるか">画面を撮って画像で比べると、どう見えるか</h3>
+<p>同じ版を、幅 1280px でページ全体の画像にして比べました。画素が1つでも違えば、違うページに数えます。旧版を撮り直して旧版と比べると、差は0ページでした。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>比べた組</th><th>画像が違うページ</th><th>中身</th></tr></thead><tbody><tr><td>旧版 と 新版</td><td>90</td><td>すべて、コードの色が変わったページ</td></tr><tr><td>新版 と 止めない版</td><td>31</td><td>ぼかしと空白だけが違う組</td></tr><tr><td>旧版 と 空白だけ止めない版</td><td>93</td><td>1行目の90ページと、4行目の3ページ</td></tr><tr><td>新版 と 空白だけ止めない版</td><td>3</td><td>1ページは語の間の空白（プライバシーポリシー）、2ページはビルドのたびに揺れるコードの色</td></tr></tbody></table>
+<p>新版と止めない版では、全201ページでぼかしの値が消えているのに、画像に差が出たのは31ページだけでした。31ページにだけ出た理由は切り分けていません。</p>
+<p>一方、空白の消失は画像にも出ました。ただし、旧版と空白だけ止めない版をそのまま比べると、差は93ページになり、コードの色が変わったページに混ざります。見える文字の比較なら、差が出たのは2ページです。1つが語のくっつき、もう1つが引用符の向きでした。</p>
+<p>画像の比較には、OS やブラウザーの設定など、撮る環境で結果が変わるという注意もあります<sup><a href="#user-content-fn-10" id="user-content-fnref-10" data-footnote-ref="" aria-describedby="footnote-label">10</a></sup>。スタイル・文字・画像は、それぞれ見つかるものが違います。</p>
+<h2 id="自分のサイトで比べる手順先にわざと崩した版で道具を確かめる">自分のサイトで比べる手順：先に、わざと崩した版で道具を確かめる</h2>
+<p>順番は「止める設定を書く → 崩した版を作る → 道具が崩れを見つけるのを見る → 更新後の版を比べる」です。</p>
+<h3 id="1-2つの崩れを止める設定を書く">1. 2つの崩れを止める設定を書く</h3>
+<p>空白の扱いを Astro 6 までのものに戻し、ぼかしの2行を両方出すための設定です。<code>astro.config.mjs</code> の <code>defineConfig</code> に渡す設定に、次の項目を足しました。</p>
+<p>引用元: 自社サイト（非公開）の astro.config.mjs</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#4C4F69">  compressHTML</span><span style="color:#7C7F93">:</span><span style="color:#FE640B"> true</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#4C4F69">  vite</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#4C4F69">    build</span><span style="color:#7C7F93">:</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#4C4F69">      cssTarget</span><span style="color:#7C7F93">:</span><span style="color:#4C4F69"> [</span><span style="color:#40A02B">'chrome107'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> 'edge107'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> 'firefox104'</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> 'safari16'</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">,</span></span>
+<span class="line"><span style="color:#7C7F93">    },</span></span>
+<span class="line"><span style="color:#7C7F93">  },</span></span></code></pre>
+<p>CSS のほうは、2行あったぼかしの指定から接頭辞つきの行を消し、標準の1行だけにしました。</p>
+<p>引用元: 自社サイト（非公開）の global.css</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="css"><code><span class="line"><span style="color:#4C4F69">  backdrop-filter: blur(12px);</span></span></code></pre>
+<p><code>compressHTML: true</code> が空白を、<code>cssTarget</code> と CSS の1行化がぼかしを守ります。ぼかしには両方が要ります。CSS だけを直した版でも、<code>cssTarget</code> だけを足した版でも、ビルドした CSS にはどちらか1行しか残りませんでした。</p>
+<p>ほかの直し方も2つ試しました。</p>
+<ul>
+<li><strong>接頭辞つきの行を先に書く</strong>: <code>cssTarget</code> があれば2行とも残り、全201ページでスタイルの差は0件でした。結果は同じですが、標準の1行だけなら順番を気にせずに済みます。</li>
+<li><strong>圧縮の道具を esbuild に戻す</strong>: <code>vite.build.cssMinify</code> を <code>'esbuild'</code> にすると、Astro 7 では esbuild が見つからないというエラーでビルドが止まりました。別に入れる依存が増えるので、勧めません。</li>
+</ul>
+<h3 id="2-旧版新版崩した版を別々のフォルダにビルドする">2. 旧版・新版・崩した版を、別々のフォルダにビルドする</h3>
+<p>崩した版は、崩れごとに1つ作ります。まとめて崩すと、どの比較がどの崩れを見つけたのか分からなくなります。</p>
+<ul>
+<li><strong>空白の版</strong>: 新版から <code>compressHTML: true</code> だけを外します。</li>
+<li><strong>ぼかしの版</strong>: 新版の CSS だけを、標準 → 接頭辞つきの2行に戻します。このサイトでは、延べ 693 要素・201ページに差が出ました。</li>
+</ul>
+<p><code>cssTarget</code> だけを外した版は、道具の確認には使えません。標準の行が残るので Chromium ではぼかしが消えず、差は0件でした。</p>
+<h3 id="3-計算後のスタイルと見える文字を比べる">3. 計算後のスタイルと見える文字を比べる</h3>
+<p>旧版と新しい版の同じページを開き、値の違うプロパティと、最初に食い違う文字を出します。まず Playwright とブラウザーを入れます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">npm</span><span style="color:#40A02B"> install</span><span style="color:#40A02B"> playwright@1.58.2</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">npx</span><span style="color:#40A02B"> playwright</span><span style="color:#40A02B"> install</span><span style="color:#40A02B"> chromium</span></span></code></pre>
+<p>次に、2つの版の <code>dist</code> を別々のポートで配ります。それぞれ別のターミナルで動かしてください。フォルダ名は、手順2で作ったものに合わせます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> -m</span><span style="color:#40A02B"> http.server</span><span style="color:#FE640B"> 4100</span><span style="color:#40A02B"> -d</span><span style="color:#40A02B"> old/dist</span></span></code></pre>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">python3</span><span style="color:#40A02B"> -m</span><span style="color:#40A02B"> http.server</span><span style="color:#FE640B"> 4200</span><span style="color:#40A02B"> -d</span><span style="color:#40A02B"> new/dist</span></span></code></pre>
+<p>比べるスクリプトの全文です。</p>
+<p>引用元: 検証に使った compare.mjs</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#8839EF">import</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> chromium </span><span style="color:#7C7F93">}</span><span style="color:#8839EF"> from</span><span style="color:#40A02B"> 'playwright'</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">oldBase</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> newBase</span><span style="color:#7C7F93">,</span><span style="color:#179299"> ...</span><span style="color:#4C4F69">paths</span><span style="color:#7C7F93">]</span><span style="color:#179299"> =</span><span style="color:#4C4F69"> process</span><span style="color:#179299">.</span><span style="color:#4C4F69">argv</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">slice</span><span style="color:#4C4F69">(</span><span style="color:#FE640B">2</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> widths </span><span style="color:#179299">=</span><span style="color:#4C4F69"> [</span><span style="color:#FE640B">1280</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 800</span><span style="color:#7C7F93">,</span><span style="color:#FE640B"> 390</span><span style="color:#4C4F69">]</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#1E66F5;font-style:italic"> snapshot</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> ()</span><span style="color:#8839EF"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> still </span><span style="color:#179299">=</span><span style="color:#4C4F69"> document</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">createElement</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'style'</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  still</span><span style="color:#179299">.</span><span style="color:#4C4F69">textContent </span><span style="color:#179299">=</span><span style="color:#40A02B"> '*, *::before, *::after { animation: none !important; transition: none !important; }'</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">  document</span><span style="color:#179299">.</span><span style="color:#4C4F69">head</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">append</span><span style="color:#4C4F69">(still)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">  const</span><span style="color:#4C4F69"> elements </span><span style="color:#179299">=</span><span style="color:#4C4F69"> [</span><span style="color:#179299">...</span><span style="color:#4C4F69">document</span><span style="color:#179299">.</span><span style="color:#4C4F69">body</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">querySelectorAll</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'*'</span><span style="color:#4C4F69">)]</span></span>
+<span class="line"><span style="color:#179299">    .</span><span style="color:#1E66F5;font-style:italic">filter</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">el</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#179299"> !</span><span style="color:#4C4F69">el</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">closest</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'script, style, noscript, pre *'</span><span style="color:#4C4F69">))</span></span>
+<span class="line"><span style="color:#179299">    .</span><span style="color:#1E66F5;font-style:italic">map</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">el</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">      const</span><span style="color:#4C4F69"> style </span><span style="color:#179299">=</span><span style="color:#1E66F5;font-style:italic"> getComputedStyle</span><span style="color:#4C4F69">(el)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">      const</span><span style="color:#4C4F69"> names </span><span style="color:#179299">=</span><span style="color:#4C4F69"> [</span><span style="color:#179299">...</span><span style="color:#4C4F69">style]</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">filter</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">name</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#179299"> !</span><span style="color:#4C4F69">name</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">startsWith</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">'--'</span><span style="color:#4C4F69">))</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">sort</span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">      return</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> tag</span><span style="color:#179299">:</span><span style="color:#4C4F69"> el</span><span style="color:#179299">.</span><span style="color:#4C4F69">tagName</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> style</span><span style="color:#179299">:</span><span style="color:#4C4F69"> Object</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">fromEntries</span><span style="color:#4C4F69">(names</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">map</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">name</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#4C4F69"> [name</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> style</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">getPropertyValue</span><span style="color:#4C4F69">(name)])) </span><span style="color:#7C7F93">};</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  return</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> elements</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> text</span><span style="color:#179299">:</span><span style="color:#4C4F69"> document</span><span style="color:#179299">.</span><span style="color:#4C4F69">body</span><span style="color:#179299">.</span><span style="color:#4C4F69">innerText</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">replace</span><span style="color:#4C4F69">(</span><span style="color:#EA76CB">/\n</span><span style="color:#179299">+</span><span style="color:#EA76CB">/</span><span style="color:#8839EF">g</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> '</span><span style="color:#EA76CB">\n</span><span style="color:#40A02B">'</span><span style="color:#4C4F69">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">trim</span><span style="color:#4C4F69">() </span><span style="color:#7C7F93">};</span></span>
+<span class="line"><span style="color:#7C7F93">};</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> browser </span><span style="color:#179299">=</span><span style="color:#8839EF"> await</span><span style="color:#4C4F69"> chromium</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">launch</span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> page </span><span style="color:#179299">=</span><span style="color:#8839EF"> await</span><span style="color:#4C4F69"> browser</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">newPage</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">{</span><span style="color:#4C4F69"> javaScriptEnabled</span><span style="color:#179299">:</span><span style="color:#FE640B"> false</span><span style="color:#7C7F93"> }</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#4C4F69"> hosts </span><span style="color:#179299">=</span><span style="color:#4C4F69"> [oldBase</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> newBase]</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">map</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">base</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#8839EF;font-weight:bold"> new</span><span style="color:#1E66F5;font-style:italic"> URL</span><span style="color:#4C4F69">(base)</span><span style="color:#179299">.</span><span style="color:#4C4F69">host)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">await</span><span style="color:#4C4F69"> page</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">route</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">(</span><span style="color:#E64553;font-style:italic">url</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#179299"> !</span><span style="color:#4C4F69">hosts</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">includes</span><span style="color:#4C4F69">(url</span><span style="color:#179299">.</span><span style="color:#4C4F69">host)</span><span style="color:#7C7F93">,</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">route</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#4C4F69"> route</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">abort</span><span style="color:#4C4F69">())</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">const</span><span style="color:#1E66F5;font-style:italic"> take</span><span style="color:#179299"> =</span><span style="color:#8839EF"> async</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">base</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> path</span><span style="color:#7C7F93">,</span><span style="color:#E64553;font-style:italic"> width</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">  await</span><span style="color:#4C4F69"> page</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">setViewportSize</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">{</span><span style="color:#4C4F69"> width</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> height</span><span style="color:#179299">:</span><span style="color:#FE640B"> 900</span><span style="color:#7C7F93"> }</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  await</span><span style="color:#4C4F69"> page</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">goto</span><span style="color:#4C4F69">(</span><span style="color:#8839EF;font-weight:bold">new</span><span style="color:#1E66F5;font-style:italic"> URL</span><span style="color:#4C4F69">(path</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> base)</span><span style="color:#179299">.</span><span style="color:#4C4F69">href)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">  return</span><span style="color:#4C4F69"> page</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">evaluate</span><span style="color:#4C4F69">(snapshot)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">};</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">for</span><span style="color:#4C4F69"> (</span><span style="color:#8839EF">const</span><span style="color:#4C4F69"> path </span><span style="color:#8839EF">of</span><span style="color:#4C4F69"> paths) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#8839EF">  for</span><span style="color:#4C4F69"> (</span><span style="color:#8839EF">const</span><span style="color:#4C4F69"> width </span><span style="color:#8839EF">of</span><span style="color:#4C4F69"> widths) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#8839EF">    const</span><span style="color:#4C4F69"> before </span><span style="color:#179299">=</span><span style="color:#8839EF"> await</span><span style="color:#1E66F5;font-style:italic"> take</span><span style="color:#4C4F69">(oldBase</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> path</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> width)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">    const</span><span style="color:#4C4F69"> after </span><span style="color:#179299">=</span><span style="color:#8839EF"> await</span><span style="color:#1E66F5;font-style:italic"> take</span><span style="color:#4C4F69">(newBase</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> path</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> width)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">    const</span><span style="color:#4C4F69"> where </span><span style="color:#179299">=</span><span style="color:#40A02B"> `</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">path</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> @</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">width</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">px`</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> (before</span><span style="color:#179299">.</span><span style="color:#4C4F69">elements</span><span style="color:#179299">.</span><span style="color:#4C4F69">length </span><span style="color:#179299">!==</span><span style="color:#4C4F69"> after</span><span style="color:#179299">.</span><span style="color:#4C4F69">elements</span><span style="color:#179299">.</span><span style="color:#4C4F69">length) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#4C4F69">      console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">where</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> 要素の数が違う: </span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">before</span><span style="color:#179299">.</span><span style="color:#4C4F69">elements</span><span style="color:#179299">.</span><span style="color:#40A02B">length</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> → </span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">after</span><span style="color:#179299">.</span><span style="color:#4C4F69">elements</span><span style="color:#179299">.</span><span style="color:#40A02B">length</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">      continue</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span></span>
+<span class="line"><span style="color:#8839EF">    const</span><span style="color:#4C4F69"> changed </span><span style="color:#179299">=</span><span style="color:#8839EF;font-weight:bold"> new</span><span style="color:#1E66F5;font-style:italic"> Map</span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">    before</span><span style="color:#179299">.</span><span style="color:#4C4F69">elements</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">forEach</span><span style="color:#4C4F69">(</span><span style="color:#7C7F93">({</span><span style="color:#E64553;font-style:italic"> style</span><span style="color:#7C7F93"> },</span><span style="color:#E64553;font-style:italic"> i</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">      for</span><span style="color:#4C4F69"> (</span><span style="color:#8839EF">const</span><span style="color:#4C4F69"> name </span><span style="color:#8839EF">in</span><span style="color:#4C4F69"> style) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#8839EF">        const</span><span style="color:#4C4F69"> next </span><span style="color:#179299">=</span><span style="color:#4C4F69"> after</span><span style="color:#179299">.</span><span style="color:#4C4F69">elements[i]</span><span style="color:#179299">.</span><span style="color:#4C4F69">style[name]</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#4C4F69"> (style[name] </span><span style="color:#179299">!==</span><span style="color:#4C4F69"> next) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#8839EF">          const</span><span style="color:#4C4F69"> line </span><span style="color:#179299">=</span><span style="color:#40A02B"> `</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">name</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">: </span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">style</span><span style="color:#40A02B">[</span><span style="color:#4C4F69">name</span><span style="color:#40A02B">]</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> → </span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">next</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">          changed</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">set</span><span style="color:#4C4F69">(line</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> (changed</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">get</span><span style="color:#4C4F69">(line) </span><span style="color:#179299">??</span><span style="color:#FE640B"> 0</span><span style="color:#4C4F69">) </span><span style="color:#179299">+</span><span style="color:#FE640B"> 1</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">        }</span></span>
+<span class="line"><span style="color:#7C7F93">      }</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> (</span><span style="color:#8839EF">const</span><span style="color:#7C7F93"> [</span><span style="color:#4C4F69">line</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> count</span><span style="color:#7C7F93">]</span><span style="color:#8839EF"> of</span><span style="color:#4C4F69"> changed) console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">where</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> スタイル（</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">count</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">要素） </span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">line</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">    if</span><span style="color:#4C4F69"> (before</span><span style="color:#179299">.</span><span style="color:#4C4F69">text </span><span style="color:#179299">!==</span><span style="color:#4C4F69"> after</span><span style="color:#179299">.</span><span style="color:#4C4F69">text) </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#8839EF">      let</span><span style="color:#4C4F69"> at </span><span style="color:#179299">=</span><span style="color:#FE640B"> 0</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">      while</span><span style="color:#4C4F69"> (before</span><span style="color:#179299">.</span><span style="color:#4C4F69">text[at] </span><span style="color:#179299">===</span><span style="color:#4C4F69"> after</span><span style="color:#179299">.</span><span style="color:#4C4F69">text[at]) at</span><span style="color:#179299">++</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#8839EF">      const</span><span style="color:#1E66F5;font-style:italic"> around</span><span style="color:#179299"> =</span><span style="color:#7C7F93"> (</span><span style="color:#E64553;font-style:italic">text</span><span style="color:#7C7F93">)</span><span style="color:#8839EF"> =></span><span style="color:#4C4F69"> text</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">slice</span><span style="color:#4C4F69">(Math</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">max</span><span style="color:#4C4F69">(</span><span style="color:#FE640B">0</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> at </span><span style="color:#179299">-</span><span style="color:#FE640B"> 10</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">,</span><span style="color:#4C4F69"> at </span><span style="color:#179299">+</span><span style="color:#FE640B"> 25</span><span style="color:#4C4F69">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">replace</span><span style="color:#4C4F69">(</span><span style="color:#EA76CB">/\s</span><span style="color:#179299">+</span><span style="color:#EA76CB">/</span><span style="color:#8839EF">g</span><span style="color:#7C7F93">,</span><span style="color:#40A02B"> ' '</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">      console</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">log</span><span style="color:#4C4F69">(</span><span style="color:#40A02B">`</span><span style="color:#7C7F93">${</span><span style="color:#4C4F69">where</span><span style="color:#7C7F93">}</span><span style="color:#40A02B"> 文字 「</span><span style="color:#7C7F93">${</span><span style="color:#1E66F5;font-style:italic">around</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">before</span><span style="color:#179299">.</span><span style="color:#4C4F69">text</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">」 → 「</span><span style="color:#7C7F93">${</span><span style="color:#1E66F5;font-style:italic">around</span><span style="color:#40A02B">(</span><span style="color:#4C4F69">after</span><span style="color:#179299">.</span><span style="color:#4C4F69">text</span><span style="color:#40A02B">)</span><span style="color:#7C7F93">}</span><span style="color:#40A02B">」`</span><span style="color:#4C4F69">)</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span></span>
+<span class="line"><span style="color:#7C7F93">  }</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#8839EF">await</span><span style="color:#4C4F69"> browser</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">close</span><span style="color:#4C4F69">()</span><span style="color:#7C7F93">;</span></span></code></pre>
+<p>引数は、旧版、比べる版、ページの順に渡します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">node</span><span style="color:#40A02B"> compare.mjs</span><span style="color:#40A02B"> http://localhost:4100</span><span style="color:#40A02B"> http://localhost:4200</span><span style="color:#40A02B"> /index.html</span><span style="color:#40A02B"> /privacy.html</span></span></code></pre>
+<p>プライバシーポリシーの出力から、幅 1280px の行だけを抜き出しました。空白だけ止めない版を旧版と比べると、次のようになります。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>/privacy.html @1280px スタイル（1要素） background-position: 0% 0% → 0px 0px</span></span>
+<span class="line"><span>/privacy.html @1280px 文字 「が可能です。詳しくは Googleのポリシーと規約 をご確認ください。」 → 「が可能です。詳しくはGoogleのポリシーと規約をご確認ください。 広」</span></span></code></pre>
+<p>止めない版では、ぼかしの消失が加わります。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>/privacy.html @1280px スタイル（2要素） backdrop-filter: blur(12px) → none</span></span>
+<span class="line"><span>/privacy.html @1280px スタイル（1要素） background-position: 0% 0% → 0px 0px</span></span>
+<span class="line"><span>/privacy.html @1280px 文字 「が可能です。詳しくは Googleのポリシーと規約 をご確認ください。」 → 「が可能です。詳しくはGoogleのポリシーと規約をご確認ください。 広」</span></span></code></pre>
+<p>スクリプトと出力の要点は次のとおりです。</p>
+<ul>
+<li>アニメーションを止めてから測ります。途中の値を拾わないためです。</li>
+<li><code>--</code> で始まる CSS 変数は比べません。変数を使った結果は、ほかのプロパティの値に出ます。</li>
+<li>コードブロックの中は外します。色分けの道具が変わると、要素の数まで変わりうるためです。</li>
+<li><code>background-position: 0% 0% → 0px 0px</code> は書き方だけの違いです。前の章で数えなかった 816 要素と同じ種類で、見た目の差ではありません。</li>
+<li>続いた改行は、1つにまとめてから文字を比べます。</li>
+<li>文字は、最初に食い違うところだけを出します。直したら、もう一度走らせてください。</li>
+</ul>
+<p>このスクリプトをトップやプライバシーポリシーなど4ページで試し、全ページの比較と同じ崩れを見つけました。全201ページの数字は、これとは別の道具で出したものです。</p>
+<h3 id="4-崩した版で差が出てから新版を比べる">4. 崩した版で差が出てから、新版を比べる</h3>
+<p>先に、崩した版を旧版と比べます。わざと崩したのに何も出なければ、その比較にはその崩れが見えていません。空白だけ止めない版で、スタイルの差が0件だったのがその例です。</p>
+<p>崩した版で差が出ることを確かめたら、新版を比べます。残った差は、1つずつ中身を見て分けます。このサイトで残ったのは、引用符の向きと <code>background-position</code> の書き方だけでした。</p>
+<h2 id="全ページの比較は何のためか">全ページの比較は何のためか</h2>
+<p>ここまでの比較は、差が出たら公開を止めるためのものにも見えます。私の考えは違います。</p>
+<blockquote><p>人間が目視で201ページを見るのは時間がかかりすぎる。ここ数ヶ月、常に存在しているテーマは、いかにして人間がボトルネックにならないようにするか。</p><p>全ページを人間が確認するのはボトルネックでしかない。かつ、人間が見ても見落としはある。つまり、時間をかけても100%はありえない。</p><p>だとすれば、AIが全ページを目視し、なんらかが発見されれば良いし、何も発見されなければそれでも良い。ただ、それは間違いがなかったことを意味するものではない、と考えている。人間でも見落としはあるのだから。</p><p>見た目はいつでも修正できるので、「見た目によって公開をしない」という判定はしない、という意味。</p><p>もし見つからない見た目の不具合が後で見つかれば、その時に直せば良い。</p></blockquote>
+<p>今回行ったのは、AI による画面の目視ではなく、CSS の値と文字をスクリプトで比べることでした。スタイルの差が0件でも語がくっついていた版は、何も見つからないことと、間違いが無いことが別だという実例になりました。</p>
+<p>人の確認がボトルネックになる話は、<a href="/blog/code-excerpt-provenance-line-matching">コード抜粋の照合を扱った記事</a>の「人間がレビューするのを諦める」の節に書いています。人も AI も間違えることと、後でやり直せるものは止めないことについては、<a href="/blog/reader-agent-review-accuracy">読者役エージェントの精度を測った記事</a>で触れました。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-astro-7-に上げたら単語の間の空白が消えたのはなぜですか">Q. Astro 7 に上げたら単語の間の空白が消えたのはなぜですか？</h3>
+<p><strong>A.</strong> <code>compressHTML</code> の既定が <code>'jsx'</code> に変わり、要素の前後の改行が空白ごと消えるようになったためです<sup><a href="#user-content-fn-4" id="user-content-fnref-4-3" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。<code>astro.config.mjs</code> に <code>compressHTML: true</code> と書けば、前の扱いに戻ります<sup><a href="#user-content-fn-4" id="user-content-fnref-4-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<h3 id="q-ビルド後に-backdrop-filter-が消えて--webkit--だけ残る原因は何ですか">Q. ビルド後に backdrop-filter が消えて -webkit- だけ残る原因は何ですか？</h3>
+<p><strong>A.</strong> 標準の行を先に、<code>-webkit-</code> の行を後に書いた CSS を Lightning CSS 1.33.0 に通すと、標準の行が消えます。CSS を標準の1行だけにし、<code>vite.build.cssTarget</code> に、接頭辞が要るブラウザー（このサイトでは <code>safari16</code>）を含めて書くと、両方の行が出ます。</p>
+<h3 id="q-getcomputedstyle-の比較とスクリーンショットの比較は何が違いますか">Q. getComputedStyle の比較とスクリーンショットの比較は何が違いますか？</h3>
+<p><strong>A.</strong> <code>getComputedStyle</code> は要素ごとの CSS の値を、スクリーンショットは撮った範囲に描かれた画素を比べます。このサイトを Chromium で比べると、ぼかしの消失は、値の比較では全201ページに出ましたが、画像では一部のページにしか出ませんでした。語の間の空白の消失は、画像には出て、値の比較には出ませんでした。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>既定値の変更を止めずに Astro 7 へ上げると、このサイトではビルドが通ったまま、Chromium で見た全201ページの背景のぼかしと、1ページの語の間の空白が消えました。</li>
+<li>計算後のスタイルの比較で見つかったのは、ぼかしの消失だけでした。空白の消失は、見える文字を比べて見つかりました。</li>
+<li>ぼかしの標準の行が消える条件は、標準の行を接頭辞つきの行より先に書いていたことです。標準の1行にし、<code>cssTarget</code> に <code>safari16</code> を含めると、両方の行が出ます。</li>
+<li>比べる道具は、わざと崩した版で差が出ることを見てから使います。</li>
+<li>差が0件でも、比べていないものに間違いが無いとは言えません。画像・Web フォント・Safari・Firefox は、今回の比較の外にあります。</li>
+</ul>
+<p>フレームワークの更新と、その検収の仕組みづくりは、<a href="/#contact">コンタクトフォーム</a> からご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://docs.astro.build/en/upgrade-astro/">Upgrade Astro</a> Astro Docs、日付の表示なし（2026-12-27 参照）。安全面の修正を1つ前のメジャー版まで出す方針は「Extended maintenance」の節。4系を名指しした文は無く、最新が7系であることから方針に当てはめました。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/getComputedStyle">Window: getComputedStyle() method</a> MDN Web Docs（2026-12-27 参照）。スタイルシートを適用し、計算を解決した後の、要素のすべての CSS プロパティの値を返すことは冒頭の説明。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://docs.astro.build/en/reference/configuration-reference/">Configuration Reference</a> Astro Docs、日付の表示なし（2026-12-27 参照）。既定が <code>'jsx'</code> であること、要素の前後の空白と改行が消え、同じ行の中の空白が残ることは「compressHTML」の節。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://docs.astro.build/en/guides/upgrade-to/v7/">Upgrade to Astro v7</a> Astro Docs、日付の表示なし（2026-12-27 参照）。空白の既定の変更、<code>helloworld</code> の例、<code>compressHTML: true</code> での戻し方は「Changed: compressHTML uses JSX whitespace handling by default」の節。Vite 8 と Lightning CSS への変更、接頭辞が消えることがあるという注意は「Changed: vendor prefixes in production CSS」の節。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-4-2" data-footnote-backref="" aria-label="Back to reference 4-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-4-3" data-footnote-backref="" aria-label="Back to reference 4-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-4-4" data-footnote-backref="" aria-label="Back to reference 4-4" class="data-footnote-backref">↩<sup>4</sup></a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://www.w3.org/TR/css-flexbox-1/">CSS Flexible Box Layout Module Level 1</a> W3C、2025-10-14 の版。空白だけの文字の並びが表示されないことは4章「Flex Items」。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://github.com/parcel-bundler/lightningcss/issues/695">Backdrop Filter outputs only preffixed version（Issue 695）</a> parcel-bundler/lightningcss、2024-03-09 起票。接頭辞つきの行だけが出力されるという報告は起票の本文、標準の行と <code>-webkit-</code> の行が両方あると標準の行が落ちるという指摘は 2026-06-09 のコメント。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://github.com/parcel-bundler/lightningcss/pull/1259">fix: preserve backdrop-filter when webkit fallback is present（PR 1259）</a> parcel-bundler/lightningcss、2026-11-25 取り込み。両方の行が残るようになったことはレビューのコメント。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://html.spec.whatwg.org/multipage/dom.html">HTML Living Standard</a> WHATWG（2026-12-27 参照）。CSS の空白の処理を適用した後の文字を集めることは <code>innerText</code> の手順。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-9">
+<p><a href="https://drafts.csswg.org/cssom/">CSS Object Model (CSSOM)</a> W3C 編集者草案（2026-12-27 参照）。表示されている要素の幅や高さなどで、実際に使われた値が返ることは「Resolved Values」の節。 <a href="#user-content-fnref-9" data-footnote-backref="" aria-label="Back to reference 9" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-10">
+<p><a href="https://playwright.dev/docs/test-snapshots">Visual comparisons</a> Playwright Docs、日付の表示なし（2026-12-27 参照）。描画が OS・版・設定・ハードウェアなどで変わりうることは、ページ冒頭近くの注意書き。 <a href="#user-content-fnref-10" data-footnote-backref="" aria-label="Back to reference 10" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/testing" class="topic-chip" data-astro-cid-r7wze3db> テスト  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/dev-environment" class="topic-chip" data-astro-cid-r7wze3db> 開発環境・CI  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/astro-pubdate-utc-timezone-shift" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/astro-pubdate-utc-timezone-shift-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>Astro の pubDate に +09:00 を書いても UTC ビルドで日付が前日にずれる原因と Intl.DateTimeFormat による修正・テスト</span> <time datetime="2026-12-20T05:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.20 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/related-posts-idf-distribution-bias" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/related-posts-idf-distribution-bias-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>関連記事アルゴリズムの偏りを被推薦回数分布で測る：IDF 単純合算と正規化の比較、4 本表示の決め方</span> <time datetime="2026-12-20T18:54:23.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.21 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/ssg-publish-status-check" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ssg-publish-status-check-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>「日付が過去＝公開済み」が成立しないサイトで、公開判定をどう作るか</span> <time datetime="2026-08-07T07:39:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.08.07 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-rename-1248-noticed-and-reverted" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-rename-1248-noticed-and-reverted-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>96枚のつもりで1248件が付け替わった AI は、3回とも気づいて元に戻した</span> <time datetime="2026-12-25T07:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/ai-delegation-reversibility-design" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>AIエージェントの権限委譲はどこまで任せるか：やり直せる業務と取り返しのつかない業務で分ける承認設計</span> <time datetime="2026-12-28T10:52:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.28 </time> </a><a href="/blog/macos-update-cert-pem-manual-fix-replaced" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ</span> <time datetime="2026-12-29T10:46:57.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.29 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2027 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

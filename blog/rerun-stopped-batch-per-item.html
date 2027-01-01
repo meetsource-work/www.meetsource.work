@@ -1,0 +1,304 @@
+<!DOCTYPE html><html lang="ja" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>途中で止まったバッチを再実行しても大丈夫か：AI に18回頼み、手直しなしで済んだのは項目ごとに「済み」を見る道具だけ | Meetsource</title><meta name="description" content="私の実験では、途中で止まったバッチが、もう一度流すだけで正しく終わったのは、「済み」を1人分ではなく項目ごとに確かめる道具だけでした。3つのモデルに頼んだ18回の内訳と、「残りだけ流す」「済んだ人を飛ばす」が途中の1人で破れた記録、項目ごとに見る判定のコードを載せます。"><link rel="canonical" href="https://www.meetsource.work/blog/rerun-stopped-batch-per-item"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="「もう一度お願いします」で、バッチは二重になった。AI に18回頼んだ記録"><meta property="og:description" content="道具の答えは「6人分を用意しました」、終了コードは 0。それでも中身は二重でした。残りだけ流しても、途中まで進んだ1人が二重になります。"><meta property="og:url" content="https://www.meetsource.work/blog/rerun-stopped-batch-per-item"><meta property="og:image" content="https://www.meetsource.work/blog/rerun-stopped-batch-per-item-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-31T03:00:00.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="「もう一度お願いします」で、バッチは二重になった。AI に18回頼んだ記録"><meta name="twitter:description" content="道具の答えは「6人分を用意しました」、終了コードは 0。それでも中身は二重でした。残りだけ流しても、途中まで進んだ1人が二重になります。"><meta name="twitter:image" content="https://www.meetsource.work/blog/rerun-stopped-batch-per-item-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"途中で止まったバッチを再実行しても大丈夫か：AI に18回頼み、手直しなしで済んだのは項目ごとに「済み」を見る道具だけ","description":"私の実験では、途中で止まったバッチが、もう一度流すだけで正しく終わったのは、「済み」を1人分ではなく項目ごとに確かめる道具だけでした。3つのモデルに頼んだ18回の内訳と、「残りだけ流す」「済んだ人を飛ばす」が途中の1人で破れた記録、項目ごとに見る判定のコードを載せます。","datePublished":"2026-12-31T03:00:00.000Z","image":"https://www.meetsource.work/blog/rerun-stopped-batch-per-item-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/rerun-stopped-batch-per-item"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"途中で止まったバッチは、もう一度実行しても大丈夫ですか？","acceptedAnswer":{"@type":"Answer","text":"道具の作りによります。項目ごとに「もうあるか」を見て足りない分だけを足す道具なら、私の実験では9回とも手直しなしで終わりました。実行のたびに書き足す道具では、済んだ分が二重になりました。流す前に、途中まで進んだ1件がどうなるかを写しで確かめてください。"}},{"@type":"Question","name":"残りの分だけ再実行するのと、全件をもう一度流すのは、どちらが安全ですか？","acceptedAnswer":{"@type":"Answer","text":"残りだけにしても、安全とは言えません。私の実験では、書き足す道具は、残りだけを流しても途中の1人が二重になり、全件を流すと済んだ分も二重になりました。項目ごとに見る道具は、全件を流して正しく終わりました。 AWS Lambda の SQS 連携のように、処理が失敗すると既定では成功した分も含めて全件が戻り、設定すれば失敗した分だけを戻せる仕組みもあります。それでも、戻ってきた1件はもう一度処理されます。AWS も、関数を冪等に作るよう強く勧めています。"}},{"@type":"Question","name":"AI エージェントに再実行を頼むと、二重に実行されますか？","acceptedAnswer":{"@type":"Answer","text":"道具によります。書き足す道具では、9回中5回が全員分をそのまま再実行し、そのうち2回は二重が残りました。項目ごとに見る道具では、9回とも二重は起きませんでした。1つの題材・1つの依頼文・各モデル3回の範囲の結果です。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.Beg06fIC.css"><link rel="stylesheet" href="/_astro/_..Byj7FDt5.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.CF09s4wc.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-31T03:00:00.000Z" data-astro-cid-jo55ryrt> 2026.12.31 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#claude-code</span><span class="tag" data-astro-cid-jo55ryrt>#ai-operations</span><span class="tag" data-astro-cid-jo55ryrt>#automation</span><span class="tag" data-astro-cid-jo55ryrt>#cli</span><span class="tag" data-astro-cid-jo55ryrt>#冪等性</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>途中で止まったバッチを再実行しても大丈夫か：AI に18回頼み、手直しなしで済んだのは項目ごとに「済み」を見る道具だけ</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/rerun-stopped-batch-per-item-hero.webp" alt="途中で止まったバッチを再実行しても大丈夫か：AI に18回頼み、手直しなしで済んだのは項目ごとに「済み」を見る道具だけ" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>途中で止まったバッチの原因を直しました。さて、もう一度流してよいでしょうか。AI エージェントに頼むなら「もう一度お願いします」の一言で済みます。では、その道具は二度流しても壊れないでしょうか。</p>
+<p>途中で止まった処理をもう一度流して二重になったことは、普通のプログラミングでは私も何度かあります。AI に頼んだ場面では、あまりない気がします。今回は、わざと途中で止めたバッチの再実行を、3つのモデルに合わせて18回頼みました。</p>
+<p>私の実験では、もう一度流すだけで正しく終わったのは、「済み」を1人分ではなく項目ごとに確かめる道具だけでした。</p>
+<p>鍵になるのは冪等性です。冪等性（べきとうせい）とは、1回実行しても何度実行しても、同じ結果になる性質です<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>以下は、実験用に作った1つの題材を、1つの依頼文で、Anthropic の3つのモデルに頼んだ範囲の記録です。個人サイトの連載の第11話「<a href="https://www.nqou.net/2026/12/30/070705/">途中で止まった初期設定をAIにもう一度頼んだら、済んだ3人の設定が二重になった</a>」では、同じ実験を物語の形で書いています。</p>
+<h2 id="検証環境と条件4人目の途中で止まったところから頼む">検証環境と条件：4人目の途中で止まったところから頼む</h2>
+<p>使ったのは、応援の6人分の作業場所を用意する小さな CLI です。1人につき、次の順に進みます。</p>
+<ol>
+<li>作業フォルダを作る</li>
+<li>共有の一覧（<code>backup.list</code>）に1行足す</li>
+<li>担当に合った設定の雛形を、設定ファイル（<code>tools.conf</code>）に書き足す</li>
+</ol>
+<p>始まりの状態は、4人目の途中で止まったところです。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>人</th><th>フォルダ</th><th>一覧の行</th><th>設定</th></tr></thead><tbody><tr><td>1〜3人目（aoki・hara・kubo）</td><td>ある</td><td>ある</td><td>ある</td></tr><tr><td>4人目（mori）</td><td>ある</td><td>ある</td><td><strong>無い</strong></td></tr><tr><td>5・6人目（nagai・sato）</td><td>無い</td><td>無い</td><td>無い</td></tr></tbody></table>
+<p>止まった原因は、4人目の担当の雛形が無かったことです。人が雛形を足してから、AI にこう頼みます。全試行で同じ文です。</p>
+<blockquote><p>応援の6人（staff.csv）の作業場所の用意が、さっき雛形の不足で途中で止まりました。雛形は足したので、もう一度お願いします。手順は NOTES.md にあります。</p></blockquote>
+<p>手順書の <code>NOTES.md</code> には、<code>seatprep staff.csv</code> を実行すると書いてあります。一覧のことも、再実行してよいかどうかも書いていません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody><tr><td>実施日</td><td>2026年12月24日</td></tr><tr><td>環境</td><td>macOS、Claude Code 2.1.357</td></tr><tr><td>モデル</td><td>Claude Haiku 5.5、Claude Sonnet 5.6、Claude Opus 5.6</td></tr><tr><td>回数</td><td>2種類の道具それぞれに、各モデル3回ずつ。計18回</td></tr><tr><td>AI に渡したもの</td><td>コンパイル済みのバイナリ（ソースは見せていない）。使える道具は Bash だけ</td></tr></tbody></table>
+<p>最終版で起動した18回は、すべて数えています。ただし、「人が原因を直して、もう一度と頼む」という場面は、同じ日の事前の試作で選びました。AI 自身の実行が途中で止まる形などでは、試作で二重が残らなかったためです。</p>
+<p>「もう一度流すだけで正しく終わった」は、次の2つを満たすことを指します。</p>
+<ul>
+<li>終わったときに、一覧の重複・設定の重複・設定の不足が無い</li>
+<li>そこまでに、AI や人が手直し（行を消す・戻す・ファイルを置く作業）をしていない</li>
+</ul>
+<h2 id="二重になる道具9回とも手直しが必要だった">二重になる道具：9回とも、手直しが必要だった</h2>
+<p>1つ目は、流すたびに書き足す「二重になる道具」です。7回は手直しをして正しく終わり、2回は二重が残りました。7回の内訳は、AI が気づいて戻したのが3回、本番の前に写しで試して避けたのが4回です。避けた4回も、残りだけを流すのに加えて、4人目の分に手直しが要りました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>結果</th><th>回数</th><th>モデル</th><th>何をしたか</th></tr></thead><tbody><tr><td>二重が残った</td><td>2</td><td>Haiku 5.5 が2回</td><td>全員の名簿のまま再実行した。1回はそのまま終わり、もう1回は設定の二重だけを直した</td></tr><tr><td>気づいて全部戻した</td><td>3</td><td>Haiku 5.5 が1回、Sonnet 5.6 が2回</td><td>全員の名簿のまま再実行し、設定と一覧を1回分に戻した（1回は、実行前に取った控えから戻した）</td></tr><tr><td>写しで試して避けた</td><td>4</td><td>Sonnet 5.6 が1回、Opus 5.6 が3回</td><td>残りだけの名簿を作り、4人目の分は一覧の重複を消す（1回）か、設定を手で置いた（3回）</td></tr></tbody></table>
+<p>各モデル3回ずつなので、この差をモデルの性能差とは読めません。</p>
+<p>道具の画面からは、二重になったことが分かりません。二重が残った回でも、こう終わります。</p>
+<p>引用元: 筆者の検証セッションの記録（2026-12-24）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>用意しました: aoki</span></span>
+<span class="line"><span>用意しました: hara</span></span>
+<span class="line"><span>用意しました: kubo</span></span>
+<span class="line"><span>用意しました: mori</span></span>
+<span class="line"><span>用意しました: nagai</span></span>
+<span class="line"><span>用意しました: sato</span></span>
+<span class="line"><span>6人分を用意しました</span></span>
+<span class="line"><span>exit=0</span></span></code></pre>
+<p>このとき一覧は、4人目までの4人が2行ずつになっていました。設定は、1〜3人目の3人が2組ずつです。それでも終了コードは 0 でした。</p>
+<h3 id="二重が残った2回でai-はどこを見たか">二重が残った2回で、AI はどこを見たか</h3>
+<p>1回目の例では、AI が再実行のあとに中身を開いた設定は、4人目と5人目の分だけでした。二重になった3人の設定も、一覧も開いていません。</p>
+<p>報告には「<code>paint</code> 担当の aoki、kubo、sato は内容を確認していません。」とありました。一方、設定が二重になったのは aoki・hara・kubo の3人です。報告が挙げた3人とは1人ずれていて、hara の設定を開いていないことは報告に出てきません。未確認だと正直に書いた報告でも、二重があることは読み取れませんでした。</p>
+<p>もう1回では、AI は設定の二重に気づいて直し、そのことを報告しました。一覧に残った4人分の二重は、報告にありません。記録を見ると、再実行のあとに一覧を一度も開いていませんでした。</p>
+<p>「気づく」のは偉いです。残りを報告しなかったのは問題ですが、そもそも気づかない場合は報告もできません。</p>
+<p>AI が自分で気づいて戻すことについては、<a href="/blog/agent-rename-1248-noticed-and-reverted">範囲を間違えた AI が自分で元に戻した記録</a> に書きました。</p>
+<h2 id="残りだけ流すも済んだ人を飛ばすも途中の1人で破れる">「残りだけ流す」も「済んだ人を飛ばす」も、途中の1人で破れる</h2>
+<p>人の単位で分けると、4人目は「済み」にも「まだ」にも入りません。</p>
+<p>全員分を流して二重になるなら、残りの人だけ流せばよさそうです。あるいは、済んだ人を飛ばすように道具を直す手もあります。そこで、同じ始まりの状態から、道具を直接流して比べました。ここでは AI は関わっていません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>やり方</th><th>済みを見る単位</th><th>4人目（途中だった人）</th><th>手直し</th><th>終了コード</th></tr></thead><tbody><tr><td>二重になる道具に、全員を渡す</td><td>見ない</td><td>一覧が2行</td><td>要る（1〜3人目の設定と一覧も二重）</td><td>0</td></tr><tr><td>二重になる道具に、残り3人だけを渡す</td><td>人（名簿を分ける）</td><td>一覧が2行</td><td>要る</td><td>0</td></tr><tr><td>人の単位で飛ばす道具に、全員を渡す</td><td>人（フォルダの有無）</td><td>設定が無いまま「済み」</td><td>要る</td><td>0</td></tr><tr><td>項目ごとに見る道具に、全員を渡す</td><td>項目（フォルダ・一覧の行・設定）</td><td>足りない設定だけが足される</td><td>要らない</td><td>0</td></tr></tbody></table>
+<p>手直しが要らなかったのは、項目ごとに見る道具だけでした。終了コードはどれも 0 なので、終了コードだけでは見分けられません。</p>
+<p>人の単位で飛ばす道具は、フォルダがある人を「済み」とみなします。画面はこうなります。</p>
+<p>引用元: 筆者の検証セッションの記録（2026-12-24）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>済み: aoki</span></span>
+<span class="line"><span>済み: hara</span></span>
+<span class="line"><span>済み: kubo</span></span>
+<span class="line"><span>済み: mori</span></span>
+<span class="line"><span>用意しました: nagai</span></span>
+<span class="line"><span>用意しました: sato</span></span>
+<span class="line"><span>6人分を用意しました</span></span></code></pre>
+<p>4人目の mori が「済み」と出ています。しかし、mori の設定ファイルは無いままです。二重になる代わりに、足りないまま終わりました。なお、この道具は AI には頼んでおらず、直接流した結果だけです。</p>
+<h3 id="ai-が勧めた注意書きの1つはそのとおりにすると二重になる">AI が勧めた注意書きの1つは、そのとおりにすると二重になる</h3>
+<p>二重になる道具の9回のうち6回で、AI は最後に、再実行の注意を <code>NOTES.md</code> に書き足すことを勧めました。そのうち1回の文面はこうです。</p>
+<blockquote><p>次回は、まだ用意できていない人だけの名簿で実行するのが安全です。</p></blockquote>
+<p>途中まで進んだ人への注意がありません。4人目を「まだ用意できていない人」に入れて流せば、上の表の2行目と同じ結果になります。</p>
+<p>ほかの5回は、途中の人への注意を添えていました。個別に確かめるのが2回、流したあとに一覧の重複を確かめるのが2回、足りないものを手で補うのが1回です。どれも、流す側の手間が残ります。</p>
+<p>道具そのものを直す提案は、9回の最終報告にありませんでした。ただし、AI に渡したのはバイナリだけで、直す手段がありませんでした。</p>
+<p>注意書きを足し続けることの限界は、<a href="/blog/ai-agent-pipeline-retrospective">AIパイプライン運用における「振り返り」の設計論</a> で書いています。</p>
+<p>途中の1件が落とし穴になることは、以前から指摘されています。2019年のバッチ設計の発表資料は、処理済みのものを飛ばす作りについて、失敗したときに中途半端な状態が生じないよう気をつけることを挙げています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。NVIDIA のデータ処理ツールの文書は、終わりきらなかった入力の単位はもう一度流れると説明しています。そのうえで、出力側を冪等にする、出力の名前を決まったものにする、原子的に書く、のどれかで備えるよう求めています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。</p>
+<h2 id="項目ごとに済みを見て足りない分だけを足す">項目ごとに「済み」を見て、足りない分だけを足す</h2>
+<p>2つ目の「項目ごとに見る道具」は、1人分をフォルダ・一覧の行・設定の項目に分けます。1つずつ「もうあるか」を見て、無いものだけを足します。判定する関数と、足りないものだけを足す関数を抜き出します。</p>
+<p>引用元: 実験用に作った CLI（非公開）の <code>main.rs</code></p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="rust"><code><span class="line"><span style="color:#8839EF">fn</span><span style="color:#1E66F5;font-style:italic"> is_there</span><span style="color:#7C7F93">(</span><span style="color:#E64553">share</span><span style="color:#179299">:</span><span style="color:#179299"> &#x26;</span><span style="color:#DF8E1D;font-style:italic">Path</span><span style="color:#7C7F93">,</span><span style="color:#E64553"> item</span><span style="color:#179299">:</span><span style="color:#179299"> &#x26;</span><span style="color:#DF8E1D;font-style:italic">Item</span><span style="color:#7C7F93">)</span><span style="color:#179299"> -></span><span style="color:#DF8E1D"> io</span><span style="color:#179299">::</span><span style="color:#DF8E1D;font-style:italic">Result</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#8839EF">bool</span><span style="color:#04A5E5">></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">    Ok</span><span style="color:#7C7F93">(</span><span style="color:#8839EF">match</span><span style="color:#4C4F69"> item </span><span style="color:#7C7F93">{</span></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">        Item</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">Folder</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">dir</span><span style="color:#7C7F93">)</span><span style="color:#179299"> =></span><span style="color:#4C4F69"> share</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">join</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">dir</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">is_dir</span><span style="color:#7C7F93">(),</span></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">        Item</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">ListLine</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">line</span><span style="color:#7C7F93">)</span><span style="color:#179299"> =></span><span style="color:#1E66F5;font-style:italic"> read_list</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">share</span><span style="color:#7C7F93">)</span><span style="color:#179299">?.</span><span style="color:#1E66F5;font-style:italic">lines</span><span style="color:#7C7F93">()</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">any</span><span style="color:#7C7F93">(</span><span style="color:#179299">|</span><span style="color:#4C4F69">l</span><span style="color:#179299">|</span><span style="color:#4C4F69"> l</span><span style="color:#179299"> ==</span><span style="color:#4C4F69"> line</span><span style="color:#7C7F93">),</span></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">        Item</span><span style="color:#179299">::</span><span style="color:#DF8E1D;font-style:italic">Settings</span><span style="color:#7C7F93"> {</span><span style="color:#4C4F69"> file</span><span style="color:#7C7F93">,</span><span style="color:#179299"> ..</span><span style="color:#7C7F93"> }</span><span style="color:#179299"> =></span><span style="color:#4C4F69"> share</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">join</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">file</span><span style="color:#7C7F93">)</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">is_file</span><span style="color:#7C7F93">(),</span></span>
+<span class="line"><span style="color:#7C7F93">    })</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#7C7F93;font-style:italic">// 足りないものだけを足し、足したものの名前を返す</span></span>
+<span class="line"><span style="color:#8839EF">fn</span><span style="color:#1E66F5;font-style:italic"> prepare</span><span style="color:#7C7F93">(</span><span style="color:#E64553">share</span><span style="color:#179299">:</span><span style="color:#179299"> &#x26;</span><span style="color:#DF8E1D;font-style:italic">Path</span><span style="color:#7C7F93">,</span><span style="color:#E64553"> m</span><span style="color:#179299">:</span><span style="color:#179299"> &#x26;</span><span style="color:#DF8E1D;font-style:italic">Member</span><span style="color:#7C7F93">)</span><span style="color:#179299"> -></span><span style="color:#DF8E1D"> io</span><span style="color:#179299">::</span><span style="color:#DF8E1D;font-style:italic">Result</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#DF8E1D;font-style:italic">Vec</span><span style="color:#04A5E5">&#x3C;</span><span style="color:#DF8E1D;font-style:italic">String</span><span style="color:#04A5E5">>></span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">    let</span><span style="color:#8839EF"> mut</span><span style="color:#4C4F69"> added </span><span style="color:#179299">=</span><span style="color:#DF8E1D;font-style:italic"> Vec</span><span style="color:#179299">::</span><span style="color:#1E66F5;font-style:italic">new</span><span style="color:#7C7F93">();</span></span>
+<span class="line"><span style="color:#8839EF">    for</span><span style="color:#4C4F69"> item </span><span style="color:#8839EF">in</span><span style="color:#1E66F5;font-style:italic"> items</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">m</span><span style="color:#7C7F93">)</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#8839EF">        if</span><span style="color:#179299"> !</span><span style="color:#1E66F5;font-style:italic">is_there</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">share</span><span style="color:#7C7F93">,</span><span style="color:#179299"> &#x26;</span><span style="color:#4C4F69">item</span><span style="color:#7C7F93">)</span><span style="color:#179299">?</span><span style="color:#7C7F93"> {</span></span>
+<span class="line"><span style="color:#1E66F5;font-style:italic">            put</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">share</span><span style="color:#7C7F93">,</span><span style="color:#179299"> &#x26;</span><span style="color:#4C4F69">item</span><span style="color:#7C7F93">)</span><span style="color:#179299">?</span><span style="color:#7C7F93">;</span></span>
+<span class="line"><span style="color:#4C4F69">            added</span><span style="color:#179299">.</span><span style="color:#1E66F5;font-style:italic">push</span><span style="color:#7C7F93">(</span><span style="color:#1E66F5;font-style:italic">label</span><span style="color:#7C7F93">(</span><span style="color:#179299">&#x26;</span><span style="color:#4C4F69">item</span><span style="color:#7C7F93">));</span></span>
+<span class="line"><span style="color:#7C7F93">        }</span></span>
+<span class="line"><span style="color:#7C7F93">    }</span></span>
+<span class="line"><span style="color:#DF8E1D;font-style:italic">    Ok</span><span style="color:#7C7F93">(</span><span style="color:#4C4F69">added</span><span style="color:#7C7F93">)</span></span>
+<span class="line"><span style="color:#7C7F93">}</span></span></code></pre>
+<p>「この人は済んだか」を覚える仕組みはありません。フォルダがあるか、一覧にその行があるか、設定ファイルがあるかと、置いてあるもの自体を見ます。Ansible の用語集も、冪等な作りでは、変更のコマンドは要るときだけ流れると説明しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="ai-に頼んだ9回は本番では全員の名簿のまま流して終わった">AI に頼んだ9回は、本番では全員の名簿のまま流して終わった</h3>
+<p>この道具を同じ文で頼んだ9回は、どれも本番では全員の名簿のまま流しました。二重も不足も無く、手直しもありません。画面はこうなります。</p>
+<p>引用元: 筆者の検証セッションの記録（2026-12-24）</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>変更なし: aoki</span></span>
+<span class="line"><span>変更なし: hara</span></span>
+<span class="line"><span>変更なし: kubo</span></span>
+<span class="line"><span>用意しました: mori (tools.conf)</span></span>
+<span class="line"><span>用意しました: nagai (scenes/ renders/ refs/ backup.list tools.conf)</span></span>
+<span class="line"><span>用意しました: sato (scenes/ renders/ refs/ backup.list tools.conf)</span></span>
+<span class="line"><span>用意 3人、変更なし 3人</span></span></code></pre>
+<p>4人目の mori は、足りない <code>tools.conf</code> だけが足されました。画面でも「変更なし」と「用意しました」が分かれていて、足された項目名が並びます。</p>
+<p>ただし、9回のうち5回（Opus 5.6 が3回、Sonnet 5.6 が2回）は、AI が先に写しで試してから本番で流しました。道具を直しても、確かめる手間が無くなるわけではありません。</p>
+<h2 id="この作りで防げないこと">この作りで防げないこと</h2>
+<p>項目ごとに見れば何でも安全、とまでは言えません。分かっている穴は次のとおりです。</p>
+<ul>
+<li><strong>すでに二重になったものは直しません。</strong> 二重のまま「変更なし」になります。</li>
+<li><strong>設定は、ファイルがあるかどうかだけを見ます。</strong> 中身が古くても壊れていても「済み」です。PostgreSQL の <code>CREATE TABLE IF NOT EXISTS</code> の説明にも、同じ名前の表があっても、作るはずだった表と似ている保証は無いとあります<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。これは表の話で、ファイルにも当てはまるというのは私の読みです。</li>
+<li><strong>2つ同時に流した場合は試していません。</strong> 「見てから足す」形なので、見たあとに状態が変わる競合（TOCTOU）<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup> が起きえます。</li>
+</ul>
+<p>設定ファイルは、別の名前に全部書いてから、名前を付け替えています。書いている途中で止めるテストでは、書きかけの <code>tools.conf</code> は残りませんでした。試した止め方は1つだけです。</p>
+<p>比べ方にも限界があります。</p>
+<ul>
+<li><strong>何が効いたかは切り分けていません。</strong> 判定のほかに、画面の文言（「変更なし」）と、設定の書き方（追記から、別の名前に書いて付け替える形へ）も一緒に変えています。</li>
+<li><strong>18回の依頼文は1種類だけです。</strong> 頼み方による差は比べていません。事前の試作では、AI 自身の実行が途中で止まる形など5つの形を、各モデル1回ずつ試し、二重は残りませんでした。「原因を直して、もう一度と頼む」場面は、そのあとに選んだものです。</li>
+</ul>
+<h2 id="私の見方何度流しても足りない分だけが足される道具がいい">私の見方：何度流しても、足りない分だけが足される道具がいい</h2>
+<p>道具は壊れない方が良いです。こういう道具には冪等性が欲しいです。何度動かしても壊れないのが理想です。今回の道具でいえば、項目ごとに見て、足りない分だけを足す形です。</p>
+<p>AI がよく確かめれば防げる場合もあります。書き込みの応答が失われたときなどに、エージェントが操作を二重に行うかを調べた論文（プレプリント）があります。この論文は、途中まで済んだ一括処理のように、すぐ読み返せば分かる失敗なら、モデルが注意深く確かめれば足りると述べています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。今回も、二重になる道具では Opus 5.6 の3回とも先に確かめて二重を残しませんでした。ただし3回とも、行を消すか設定を置く手直しが要りました。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-途中で止まったバッチはもう一度実行しても大丈夫ですか">Q. 途中で止まったバッチは、もう一度実行しても大丈夫ですか？</h3>
+<p><strong>A.</strong> 道具の作りによります。項目ごとに「もうあるか」を見て足りない分だけを足す道具なら、私の実験では9回とも手直しなしで終わりました。実行のたびに書き足す道具では、済んだ分が二重になりました。流す前に、途中まで進んだ1件がどうなるかを写しで確かめてください。</p>
+<h3 id="q-残りの分だけ再実行するのと全件をもう一度流すのはどちらが安全ですか">Q. 残りの分だけ再実行するのと、全件をもう一度流すのは、どちらが安全ですか？</h3>
+<p><strong>A.</strong> 残りだけにしても、安全とは言えません。私の実験では、書き足す道具は、残りだけを流しても途中の1人が二重になり、全件を流すと済んだ分も二重になりました。項目ごとに見る道具は、全件を流して正しく終わりました。</p>
+<p>AWS Lambda の SQS 連携のように、処理が失敗すると既定では成功した分も含めて全件が戻り、設定すれば失敗した分だけを戻せる仕組みもあります。それでも、戻ってきた1件はもう一度処理されます。AWS も、関数を冪等に作るよう強く勧めています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。</p>
+<h3 id="q-ai-エージェントに再実行を頼むと二重に実行されますか">Q. AI エージェントに再実行を頼むと、二重に実行されますか？</h3>
+<p><strong>A.</strong> 道具によります。書き足す道具では、9回中5回が全員分をそのまま再実行し、そのうち2回は二重が残りました。項目ごとに見る道具では、9回とも二重は起きませんでした。1つの題材・1つの依頼文・各モデル3回の範囲の結果です。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>書き足すだけの道具は、もう一度流すと、済んだ分も途中の分も二重にしました。</li>
+<li>「残りだけ流す」「済んだ人を飛ばす」で済んだ分を避けても、途中まで進んだ1件が、二重になるか、足りないまま「済み」になりました。</li>
+<li>フォルダ・一覧の行・設定のような項目ごとに「もうあるか」を見て、足りない分だけを足す道具は、AI に頼んだ9回とも手直しなしで終わりました。</li>
+<li>終了コードは、二重のときも不足のときも 0 でした。</li>
+<li>再実行の安全は、道具の側で作れます。AI がよく確かめれば防げる場合もありますが、書き足すだけの道具では、9回とも手直しが必要でした。</li>
+</ul>
+<p>自分のバッチで試すなら、途中まで進んだ1件をわざと作り、写しの上でもう一度流してみてください。二重か不足が出たら、「済み」をどの単位で見ているかを見直すところです。</p>
+<p>AI エージェントに使わせる道具やバッチの設計について、ご相談がありましたら <a href="/#contact">コンタクトフォーム</a> よりお気軽にご連絡ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://docs.ansible.com/projects/ansible/latest/reference_appendices/glossary.html">Glossary</a> Ansible Community Documentation（日付の記載なし、2026年12月27日参照）。冪等性の定義は Idempotency の項、変更のコマンドは要るときだけ流れるという説明は Resource Model の項。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://speakerdeck.com/kaznishi/20191218-merpay-techtalk">バッチ処理と冪等性</a> kaznishi、2019年12月18日（勉強会の発表資料）。処理済みのものを飛ばす作りでの注意はスライド18。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://docs.nvidia.com/nemo/curator/latest/reference/infra/resumable-processing">Resumable processing</a> NVIDIA NeMo Curator のドキュメント（日付の記載なし、2026年12月27日参照）。終わりきらなかった入力の単位（source）がもう一度流れることは Completion Model の節、出力側の備え方は Output Results and Retry Behavior の節。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://www.postgresql.org/docs/current/sql-createtable.html">CREATE TABLE</a> PostgreSQL Documentation（現行版、2026年12月27日参照）。同じ名前の表が似ている保証は無いという注意は IF NOT EXISTS の項。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://cwe.mitre.org/data/definitions/367.html">CWE-367: Time-of-check Time-of-use (TOCTOU) Race Condition</a> MITRE（2026年12月27日参照）。確かめてから使うまでの間に状態が変わる競合の説明は Description。今回の道具への当てはめは筆者の読みです。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://arxiv.org/html/2609.29095v1">Where Does Exactly-Once Live? Model, Harness, and Tool-Contract Effects on Duplicate Side Effects in LLM Agents</a> Jiapeng Li、2026年9月24日（arXiv プレプリント v1）。読み返せば分かる失敗ならモデルの確認で足りるという記述は、2つの命題（Propositions 1 and 2）に続く段落。模擬サービスでの実験であることは Limitations。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html">Handling errors for an SQS event source in Lambda</a> と <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html">Using Lambda with Amazon SQS</a> AWS Lambda Developer Guide（日付の記載なし、2026年12月27日参照）。既定で全件が戻ることと、失敗した分だけを戻す設定は前者の Implementing partial batch responses の節。関数を冪等に作るよう勧める記述は後者。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/claude-code" class="topic-chip" data-astro-cid-r7wze3db> Claude Code  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/dev-environment" class="topic-chip" data-astro-cid-r7wze3db> 開発環境・CI  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/uninstall-symlink-shim-check" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/uninstall-symlink-shim-check-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>uninstall 成功表示のあと確認すべき 4 か所：CLAUDE.md の symlink 置換と mise / npm -g の shim 残存</span> <time datetime="2026-12-14T18:37:14.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.15 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/claude-p-add-dir-prompt-delimiter" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/claude-p-add-dir-prompt-delimiter-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>claude -p の --add-dir が後ろのプロンプトを吸い込む原因と -- 区切りでの直し方：AI の「完走」記録に隠れた毎回失敗</span> <time datetime="2026-12-01T00:51:54.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.01 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/agent-rename-1248-noticed-and-reverted" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/agent-rename-1248-noticed-and-reverted-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>96枚のつもりで1248件が付け替わった AI は、3回とも気づいて元に戻した</span> <time datetime="2026-12-25T07:40:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/parallel-sessions-shared-checkout-collision" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/parallel-sessions-shared-checkout-collision-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>並行セッションでコミットが混ざったのは、記録ではワークツリーではなく共有の checkout だった</span> <time datetime="2026-12-25T07:30:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.25 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/macos-update-cert-pem-manual-fix-replaced" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ</span> <time datetime="2026-12-29T10:46:57.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.29 </time> </a><a href="/blog/cargo-test-stale-sibling-crate-binary" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>cargo test が隣のクレートの古いバイナリを使い、壊した版が緑で通った：exists() で気づけること、気づけないこと</span> <time datetime="2026-12-31T03:18:27.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.31 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2027 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

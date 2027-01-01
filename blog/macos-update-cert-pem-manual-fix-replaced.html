@@ -1,0 +1,261 @@
+<!DOCTYPE html><html lang="ja" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ | Meetsource</title><meta name="description" content="私の Mac では、手で2枚外した /etc/ssl/cert.pem は macOS の更新で置き換わり、Apple が5枚外した版になっていました。更新履歴と証明書の中身を突き合わせ、手元で確かめる手順をまとめます。"><link rel="canonical" href="https://www.meetsource.work/blog/macos-update-cert-pem-manual-fix-replaced"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="手で直した Mac の証明書ファイルを2か月後に開いたら、Apple の版に入れ替わっていた"><meta property="og:description" content="128枚から手で2枚外した /etc/ssl/cert.pem を2か月後に確認したら、123枚の Apple 版に置き換わっていました。漏洩 CA を信用する状態に戻らなかった理由と、自分の Mac で確かめる3つのコマンドをまとめました。"><meta property="og:url" content="https://www.meetsource.work/blog/macos-update-cert-pem-manual-fix-replaced"><meta property="og:image" content="https://www.meetsource.work/blog/macos-update-cert-pem-manual-fix-replaced-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-29T10:46:57.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="手で直した Mac の証明書ファイルを2か月後に開いたら、Apple の版に入れ替わっていた"><meta name="twitter:description" content="128枚から手で2枚外した /etc/ssl/cert.pem を2か月後に確認したら、123枚の Apple 版に置き換わっていました。漏洩 CA を信用する状態に戻らなかった理由と、自分の Mac で確かめる3つのコマンドをまとめました。"><meta name="twitter:image" content="https://www.meetsource.work/blog/macos-update-cert-pem-manual-fix-replaced-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ","description":"私の Mac では、手で2枚外した /etc/ssl/cert.pem は macOS の更新で置き換わり、Apple が5枚外した版になっていました。更新履歴と証明書の中身を突き合わせ、手元で確かめる手順をまとめます。","datePublished":"2026-12-29T10:46:57.000Z","image":"https://www.meetsource.work/blog/macos-update-cert-pem-manual-fix-replaced-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/macos-update-cert-pem-manual-fix-replaced"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"macOS のアップデートで、/etc/ssl/cert.pem の手動の修正は消えますか？","acceptedAnswer":{"@type":"Answer","text":"私の Mac では消えました。27.0.1 から 27.2.1、27.3.1 と上げた後、ファイルは macOS に付属する版と同じになり、手で直した版は退避フォルダにも残っていませんでした。1台の Mac での確認結果です。"}},{"@type":"Question","name":"macOS 27.2.1 で cert.pem から外されたルート証明書はどれですか？","acceptedAnswer":{"@type":"Answer","text":"emSign ECC Root CA - G3、AAA Certificate Services、emSign Root CA - G1、emSign Root CA - C1、emSign ECC Root CA - C3 の5枚です。macOS 26.7.3 と 15.8.3 でも同じ5枚が外されています。"}},{"@type":"Question","name":"手で直したときのバックアップは、更新後に消してよいですか？","acceptedAnswer":{"@type":"Answer","text":"Apple は、修正版に上げた後は控えを消し、更新前の控えを書き戻さないよう案内しています。控えには漏洩 CA につながるルート証明書が入っています。27.2.1 以降は付属のコマンドの側でも漏洩した中間 CA の証明書を遮断しますが、書き戻すと、このファイルを読むほかのツールが再び信用してしまう恐れがあります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.Beg06fIC.css"><link rel="stylesheet" href="/_astro/_..Byj7FDt5.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.CF09s4wc.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2026-12-29T10:46:57.000Z" data-astro-cid-jo55ryrt> 2026.12.29 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#macos</span><span class="tag" data-astro-cid-jo55ryrt>#security</span><span class="tag" data-astro-cid-jo55ryrt>#tls</span><span class="tag" data-astro-cid-jo55ryrt>#verification</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/macos-update-cert-pem-manual-fix-replaced-hero.webp" alt="macOS の更新で /etc/ssl/cert.pem の手動修正は消えるか：128枚・126枚・123枚の答え合わせ" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>2026年10月、認証局 eMudhra の鍵の漏洩への対処として、手元の Mac の <code>/etc/ssl/cert.pem</code>（以下、証明書ファイル）から2枚のルート証明書を手で外しました。それから2か月たった今、認証局の問題があったことは覚えていても、詳しい手順や実際にどうしたかまでは覚えていませんでした。</p>
+<p>当時書いた <a href="/blog/mac-ca-store-toolchain-verification">手動修正の記録</a> は、手の修正が macOS の更新で上書きされることがある、という注意で終わっています。私の Mac がその後どうなったかは確かめていませんでした。そこで、2か月後のファイルを開いて答え合わせをしました。</p>
+<p>結論から言うと、手で2枚外した証明書ファイルは、OS の更新で Apple が5枚外した版に置き換わっていました。漏洩 CA（鍵が漏れた eMudhra の中間 CA）を信用する状態に戻らなかったのは、手の修正が残ったからではなく、入れた macOS の版がどれも修正済みだったからです。</p>
+<p><code>/etc/ssl/cert.pem</code> とは、macOS や Xcode Command Line Tools に付属する curl や git などのコマンドが、接続先の証明書を確かめるために読む、ルート証明書の一覧ファイルです<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。付属のコマンド以外でも、mise で入れた Python のように、このファイルを読むツールがあります。今回の件は、eMudhra の8つの中間 CA の秘密鍵が小さな整数で、そのうち1つは「4」だったという問題でした<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。漏洩の経緯や手動で外した当日の手順は、<a href="/blog/mac-ca-store-toolchain-verification">起点の記事</a> にまとめています。</p>
+<h2 id="検証環境と調査スコープ">検証環境と調査スコープ</h2>
+<p>確認は 2026年12月26日〜28日に、私の Mac 1台で行いました。ファイルや履歴の読み取りと接続の確認はすべて Claude Code が実行し、証明書ファイルと OS の設定は変えていません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody><tr><td>OS</td><td>macOS 27.3.1（26C91）</td></tr><tr><td>調査日</td><td>2026-12-26〜28</td></tr><tr><td>調査対象</td><td><code>/etc/ssl/cert.pem</code>、手で直す前の控え（<code>/etc/ssl/cert.pem.bak</code>）、更新履歴（<code>softwareupdate --history</code> と <code>/Library/Receipts/InstallHistory.plist</code>）、更新の退避フォルダ</td></tr><tr><td>実行主体</td><td>Claude Code（読み取りと接続確認のコマンドのみ）</td></tr></tbody></table>
+<p>時系列を並べると次のようになります。枚数は、ファイルの中の <code>BEGIN CERTIFICATE</code> の数です。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>日付</th><th>出来事</th><th>証明書の枚数</th></tr></thead><tbody><tr><td>2026-10-01</td><td>macOS 27.0.1 を導入</td><td>128（手で直す前の控え）</td></tr><tr><td>2026-10-22</td><td>2枚を手で外す</td><td>126</td></tr><tr><td>2026-10-26</td><td>Apple が macOS 27.2 を公開（未導入）<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup></td><td>—</td></tr><tr><td>2026-11-09</td><td>Apple が macOS 27.2.1 を公開<sup><a href="#user-content-fn-3" id="user-content-fnref-3-2" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup></td><td>—</td></tr><tr><td>2026-11-27</td><td>macOS 27.2.1 を導入</td><td>記録なし</td></tr><tr><td>2026-12-24</td><td>macOS 27.3.1 を導入</td><td>123（2026-12-26 に確認）</td></tr></tbody></table>
+<p>これは1台の Mac の記録です。macOS 27.2.1 を入れた直後の証明書ファイルは残っていないため、確認できた実物は「手で直す前の控え」「手動修正の直後の枚数記録」「27.3.1 導入後の現在のファイル」の3時点です。</p>
+<h2 id="手の修正は残っていたか128枚126枚123枚">手の修正は残っていたか：128枚、126枚、123枚</h2>
+<p>手の修正は残っていませんでした。現在の証明書ファイル（123枚）は、手で直す前の控え（128枚）から5枚減ったもので、増えた証明書は0枚でした。</p>
+<p>減っていた5枚の内訳は次のとおりです。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>外れていた証明書</th><th>私が手で外した</th><th>Apple が外した</th></tr></thead><tbody><tr><td>emSign ECC Root CA - G3</td><td>○</td><td>○</td></tr><tr><td>AAA Certificate Services</td><td>○</td><td>○</td></tr><tr><td>emSign Root CA - G1</td><td></td><td>○</td></tr><tr><td>emSign Root CA - C1</td><td></td><td>○</td></tr><tr><td>emSign ECC Root CA - C3</td><td></td><td>○</td></tr></tbody></table>
+<p>この5枚は、Apple の文書にある「<code>/etc/ssl/cert.pem</code> から外したルート証明書」の一覧と、SHA-256 の指紋まで一致しました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。さらに現在のファイルは、macOS に付属する雛形（<code>/System/Library/Templates/Data/private/etc/ssl/cert.pem</code>）と1バイトも違いませんでした。私が直した版ではなく、Apple の版がそのまま入っています。</p>
+<p>Apple の文書は、漏洩 CA につながる2枚のほかに eMudhra のルート証明書3枚も外したと記載していますが、その3枚を外した理由は書かれていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="macos-272-で何が起きえたかなぜ危ない状態に戻らなかったか">macOS 27.2 で何が起きえたか、なぜ危ない状態に戻らなかったか</h2>
+<h3 id="macos-272-を入れていたら何が起きえたか">macOS 27.2 を入れていたら何が起きえたか</h3>
+<p>手の修正が macOS 27.2 で元に戻るという報告は、<a href="/blog/mac-ca-store-toolchain-verification">起点の記事</a> の FAQ にも載っていますが、私がこの話を知ったのは今回の調査の中でした。</p>
+<p>漏洩した鍵のうち、サイトの証明書を発行する6つの中間 CA の鍵を持つ人は、どのサイトのものにも見える証明書を作れます<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。手で2枚を外した Mac に macOS 27.2 を入れると、その2枚が元に戻ると報告されています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup><sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。戻ると、証明書ファイルを読む git や curl が偽の証明書を受け入れる恐れがあります。検証サイトは、git なら受け取るコードをすり替えられたり、GitHub のトークンなどを盗み見られたりしうると説明しています<sup><a href="#user-content-fn-4" id="user-content-fnref-4-2" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p>報告のとおりであれば、27.2 が新しい弱点を足したのではなく、手で直す前と同じ状態に戻るという関係です（私の Mac には 27.2 が入っていないため、27.2 のファイル自体は確認していません）。</p>
+<p>この話を聞いたときの私の感想は次のとおりです。</p>
+<blockquote><p>これは最悪だよね。まあ、これはタイミングが悪かったのかもしれないけど。あれは「まさか」の出来事だったし。</p></blockquote>
+<p>「あれ」は、認証局の鍵が漏れたことです。</p>
+<p>一方、実際に悪用が起きたかについては、認証局の eMudhra が 2026年11月10日の報告書に、悪用の例は知らないと書いています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。これは認証局本人の申告であり、2026年11月10日時点の内容です。</p>
+<h3 id="なぜ戻らなかったか">なぜ戻らなかったか</h3>
+<p>更新の履歴は2つの記録で確認しました。<code>softwareupdate --history</code> は softwareupdate で入れた更新だけを出すため、<code>/Library/Receipts/InstallHistory.plist</code> もあわせて見ました。どちらも 27.0.1 から 27.2.1 へ飛んでおり、27.2 は入っていませんでした。意図して避けたのではなく、たまたまです。</p>
+<p>macOS 27.2.1 は、5枚のルート証明書を証明書ファイルから外し、あわせて付属のコマンドの側でも漏洩した中間 CA の証明書12枚を遮断するようにした版です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。その後に入れた 27.3.1 のファイルにも、5枚は含まれていませんでした。</p>
+<p>つまり、漏洩 CA を信用する状態に戻らなかったのは、手の修正が残ったからではなく、入れた版がどちらも修正済みだったからです。27.2.1 の時点のファイルは手元に残っていないため、27.2.1 の中身については Apple の文書にもとづく確認になります。</p>
+<h2 id="手で直した版はどこへ行ったか">手で直した版はどこへ行ったか</h2>
+<p>手で直した126枚の証明書ファイルは見つかりませんでした。Apple の文書は、macOS Catalina 以降へのアップグレード時に移せなかったファイルが <code>/Users/Shared/Relocated Items</code> に置かれると説明しています<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>。私の Mac には過去の更新の分も含めて28個の退避フォルダが残っていましたが、<code>cert.pem</code> を含むものは0個でした。</p>
+<p>同じ更新でも、ほかの設定ファイルとは扱いが違いました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th></th><th>証明書ファイル</th><th><code>ssh</code> の設定</th></tr></thead><tbody><tr><td>更新の後に <code>/etc</code> にあるもの</td><td>Apple の版</td><td>2024年8月の日付の版</td></tr><tr><td>退避フォルダにあるもの</td><td>ない</td><td>Apple の新しい版</td></tr></tbody></table>
+<p>27.3.1 の更新で退避された <code>ssh.system_default</code> フォルダ内の <code>sshd_config</code> と、現在の <code>/etc/ssl/cert.pem</code> は、更新日が秒まで同じ（2026-12-19 08:37:10）でした。<code>/etc/ssh/sshd_config</code> は付属の雛形と中身が違っていたのに対し、<code>/etc/ssl/cert.pem</code> は雛形と同一でした。同じ更新でも、私の Mac では <code>ssh</code> の設定は手元の版が残り、証明書ファイルは入れ替わっていました。</p>
+<p>なお、2026年10月時点の Apple の文書は、ソフトウェア更新がこのファイルを Apple の版で置き換えることがあると注意していました。現在の版にこの一文はありませんが、当時の文を引用した記事で確認できます<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。</p>
+<h2 id="更新の後につないでみた結果">更新の後につないでみた結果</h2>
+<p>2026年12月26日、macOS 27.3.1 の環境で、標準の curl と mise で入れた Python を使って各1回ずつ接続を試しました。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>接続先</th><th>標準の curl（<code>/usr/bin/curl</code>）</th><th>mise で入れた Python</th></tr></thead><tbody><tr><td>漏洩 CA の試験用サイト（emSign 経由）</td><td>つながらない（<code>000</code>）</td><td>証明書の検証エラー</td></tr><tr><td>漏洩 CA の試験用サイト（AAA 経由）</td><td>つながらない（<code>000</code>）</td><td>証明書の検証エラー</td></tr><tr><td>pypi.org</td><td>200</td><td>200</td></tr></tbody></table>
+<p><a href="/blog/mac-ca-store-toolchain-verification">起点の記事</a> で推測にとどめ、測っていなかった mise の Python は、更新後に遮断されることを確認できました。</p>
+<p>ただし、標準の curl が返した <code>000</code> は、つながらなかったことしか示しません。付属の curl は、証明書ファイルからルート証明書が外れたことと、27.2.1 からの付属コマンド側の遮断のどちらでも止まりうるため、この結果だけではどちらが効いたか区別できません。また、結果が取れたのはこの2つだけで、Homebrew の Git などほかのツールの更新後は未計測です。</p>
+<h2 id="自分の-mac-で見直す手順">自分の Mac で見直す手順</h2>
+<p>自分の Mac で手の修正が残っているか、あるいは安全な版に置き換わっているかを確かめるには、「履歴 → 中身 → 出どころ → 控え」の順に見ます。1〜3 はどれも読むだけのコマンドで、<code>sudo</code> は不要です。</p>
+<h3 id="1-更新の履歴を見る">1. 更新の履歴を見る</h3>
+<p>まず、入れた macOS の版を確認します。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">softwareupdate</span><span style="color:#40A02B"> --history</span><span style="color:#179299"> |</span><span style="color:#1E66F5;font-style:italic"> grep</span><span style="color:#40A02B"> -E</span><span style="color:#40A02B"> '^macOS'</span></span></code></pre>
+<p>修正済みの版は、macOS 27 なら 27.2.1 以降、26 なら 26.7.3 以降、15 なら 15.8.3 以降です<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。27.2 は修正前の版なので、系列ごとに確認します。なお、このコマンドには softwareupdate で入れた更新だけが出ます。</p>
+<h3 id="2-証明書ファイルの中身を見る">2. 証明書ファイルの中身を見る</h3>
+<p>次に、問題のルート証明書が残っていないかを確かめます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">openssl</span><span style="color:#40A02B"> crl2pkcs7</span><span style="color:#40A02B"> -nocrl</span><span style="color:#40A02B"> -certfile</span><span style="color:#40A02B"> /etc/ssl/cert.pem</span><span style="color:#179299"> |</span><span style="color:#1E66F5;font-style:italic"> openssl</span><span style="color:#40A02B"> pkcs7</span><span style="color:#40A02B"> -print_certs</span><span style="color:#40A02B"> -noout</span><span style="color:#179299"> |</span><span style="color:#1E66F5;font-style:italic"> grep</span><span style="color:#40A02B"> -E</span><span style="color:#40A02B"> 'emSign|AAA Certificate Services'</span></span></code></pre>
+<p>Apple の文書にある確認コマンドを、外れた5枚すべてに当たるよう検索語だけ変えたものです<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。何も出なければ、5枚とも入っていません。私の Mac でも何も出ませんでした。</p>
+<h3 id="3-apple-の版そのままかを見る">3. Apple の版そのままかを見る</h3>
+<p>続いて、現在のファイルが OS 付属の雛形と同じかを比べます。</p>
+<pre class="astro-code catppuccin-latte" style="background-color:#eff1f5;color:#4c4f69; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#1E66F5;font-style:italic">cmp</span><span style="color:#40A02B"> /System/Library/Templates/Data/private/etc/ssl/cert.pem</span><span style="color:#40A02B"> /etc/ssl/cert.pem</span><span style="color:#7C7F93"> &#x26;&#x26;</span><span style="color:#D20F39;font-style:italic"> echo</span><span style="color:#40A02B"> same</span></span></code></pre>
+<p><code>same</code> と出れば、macOS に付属する版と同じです。この雛形の場所は macOS 27.3.1 で確認しました。ほかの版にも同じ場所に雛形があるかは未確認です。</p>
+<h3 id="4-更新前の控えを書き戻さない">4. 更新前の控えを書き戻さない</h3>
+<p>修正版に上げた後は、更新前に取った控えを書き戻さないようにします。Apple は控えの削除を勧めています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>注意したいのは控えのファイル名です。Apple の手順で作った控えの名前は <code>/etc/ssl/cert.pem.orig</code> ですが、<a href="/blog/mac-ca-store-toolchain-verification">起点の記事</a> の手順で作った控えは <code>/etc/ssl/cert.pem.bak</code> です。Apple の文書にある削除コマンドは <code>.orig</code> を消すものなので、<code>.bak</code> で作った控えはそのまま残ります。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-macos-のアップデートでetcsslcertpem-の手動の修正は消えますか">Q. macOS のアップデートで、/etc/ssl/cert.pem の手動の修正は消えますか？</h3>
+<p><strong>A.</strong> 私の Mac では消えました。27.0.1 から 27.2.1、27.3.1 と上げた後、ファイルは macOS に付属する版と同じになり、手で直した版は退避フォルダにも残っていませんでした。1台の Mac での確認結果です。</p>
+<h3 id="q-macos-2721-で-certpem-から外されたルート証明書はどれですか">Q. macOS 27.2.1 で cert.pem から外されたルート証明書はどれですか？</h3>
+<p><strong>A.</strong> <code>emSign ECC Root CA - G3</code>、<code>AAA Certificate Services</code>、<code>emSign Root CA - G1</code>、<code>emSign Root CA - C1</code>、<code>emSign ECC Root CA - C3</code> の5枚です。macOS 26.7.3 と 15.8.3 でも同じ5枚が外されています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h3 id="q-手で直したときのバックアップは更新後に消してよいですか">Q. 手で直したときのバックアップは、更新後に消してよいですか？</h3>
+<p><strong>A.</strong> Apple は、修正版に上げた後は控えを消し、更新前の控えを書き戻さないよう案内しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。控えには漏洩 CA につながるルート証明書が入っています。27.2.1 以降は付属のコマンドの側でも漏洩した中間 CA の証明書を遮断しますが、書き戻すと、このファイルを読むほかのツールが再び信用してしまう恐れがあります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>手で2枚外した証明書ファイルは、macOS の更新の後、Apple が5枚外した版に置き換わっていた。</li>
+<li>漏洩 CA を信用する状態に戻らなかったのは、手の修正が残ったからではなく、入れた 27.2.1 と 27.3.1 がどちらも修正済みの版だったからである。</li>
+<li>手の修正を元に戻すと報告された 27.2 は、たまたま入れていなかった。</li>
+<li>手で直した版は退避フォルダにも残っておらず、何が変わったかは控えと当日の枚数の記録を現在のファイルと比べて確かめた。</li>
+<li>自分の Mac で見直すときは、更新の履歴、証明書の名前、付属の版と同じか、の3点を確認する。</li>
+</ul>
+<p>細かい経緯までは分かりませんが、OS の側がきちんと対応した結果が今だと思えば、まあ良いのではないか、というくらいの受け止めです。</p>
+<p>最後に、今回の件を通じた私の考えを書いておきます。</p>
+<blockquote><p>なんというかさ。基本的には認証局のことを信用しているわけだよね。おかしいのは見ればもちろんすぐにわかることなんだろうけど。ケアレスミスは発生しうる。ただ、人間は闇雲にチェックするのは苦手だし、ずっと問題ないことについて問題があるかもしれないと考え続けることも苦手だと思う。なので、まさかのうっかりをどうやって止めるのか、というような仕組みを考えていく必要がある。</p></blockquote>
+<p>開発環境の点検や、直した後の確かめ方の仕組みづくりは、<a href="/#contact">コンタクトフォーム</a> からご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p><a href="https://support.apple.com/149555">About the compromised eMudhra intermediate CAs</a> Apple Support、2026年11月9日の版（2026年12月27日参照）。証明書ファイルを読むコマンドは「If you can’t update your Mac」、漏洩した鍵で何ができるかは「What happened」、5枚を外したことと付属コマンド側の遮断は「What Apple has done」、5枚の名前と指紋および macOS 26.7.3 / 15.8.3 の対応は「Root CA certificates removed from /etc/ssl/cert.pem」、確認コマンドと控えの削除・書き戻し禁止は「If you can’t update your Mac」。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://www.certguard.app/blog/macos-cert-pem-emudhra-git-curl-trust-store">macOS 27.2 Undid the eMudhra Fix. Your Mac’s git Trusts It Again.</a> CertGuard、2026年10月29日。漏洩した鍵が小さな整数だったことは冒頭の振り返りの段落、2026年10月時点の Apple の文書の引用は「macOS 27.2 put the root back」。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://support.apple.com/en-us/100100">Apple security releases</a> Apple Support（2026年12月27日参照）。macOS 27.2 の公開日（2026年10月26日）と macOS 27.2.1 の公開日（2026年11月9日）は一覧の表。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-3-2" data-footnote-backref="" aria-label="Back to reference 3-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://emudhra.we-have-a-problem.com/apple.html">Apple’s git still trusts the compromised eMudhra certificates</a> Dennis Jackson、2026年10月28日公開・2026年11月10日追記（2026年12月28日参照。追記は修正版の案内で、本文は公開時のまま残すと記載）。macOS 27.2 で手の修正が戻ったという報告は冒頭、git で起きうる影響は「Why does this matter?」。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-4-2" data-footnote-backref="" aria-label="Back to reference 4-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://mstdn.social/@jschauma/117513596272504904">Jan Schaumann の Mastodon への投稿</a> Jan Schaumann、2026年10月27日。macOS 27.2 と 26.7.2 の更新が外したルート証明書を戻すという報告。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2083449">eMudhra: Private key compromise of Intermediate Certificates（コメント82: Full Incident Report）</a> eMudhra、2026年11月10日、Mozilla Bugzilla。認証局本人の報告書として、2026年11月10日時点で悪用の例は知らないと記載。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://support.apple.com/HT210650">About the read-only system volume in macOS Catalina or later</a> Apple Support、2026年6月2日の版。移せなかったファイルが Relocated Items フォルダに置かれることは「About the Relocated Items folder」。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/verification" class="topic-chip" data-astro-cid-r7wze3db> 検証・品質ゲート  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/dev-environment" class="topic-chip" data-astro-cid-r7wze3db> 開発環境・CI  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/security" class="topic-chip" data-astro-cid-r7wze3db> セキュリティ・権限  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/mac-ca-store-toolchain-verification" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/mac-ca-store-toolchain-verification-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>「更新した」のに mise の Python と Homebrew の Git は漏洩 CA を信頼していた ── Mac の信頼ストア多重構造と実測検証</span> <time datetime="2026-10-30T16:05:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.10.31 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/pytest-xdist-setproctitle-macos" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/pytest-xdist-setproctitle-macos-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>pytest-xdist が macOS で遅い原因と切り分け方法 ── setproctitle と launchservicesd の仕組み</span> <time datetime="2026-11-13T16:20:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.14 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/parallel-test-macos-git-maintenance" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/parallel-test-macos-git-maintenance-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>テスト並列化で 405 秒→175 秒にしたのに単独 43 秒のテストが 730 秒かかった理由 ── macOS の opendirectoryd / XProtect 競合と Git maintenance 抑止</span> <time datetime="2026-11-02T12:37:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.02 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/spm-resource-bundle-silent-skip" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/spm-resource-bundle-silent-skip-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>テストは通るのにアプリが起動直後に落ちた理由 ── SPM リソースバンドル欠落と存在確認 if のサイレント障害</span> <time datetime="2026-10-29T09:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.10.29 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/astro-7-upgrade-style-text-diff" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>Astro 4 → 7 の更新で、ビルドは通るのに空白とぼかしが消える：全ページを旧版と比べて見つかる崩れ、見つからない崩れ</span> <time datetime="2026-12-29T03:09:24.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.29 </time> </a><a href="/blog/rerun-stopped-batch-per-item" class="adjacent-link adjacent-newer" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql>  次の記事 <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&rarr;</span> </span> <span class="adjacent-title" data-astro-cid-itca4zql>途中で止まったバッチを再実行しても大丈夫か：AI に18回頼み、手直しなしで済んだのは項目ごとに「済み」を見る道具だけ</span> <time datetime="2026-12-31T03:00:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2026.12.31 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2027 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>

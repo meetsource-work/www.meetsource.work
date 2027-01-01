@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="ja" data-astro-cid-ju4pidww> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>document.documentElement.classList.add('js');</script><title>AI 執筆で自分の意見を「原文のまま」守らせたら口調が浮いた：原文保持と口調統一を両立する手順 | Meetsource</title><meta name="description" content="AI に自分の意見を書かせた記事で、意見の文だけ口調が浮く問題を扱います。発言の保存時に「記事用の文」と「原文」を並べて確認し、執筆・校閲で文体を揃える手順を、自社ブログ公開記事13本の事後修正と直後4本の運用記録から、限界も含めて整理します。"><link rel="canonical" href="https://www.meetsource.work/blog/ai-opinion-verbatim-tone-mismatch"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png" sizes="512x512"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="Meetsource Tech Blog" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="Meetsource"><meta property="og:title" content="AI に書き手の意見を「原文のまま」守らせたら、記事の中でそこだけ口調が浮いた：13本の口調修正と、保存のしかたを変えた実務の記録"><meta property="og:description" content="「著者の声を保つため」の校閲見送りから公開記事13本の口調修正へ。直したつもりが意味まで動いた4か所の記録や、保存時に「記事用の文」と「原文」を並べる運用へ切り替えた実務の振り返りです。"><meta property="og:url" content="https://www.meetsource.work/blog/ai-opinion-verbatim-tone-mismatch"><meta property="og:image" content="https://www.meetsource.work/blog/ai-opinion-verbatim-tone-mismatch-hero.webp"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2027-01-01T10:52:26.000Z"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AI に書き手の意見を「原文のまま」守らせたら、記事の中でそこだけ口調が浮いた：13本の口調修正と、保存のしかたを変えた実務の記録"><meta name="twitter:description" content="「著者の声を保つため」の校閲見送りから公開記事13本の口調修正へ。直したつもりが意味まで動いた4か所の記録や、保存時に「記事用の文」と「原文」を並べる運用へ切り替えた実務の振り返りです。"><meta name="twitter:image" content="https://www.meetsource.work/blog/ai-opinion-verbatim-tone-mismatch-hero.webp"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI 執筆で自分の意見を「原文のまま」守らせたら口調が浮いた：原文保持と口調統一を両立する手順","description":"AI に自分の意見を書かせた記事で、意見の文だけ口調が浮く問題を扱います。発言の保存時に「記事用の文」と「原文」を並べて確認し、執筆・校閲で文体を揃える手順を、自社ブログ公開記事13本の事後修正と直後4本の運用記録から、限界も含めて整理します。","datePublished":"2027-01-01T10:52:26.000Z","image":"https://www.meetsource.work/blog/ai-opinion-verbatim-tone-mismatch-hero.webp","author":{"@type":"Organization","name":"Meetsource"},"publisher":{"@type":"Organization","name":"Meetsource","logo":{"@type":"ImageObject","url":"https://www.meetsource.work/favicon.png"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.meetsource.work/blog/ai-opinion-verbatim-tone-mismatch"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI に自分の意見を書かせるとき、なぜ「原文のまま」では記事の中で浮いてしまうのですか？","acceptedAnswer":{"@type":"Answer","text":"話し言葉やメモの口調は書き言葉の記事本文より口語的になりやすく、文末だけを「です・ます」に直しても語彙や言い回しの段差が残るためです。さらに、校閲工程に「著者の声を保つため見送る」といった曖昧な保護ルールや「原文のまま」という記録札があると、口調の不自然さまで修正対象から外れやすくなります。"}},{"@type":"Question","name":"自分の意見の口調を AI に直させると、ニュアンスや意味まで変わってしまいませんか？","acceptedAnswer":{"@type":"Answer","text":"変わるリスクは実際にあります。自社の公開記事 12 本をまとめて直した際も、別のレビューで意味が動いていた 4 か所が見つかりました。2026 年の研究でも、意味保持を意図した変換で言語モデル出力の最大 75% に確実性の歪みが生じ、書き換えタスクでは確実性を上げる方向に偏りやすいことが報告されています。この研究は日本語の口調合わせを調べたものではありませんが、意味が動きうる以上、返事の原文を 1 字も変えずに残したうえで、記事用の文と並べて確認する工程が要ります。"}},{"@type":"Question","name":"スタイルガイドやカスタム指示を登録しておけば、意見の口調の浮きは防げますか？","acceptedAnswer":{"@type":"Answer","text":"記事全体のベースラインを揃えるのには有効ですが、後から異質な口調の本人の意見やメモを差し込む場面の衝突までは防ぎきれません。「声を守る」プロンプトを加えても LLM の文体正規化の方向は消えず、プロンプト介入だけでは確実性の歪みも完全には除けないという研究報告もあり、事前指示に加えて、保存時の本人確認と校閲時の明確な判断基準（主張・留保・具体・強さを変えない）を組み合わせる必要があります。"}}]}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"><noscript><style>
+        .fade-in-section {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style></noscript><!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-YHLMFSCRPQ"></script><script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-YHLMFSCRPQ');
+        </script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3923446804785015" crossorigin="anonymous"></script><link rel="stylesheet" href="/_astro/Layout.Beg06fIC.css"><link rel="stylesheet" href="/_astro/_..Byj7FDt5.css"><style>.topic-nav[data-astro-cid-r7wze3db]{margin-bottom:20px}.topic-nav-label[data-astro-cid-r7wze3db]{letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:8px;font-size:.8rem;font-weight:600;display:block}.topic-list[data-astro-cid-r7wze3db]{flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;display:flex;position:relative}.topic-nav-center[data-astro-cid-r7wze3db]{text-align:center}.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{justify-content:center}.topic-chip[data-astro-cid-r7wze3db]{white-space:nowrap;color:var(--color-text-main);border:1px solid rgba(var(--color-primary-rgb), .25);background:rgba(var(--color-bg-card-rgb), .5);border-radius:99px;align-items:baseline;gap:6px;padding:4px 12px;font-size:.85rem;text-decoration:none;transition:color .2s,border-color .2s,background-color .2s;display:inline-flex}.topic-chip[data-astro-cid-r7wze3db]:hover{color:var(--color-primary);border-color:rgba(var(--color-primary-rgb), .5)}.topic-chip[data-astro-cid-r7wze3db].active{color:var(--color-primary);border-color:var(--color-primary);background:rgba(var(--color-primary-rgb), .08);font-weight:600}.topic-count[data-astro-cid-r7wze3db]{color:var(--color-text-muted);font-size:.75rem}@media (max-width:640px){.topic-nav-center[data-astro-cid-r7wze3db] .topic-list[data-astro-cid-r7wze3db]{-webkit-overflow-scrolling:touch;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:6px;overflow-x:auto}}
+</style><script type="module" src="/_astro/page.CF09s4wc.js"></script></head> <body data-astro-cid-ju4pidww> <header class="glass site-header" data-astro-cid-ju4pidww> <div class="header-container" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="メニュー" data-astro-cid-ju4pidww> <span class="menu-icon" aria-hidden="true" data-astro-cid-ju4pidww></span> </button> <nav id="site-nav" class="nav-links" aria-label="メインメニュー" data-astro-cid-ju4pidww> <a href="/#services" class="nav-link" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" class="nav-link" data-astro-cid-ju4pidww>開発実績</a> <a href="/#about" class="nav-link" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" class="nav-link" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" class="nav-link CTA-btn" data-astro-cid-ju4pidww>お問い合わせ</a> </nav> </div> </header> <main data-astro-cid-ju4pidww>  <article class="blog-post" data-astro-cid-jo55ryrt> <header class="post-header" data-astro-cid-jo55ryrt> <div class="post-meta" data-astro-cid-jo55ryrt> <time datetime="2027-01-01T10:52:26.000Z" data-astro-cid-jo55ryrt> 2027.01.01 </time> <a href="/blog/engineering" class="category-badge category-engineering" data-astro-cid-jo55ryrt> 技術 </a> <div class="post-tags" data-astro-cid-jo55ryrt> <span class="tag" data-astro-cid-jo55ryrt>#AIエージェント</span><span class="tag" data-astro-cid-jo55ryrt>#ai-operations</span><span class="tag" data-astro-cid-jo55ryrt>#process-design</span><span class="tag" data-astro-cid-jo55ryrt>#quality-gate</span><span class="tag" data-astro-cid-jo55ryrt>#prompt-engineering</span> </div> </div> <h1 class="post-title" data-astro-cid-jo55ryrt>AI 執筆で自分の意見を「原文のまま」守らせたら口調が浮いた：原文保持と口調統一を両立する手順</h1> <div class="hero-image-container" data-astro-cid-jo55ryrt> <img src="/blog/ai-opinion-verbatim-tone-mismatch-hero.webp" alt="AI 執筆で自分の意見を「原文のまま」守らせたら口調が浮いた：原文保持と口調統一を両立する手順" class="hero-image" data-astro-cid-jo55ryrt> </div> </header> <div class="post-content markdown-body" data-astro-cid-jo55ryrt> <p>AI に自分の考えやメモを渡して技術記事や社内資料を書かせるとき、「自分の発言やニュアンスを勝手に変えられたくない」という要求と、「記事全体を通して自然な口調に揃えたい」という要求は衝突しやすくなります。仕上がりを通しで読むと、自分の意見を入れた段落だけ口調が浮いていたり、逆に口調を直させると発言の意味や強さまで変わっていたりする違和感を覚える場面は少なくありません。</p>
+<p>本記事で扱う <strong>原文保持と口調統一の衝突</strong> とは、書き手の言葉をそのまま残そうとすることで記事本文の口調が局所的に浮き、逆に後から口調を揃えようとすると発言のニュアンスや意味まで動きやすくなる問題です。これに対して <strong>保存時と執筆・校閲の工程分離</strong> とは、書き手の発言を保存する時点で記事の口調に整えた「記事用の文」と、本人の言葉を 1 字も変えない「原文」を並べて確認し、執筆・校閲の段階では主張・留保（ヘッジ）・具体・強さを保ったまま地の文（引用ブロックやかぎ括弧ではなく、本文の流れの中に溶け込ませた文）に合わせる運用を指します。</p>
+<p>なお、本記事で扱う公開記事 13 本の事後修正において守られていたのは、書き手が最初に入力した会話文そのものではなく、AI が言い回しを残してまとめた「意見の記録」です（最初に入力された会話文は残っていません）。タイトルや導入で触れる「原文のまま」は、この意見の記録の言い回しを指しています。一方、規則変更の後に「記事用の文」と並べて残すようになった「原文」は、書き手の返事を 1 字も変えずに写したものであり、13 本の意見の記録とは別のものとして本文でも呼び分けます。</p>
+<p>自社のブログ執筆パイプラインで起きた公開記事 13 本の事後修正、4 段階の規則変更、そして変更直後 4 本の運用記録をもとに、原文を守る確認と口調を揃える調整をどの工程に分けて置くべきかを整理します。</p>
+<h2 id="何が起きたか校閲の見送りから始まった公開記事-13-本の口調修正">何が起きたか：校閲の見送りから始まった、公開記事 13 本の口調修正</h2>
+<p>きっかけは、自社の権限委譲に関する記事（<a href="/blog/ai-delegation-reversibility-design">AIエージェントの権限委譲はどこまで任せるか</a>）を公開後に通しで読んだときの違和感でした。記事全体の文末は「です・ます」で揃っていたにもかかわらず、意見の記録から引いた文だけ言葉づかいが浮いていたのです。</p>
+<p>公開前の校閲工程の記録を確認すると、校正役は意見の記録に紐づく表現の一部（たとえば「100% 間違えないようにはできません」など）を指摘していましたが、著者の声や留保（ヘッジ）を保つためとして見送られていました。読者役の指摘の一部も、著者の意見・留保に紐づくという理由で見送られていました<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。なお、校閲で見送られた表現の一部は、公開後の修正でもそのまま残っています。</p>
+<p>この気づきを受け、公開後に同記事の言葉づかいを 5 行で修正しました（1 行の中に複数の直しがあり、作業記録上は 10 か所。下書きにも同じ直しを反映しています）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-2" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。公開後に直したのは、校閲で見送られていた表現と、見送りの記録にはない話し言葉の語彙・言い回しです。きっかけは書き手が記事を通しで読んで口調の不統一に気づいたことでしたが、どの語をどの順で見つけたかの記録は残っていません。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>修正前（公開時）</th><th>修正後</th><th>浮いていた要素（校閲記録との対応）</th></tr></thead><tbody><tr><td>人間が 100% 間違えないことができないように、AI も 100% 間違えないようにはできません。</td><td>人間が間違いを 100% なくせないのと同じように、AI の間違いも 100% はなくせません。</td><td>話し言葉の構文・二重否定（校閲で見送り後に公開後修正）</td></tr><tr><td>人間だってミスをする以上</td><td>人間もミスをする以上</td><td>話し言葉の助詞（「だって」。見送りの記録にはない）</td></tr><tr><td>そのまま後工程へ進めるのは最悪です。</td><td>そのまま後工程へ進めるのは、最悪の進め方です。</td><td>文末だけ丁寧語にした話し言葉（見送りの記録にはない）</td></tr><tr><td>それで完璧になるのではなく「多少なりともマシになるだけ」という感覚が必要です。</td><td>それで完璧になるのではなく、多少なりとも良くなるだけだという感覚を持っておく必要があります。</td><td>話し言葉の断片をかぎ括弧で挟んで処理（見送りの記録にはない）</td></tr></tbody></table>
+<p>いずれも主張の中身や留保は変えず、地の文として読んだときに引っかかる語調だけを整えています。</p>
+<p>同じ違和感が他の公開記事にも残っていないか点検したところ、過去の公開記事 12 本でも口調の修正が必要になりました。12 本合計で 15 行（14 か所の差分塊）に対し、公開記事と下書きの計 24 ファイルを同期して直しています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-3" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。たとえば「基本は静かなほうがお得だと思います。」を「基本は静かなほうが得だと思います。」へ、「ネタになると考えています。」を「題材になると考えています。」へ、「AI 使ってます」を「AI を使っています」へ改めました。先の権限委譲の記事と合わせ、公開記事計 13 本の事後修正に至っています<sup><a href="#user-content-fn-1" id="user-content-fnref-1-4" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>ここで見落とせないのが、口調を後から直す過程そのものに伴うリスクです。過去 12 本の修正を別のレビュー役が確認したところ、意味が動いていた 4 か所とつながりの 2 か所が見つかり、修正したという実施報告が残っています（直した後の 6 か所は読み直していません）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-5" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。口調を揃えるだけのつもりでも、書き換えの途中で意味が動いてしまうことが実際に起きていました。</p>
+<p>意味を保つつもりの書き換えで確信度が動いてしまう現象は、外部研究でも報告されています。2026 年の査読前の論文では、科学記事・ニュース・医療レポートなどで意味保持を意図した変換（書き換えや要約など）を言語モデルに行わせたところ、出力の最大 75% に表現された確実性の歪み（certainty distortion）が生じ、書き換えタスクではほとんどのモデルで確実性を下げるより上げる方が 1.5〜2 倍起こりやすかったと報告されています<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。この研究は日本語の文を「です・ます」の記事の口調に合わせる作業を調べたものではなく、同じ割合になるかは確かめていません。</p>
+<p>なお、ここまでの計測には次の限界があります。第一に、最初に入力された会話文そのものは残っていないため、「入力したままの口調だった」とは言えません（比較元は AI がまとめた意見の記録です）。第二に、過去 12 本は意見の言い回しが残る記事の該当文だけを拾って読んで目立ったものを直した数であり、全公開記事を通しで読んだ数ではありません（発案時のメモに残る抽出母数の元ログが未保存のため、正確な割合は算出できません）。第三に、意味が動いていた 4 か所については個別の修正前後差分が残っていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-6" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<h2 id="なぜ起きたのか原文を守ると文章として読めるを-1-か所で抱えた設計">なぜ起きたのか：「原文を守る」と「文章として読める」を 1 か所で抱えた設計</h2>
+<p>口調が浮いた原因は 1 つではなく、対象の記事によって 2 種類に分かれます。両者を混ぜずに整理すると、問題の本質が見えてきます。</p>
+<ul>
+<li><strong>原因 1（権限委譲の記事）</strong>: 当時の校閲手順に「著者の声を変えると判断すれば見送る」という曖昧な条件があり、主張や留保だけでなく口調の指摘まで見送られました。この記事の企画・設計・検証・校閲の記録には「原文のまま」という札は 1 件もありませんでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-7" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。過去 12 本にも、以前の校閲で書き手の声として残した言い回し（「ネタになる」など）が含まれていましたが、1 本ごとの原因までは切り分けていません。</li>
+<li><strong>原因 2（13 本とは別の記事）</strong>: 書き手の返事をそのまま写したという意味の記録札「原文のまま」が、設計の工程で「引用の指定」として写され、執筆でも「書き換え禁止」として扱われたことで、口調を直せない状態を生みました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-8" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+</ul>
+<p>この 2 つに共通しているのは、「発言の意味を守ること」と「記事の口調に揃えること」という 2 つの要求が、手順の中で区別されていなかったことだと考えられます（これは書き手側の構造整理であり、計測した因果ではありません）。</p>
+<p>技術文書のスタイルガイドでも、話し言葉と書き言葉の扱い、および「声」と「口調」は明確に区別されています。Google developer documentation style guide では、会話的で親しみやすい調子を目指しつつも「話す通りにそのまま書こうとしない（話し言葉は書き言葉より口語的で冗長になりがち）」と明記されています<sup><a href="#user-content-fn-3" id="user-content-fnref-3" data-footnote-ref="" aria-describedby="footnote-label">3</a></sup>。また Microsoft Style Guide では、誰に何を話すかに関わらず一貫して保つ「声（Voice）」と、文脈や読者の状態に合わせて変える「口調（Tone）」を切り分けて定義しています<sup><a href="#user-content-fn-4" id="user-content-fnref-4" data-footnote-ref="" aria-describedby="footnote-label">4</a></sup>。</p>
+<p>一方で、AI に口調変換を任せれば解決するかというと、逆側の問題が起きます。2024 年の教師なしスタイル変換の研究（査読前の論文）では、LLM による変換には元の内容を変えてしまいやすい欠点があると指摘されています<sup><a href="#user-content-fn-5" id="user-content-fnref-5" data-footnote-ref="" aria-describedby="footnote-label">5</a></sup>。さらに、300 本の個人的な語りを 3 つのフロンティア LLM で書き換えた 2026 年の査読前の論文では、「声を守る」プロンプトを与えても変化の大きさを減らすだけで、文体正規化（stylistic normalization）の方向自体は消去できなかったと報告されています<sup><a href="#user-content-fn-6" id="user-content-fnref-6" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>。</p>
+<p>スタイルガイド（A4 用紙 1〜2 枚程度、または 400〜800 文字程度）をプロンプト冒頭やカスタム指示へ渡す方法<sup><a href="#user-content-fn-7" id="user-content-fnref-7" data-footnote-ref="" aria-describedby="footnote-label">7</a></sup>は、記事全体のベースラインを揃えるのには有効です。しかし、後から異質な口調の本人の意見やメモを差し込む場面で「保護するか、揃えるか」が衝突する問題は、事前のプロンプト指示だけでは閉じにくいのが実情です。</p>
+<p>なお、AI がかぎ括弧付きの引用を勝手に言い換えてしまう逆側の問題は <a href="/blog/ai-paraphrased-verbatim-quotes">AI がかぎ括弧付きで書いた発言引用は原文どおりとは限らない</a> で整理しています。引用が崩れるからと一律に書き換えを禁じると、今度は地の文の中で口調が浮くという表裏の関係にあります。</p>
+<h2 id="どう直したか保存時に記事用の文と原文を並べ執筆校閲で揃える-4-段階の変更">どう直したか：保存時に「記事用の文」と「原文」を並べ、執筆・校閲で揃える 4 段階の変更</h2>
+<p>この衝突を解消するため、自社のブログ執筆パイプラインでは 2026 年 12 月 29 日〜31 日（日本時間）にかけて、1 回の修正で完結させず 4 段階で工程を分けました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-9" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。執筆・校閲の基準明確化から保存形式の変更、引用の限定、公開後修正の例外化までの変更内容は次のとおりです。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>段階</th><th>変更した工程</th><th>具体的な決まり</th><th>狙い</th></tr></thead><tbody><tr><td>1</td><td>執筆・校閲</td><td>意見は原則として地の文に載せ、校閲の見送り条件を「著者の声を変える」から「主張・留保（ヘッジ）・具体・強さが変わる」へ具体化</td><td>口調の指摘まで見送られるのを防ぐ</td></tr><tr><td>2</td><td>意見の保存</td><td>返事を保存する時点で記事の口調に合わせた「記事用の文」を作り、1 字も変えない「原文」と並べて本人に確認してもらう</td><td>本人が確かめた文がそのまま記事に載るようにし、原文は後から意味を確かめるために残す</td></tr><tr><td>3</td><td>設計・引用判断</td><td>記事の芯がブレる文は一部を外す。原文の引用は本人が引用で見せたいと言ったときだけに限定し、記録の札を引用指定と読まない</td><td>記録札の誤読による強制引用・口調浮きを断つ</td></tr><tr><td>4</td><td>公開後の運用</td><td>公開後修正の例外に「本人が指示した口調・言い回しの直し（構成変更は対象外）」を追加</td><td>指示による直しと、事実訂正の書き換えを履歴で見分けられるようにする</td></tr></tbody></table>
+<p>この 4 段階の変更により、保存時は「意味が動いていないか」を原文と並べて本人が確認する場、執筆・校閲時は「主張・留保・具体・強さを保ったまま地の文に揃っているか」を確認する場へと役割を分けました。口調を揃えた後の文も、自分の言葉だと感じます。</p>
+<p>段階 1 で校閲の見送り条件を抽象的な「著者の声」から 4 要素（主張・留保・具体・強さ）へ具体化したことで、見送ってよいかどうかを判断しやすい形になっています（自社パイプラインでの単独効果は未計測です）<sup><a href="#user-content-fn-1" id="user-content-fnref-1-10" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。参考となる外部研究（2026 年の査読前の論文）でも、書き換え文を固定したまま LLM 判定者の指示にチェックリストを追加すると、誤承認が Qwen で 34.2 ポイント、Gemma で 54.5 ポイント減少したことが報告されています<sup><a href="#user-content-fn-8" id="user-content-fnref-8" data-footnote-ref="" aria-describedby="footnote-label">8</a></sup>。これは科学文章の LLM 判定者に対する検証であり、自社運用への適用は設計上の類推に留まりますが、判断基準を具体化する方向性と整合しています。</p>
+<h2 id="変更後の現在地と限界直後-4-本の運用記録とトレードオフ">変更後の現在地と限界：直後 4 本の運用記録とトレードオフ</h2>
+<p>規則を変えたらすぐすべての記事で口調が揃うわけではありません。規則変更の直後（2026 年 12 月 30 日〜2027 年 1 月 1 日）に公開され、意見の口調処理を追跡した 4 本（企画は 12 月 27 日〜31 日。同時期の全公開記事ではありません）を突き合わせると、変更後に企画から公開まで通ったのは 2027 年 1 月 1 日時点で 1 本だけでした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-11" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>対象記事</th><th>意見の保存時期</th><th>執筆・校閲の時期</th><th>実際の口調処理と結果</th></tr></thead><tbody><tr><td><a href="/blog/cargo-test-stale-sibling-crate-binary">cargo test の古いバイナリの記事</a></td><td>変更前（12 月 27 日、旧形式の札）</td><td>変更後（12 月 31 日）</td><td>執筆時に旧設計の指定に従って引用し、本人の方針で 2 行に絞った後、本人指示で地の文へ変更。校閲で表記 1 件（「マシ」→「まし」）を調整して公開</td></tr><tr><td><a href="/blog/rerun-stopped-batch-per-item">途中で止まったバッチ再実行の記事</a></td><td>変更前（12 月 27 日、旧形式の札）</td><td>初稿は変更前（12 月 27 日）、公開・修正は変更後（12 月 30 日〜31 日）</td><td>校閲で丁寧語にした 2 か所を、校閲を終えた後（段階 1・2 の規則変更より後）に「引用は変えない」という記録に従って常体へ戻した。翌日、本人指示で再度「です・ます」へ統一</td></tr><tr><td><a href="/blog/ai-char-count-combining-dakuten-paste">結合濁点の文字数計測の記事</a></td><td>変更前（12 月 27 日、旧形式の札）。1 件の後半だけ 12 月 31 日に言い直し</td><td>変更後（12 月 31 日）</td><td>1 回目の校閲で、意見を独立させた 2 章に「文体が浮いて話が飛ぶ」という強い指摘が出たが、見送ったまま校閲を終えていた。公開前に取り下げて 2 章を外し、意見の一部を別の章へ移した。2 回目の校閲では、移した 1 段落に「主観的な感想が割り込んで浮いており」という強い指摘が出たため、その段落も外して公開した。残した意見の「という感じで」というぼかしは、本人の決定で維持</td></tr><tr><td><a href="/blog/ai-rationale-revert-governance">意図の負債の記事</a></td><td>5 件中 3 件は変更後（12 月 31 日、新形式）、2 件は変更前の記録</td><td>変更後（12 月 31 日。企画も変更後に始めた唯一の 1 本）</td><td>新形式の 3 件の校閲直しは助詞や語の小さな言い換え。変更前の記録から引いた 2 件には話し言葉の直し（「ざっくりした」→「大まかな」、「ケチらず」→「費用を惜しまず」等）が入り、引用 0 件で公開</td></tr></tbody></table>
+<p>規則変更後に執筆・校閲した記事でも、個別の判断や戻し、構成と複合した文体の浮きが起きています。変更後に企画から公開まで通った 1 本（<a href="/blog/ai-rationale-revert-governance">意図の負債の記事</a>）でも、新形式の 3 件に助詞や語の小さな直しが入っており、校閲での口調調整そのものは必要でした<sup><a href="#user-content-fn-1" id="user-content-fnref-1-12" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</p>
+<p>この 4 本の記録から言えることと、言えないことの境界を明確にしておきます。</p>
+<ul>
+<li><strong>1 本だけで一般化しない</strong>: 変更後に企画から公開まで通ったのは 2027 年 1 月 1 日時点で 4 本中 1 本のみであり、この 1 本だけで「保存のしかたを変えれば口調の不統一が直る」とは一般化できません。</li>
+<li><strong>保存形式だけの因果は切り分けていない</strong>: 意図の負債の記事で見られた「新形式の 3 件は小さな言い換え、旧形式の 2 件は話し言葉の直し」という差も、話題や元の発言の口調が異なるため、保存形式だけの因果とは切り分けていません<sup><a href="#user-content-fn-1" id="user-content-fnref-1-13" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。</li>
+<li><strong>構成上の問題と複合するケース</strong>: 結合濁点の文字数計測の記事のように、文体の浮きが「話が飛ぶ・置き場所が合わない」という構成上の問題と複合して出る場合、口調を揃えるだけでは解消しません。</li>
+</ul>
+<p>また、この運用にはトレードオフや想定される反論もあります。</p>
+<ul>
+<li><strong>「保存するたびに本人が確認するのは手間ではないか」</strong>: 返事を受け取って保存する前の 1 回に確認を寄せれば、公開後にまとめて直す手間や「直したつもりが意味が動いた」手戻りを減らせると期待できます（実際に減ったかどうかは未計測です）。ただし、記事本数が少なく手戻りコストより保存時確認の手間が重い場合は過剰になりえます。</li>
+<li><strong>「『記事用の文』と『原文』の二重管理は煩雑ではないか」</strong>: 原文は編集しない一次記録として固定し、本文側で動かすのは記事用の文だけにする運用で衝突を避けています。</li>
+<li><strong>「過去のメモや意見記録が大量にある場合はどうするか」</strong>: 過去分を一括で書き直す必要はありません。記事に引くタイミングで校閲工程が「主張・留保・具体・強さを変えない」基準に沿って地の文へ整える段階移行が現実的です。</li>
+</ul>
+<h2 id="前提が変われば結論はどう変わるか">前提が変われば結論はどう変わるか</h2>
+<p>今後の技術進化や扱う文章のジャンルによって、この判断軸の重みづけは変わりえます。</p>
+<p>第一に、モデルの文体適応・意味保持能力が上がった場合です。保存時に記事用の文を作る精度や校閲時の調整精度が高まれば、人の確認や手直しの負担は下がる可能性があります。ただし、プロンプトによる介入だけでは確実性の膨張や文体正規化の方向を完全には消せないという 2026 年の研究結果<sup><a href="#user-content-fn-2" id="user-content-fnref-2-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup><sup><a href="#user-content-fn-6" id="user-content-fnref-6-2" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>（いずれも日本語の口調合わせを調べたものではありません）を踏まえると、「元の発言と照らし合わせて意味のズレを確かめるための原文を残す」設計自体は当面有効であり続けます。</p>
+<p>第二に、文章のジャンルや目的が違う場合です。技術解説記事や業務ドキュメントのように全体の読みやすさ・統一感を優先する媒体では地の文への統一が向きます。一方、話し言葉の荒さや語調そのものに価値があるインタビュー・対談・エッセイでは、あえて明示的な引用ブロックで原文を見せる判断が適します。</p>
+<p>第三に、確認の主語の違いです。今回の運用記録にある指摘は AI の校正役・読者役および書き手本人の確認に基づくものであり、読者が実際にどう感じるかは確かめていません。</p>
+<h2 id="よくある質問faq">よくある質問（FAQ）</h2>
+<h3 id="q-ai-に自分の意見を書かせるときなぜ原文のままでは記事の中で浮いてしまうのですか">Q. AI に自分の意見を書かせるとき、なぜ「原文のまま」では記事の中で浮いてしまうのですか？</h3>
+<p><strong>A.</strong> 話し言葉やメモの口調は書き言葉の記事本文より口語的になりやすく、文末だけを「です・ます」に直しても語彙や言い回しの段差が残るためです。さらに、校閲工程に「著者の声を保つため見送る」といった曖昧な保護ルールや「原文のまま」という記録札があると、口調の不自然さまで修正対象から外れやすくなります。</p>
+<h3 id="q-自分の意見の口調を-ai-に直させるとニュアンスや意味まで変わってしまいませんか">Q. 自分の意見の口調を AI に直させると、ニュアンスや意味まで変わってしまいませんか？</h3>
+<p><strong>A.</strong> 変わるリスクは実際にあります。自社の公開記事 12 本をまとめて直した際も、別のレビューで意味が動いていた 4 か所が見つかりました<sup><a href="#user-content-fn-1" id="user-content-fnref-1-14" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>。2026 年の研究でも、意味保持を意図した変換で言語モデル出力の最大 75% に確実性の歪みが生じ、書き換えタスクでは確実性を上げる方向に偏りやすいことが報告されています<sup><a href="#user-content-fn-2" id="user-content-fnref-2-3" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>。この研究は日本語の口調合わせを調べたものではありませんが、意味が動きうる以上、返事の原文を 1 字も変えずに残したうえで、記事用の文と並べて確認する工程が要ります。</p>
+<h3 id="q-スタイルガイドやカスタム指示を登録しておけば意見の口調の浮きは防げますか">Q. スタイルガイドやカスタム指示を登録しておけば、意見の口調の浮きは防げますか？</h3>
+<p><strong>A.</strong> 記事全体のベースラインを揃えるのには有効ですが、後から異質な口調の本人の意見やメモを差し込む場面の衝突までは防ぎきれません。「声を守る」プロンプトを加えても LLM の文体正規化の方向は消えず<sup><a href="#user-content-fn-6" id="user-content-fnref-6-3" data-footnote-ref="" aria-describedby="footnote-label">6</a></sup>、プロンプト介入だけでは確実性の歪みも完全には除けない<sup><a href="#user-content-fn-2" id="user-content-fnref-2-4" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>という研究報告もあり、事前指示に加えて、保存時の本人確認と校閲時の明確な判断基準（主張・留保・具体・強さを変えない）を組み合わせる必要があります。</p>
+<h2 id="まとめ">まとめ</h2>
+<ul>
+<li>「原文を守る」ことと「記事として自然に読める口調に揃える」ことは別の要求であり、1 つの工程で曖昧に抱えると、校閲の見送りや保存時の口調残存による浮き（自社実測では 1 本の校閲見送り確認から公開記事計 13 本の事後修正へ波及）か、事後修正による意味のズレ（同 12 本の修正中に 4 か所検出）のどちらかへ傾きやすい。</li>
+<li>対策の核は工程分離にある。発言を保存する時点で「記事用の文」と 1 字も変えない「原文」を並べて本人が確認し、執筆・校閲では「主張・留保（ヘッジ）・具体・強さを変えない」という明確な基準のもとで地の文に揃える。</li>
+<li>記録の正確さを示す札（「原文のまま」等）と、本文で引用ブロックとして見せる指定は明確に分ける。引用で見せるのは、書き手が引用で見せたいと明言した箇所に限定する。</li>
+<li>追跡した 4 本のうち、規則変更後に企画から公開まで通ったのは 2027 年 1 月 1 日時点で 1 本のみであり、効果の一般化には今後の蓄積が要る。また、構成や置き場所の問題と複合して「浮く」ケースは口調統一だけでは解消しない。</li>
+</ul>
+<p>AI 執筆パイプラインや AI Operations のプロセス設計、品質ゲート・レビュー基準の見直しについて、ぜひ <a href="/#contact">コンタクトフォーム</a> よりお気軽にご相談ください。</p>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>当ブログ運営リポジトリ（非公開）の一次計測記録、2026年12月27日〜2027年1月1日計測。権限委譲の記事での校閲見送りと公開後 5 行（10 か所）の修正差分、過去 12 本（15 行・24 ファイル）の同期修正と別レビューでの「意味が動いていた 4 か所・つながりの 2 か所」の記録、4 段階の規則変更、および直後 4 本の運用記録と限界。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-1-3" data-footnote-backref="" aria-label="Back to reference 1-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-1-4" data-footnote-backref="" aria-label="Back to reference 1-4" class="data-footnote-backref">↩<sup>4</sup></a> <a href="#user-content-fnref-1-5" data-footnote-backref="" aria-label="Back to reference 1-5" class="data-footnote-backref">↩<sup>5</sup></a> <a href="#user-content-fnref-1-6" data-footnote-backref="" aria-label="Back to reference 1-6" class="data-footnote-backref">↩<sup>6</sup></a> <a href="#user-content-fnref-1-7" data-footnote-backref="" aria-label="Back to reference 1-7" class="data-footnote-backref">↩<sup>7</sup></a> <a href="#user-content-fnref-1-8" data-footnote-backref="" aria-label="Back to reference 1-8" class="data-footnote-backref">↩<sup>8</sup></a> <a href="#user-content-fnref-1-9" data-footnote-backref="" aria-label="Back to reference 1-9" class="data-footnote-backref">↩<sup>9</sup></a> <a href="#user-content-fnref-1-10" data-footnote-backref="" aria-label="Back to reference 1-10" class="data-footnote-backref">↩<sup>10</sup></a> <a href="#user-content-fnref-1-11" data-footnote-backref="" aria-label="Back to reference 1-11" class="data-footnote-backref">↩<sup>11</sup></a> <a href="#user-content-fnref-1-12" data-footnote-backref="" aria-label="Back to reference 1-12" class="data-footnote-backref">↩<sup>12</sup></a> <a href="#user-content-fnref-1-13" data-footnote-backref="" aria-label="Back to reference 1-13" class="data-footnote-backref">↩<sup>13</sup></a> <a href="#user-content-fnref-1-14" data-footnote-backref="" aria-label="Back to reference 1-14" class="data-footnote-backref">↩<sup>14</sup></a></p>
+</li>
+<li id="user-content-fn-2">
+<p><a href="https://arxiv.org/abs/2606.07951">From ‘May’ to ‘Is’: Certainty Distortion in Language Model Rewriting</a> Catarina G Belem, Shang Wu, Hongyu Yao, Mark Steyvers, Sameer Singh, Padhraic Smyth、2026年6月6日 v1・2026年9月15日 v2、arXiv:2606.07951v2（プレプリント）。科学・医療領域での意味保持を意図した変換において最大 75% に確実性の歪みが生じ、書き換えタスクでは確実性を上げる方が 1.5〜2 倍起こりやすい点、およびプロンプト介入では完全には消えない点は Abstract。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-2-2" data-footnote-backref="" aria-label="Back to reference 2-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-2-3" data-footnote-backref="" aria-label="Back to reference 2-3" class="data-footnote-backref">↩<sup>3</sup></a> <a href="#user-content-fnref-2-4" data-footnote-backref="" aria-label="Back to reference 2-4" class="data-footnote-backref">↩<sup>4</sup></a></p>
+</li>
+<li id="user-content-fn-3">
+<p><a href="https://developers.google.com/style/tone">Voice and tone | Google developer documentation style guide</a> Google for Developers（2027年1月1日確認）。技術文書では会話的な調子を保ちつつも話す通りにそのまま書こうとしない原則は冒頭節。 <a href="#user-content-fnref-3" data-footnote-backref="" aria-label="Back to reference 3" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-4">
+<p><a href="https://learn.microsoft.com/en-us/style-guide/brand-voice-above-all-simple-human">Microsoft’s brand voice; above all, simple and human - Microsoft Style Guide</a> Microsoft（Microsoft Style Guide、2027年1月1日確認）。一貫して保つ Voice（声）と、文脈や読者の状態に合わせて変える Tone（口調）を切り分ける原則は「What do we mean by voice?」節。 <a href="#user-content-fnref-4" data-footnote-backref="" aria-label="Back to reference 4" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-5">
+<p><a href="https://arxiv.org/abs/2402.13647">Unsupervised Text Style Transfer via LLMs and Attention Masking with Multi-way Interactions</a> Lei Pan, Yunshi Lan, Yang Li, Weining Qian、2024年2月21日 v1、arXiv:2402.13647v1（プレプリント）。教師なしスタイル変換において、LLM による変換には元の内容を変えてしまいやすい欠点がある点は Abstract。 <a href="#user-content-fnref-5" data-footnote-backref="" aria-label="Back to reference 5" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-6">
+<p><a href="https://arxiv.org/abs/2604.22142">Voice Under Revision: Large Language Models and the Normalization of Personal Narrative</a> Tom van Nuenen、2026年4月24日 v1、arXiv:2604.22142v1（プレプリント）。300 本の個人的な語りでの LLM 書き換えで文体正規化が起き、声を守るプロンプトは変化の大きさを減らすが方向自体は消去できない点は Abstract。 <a href="#user-content-fnref-6" data-footnote-backref="" aria-label="Back to reference 6" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-6-2" data-footnote-backref="" aria-label="Back to reference 6-2" class="data-footnote-backref">↩<sup>2</sup></a> <a href="#user-content-fnref-6-3" data-footnote-backref="" aria-label="Back to reference 6-3" class="data-footnote-backref">↩<sup>3</sup></a></p>
+</li>
+<li id="user-content-fn-7">
+<p><a href="https://note.com/stoneweb_writing/n/n204b9001634e">AIで書いた文章の「一貫性」を保つ方法。トーン・用語・スタイルガイドの活用術｜Fujimori</a> Fujimori / STONEWEB x WRITING、2026年6月3日公開。スタイルガイド（A4 用紙 1〜2 枚程度、または 400〜800 文字程度）をプロンプトやカスタム指示に渡して文章の一貫性を保つ一般的な手法は「スタイルガイドとは何か」「AIにスタイルガイドを渡す方法」節。 <a href="#user-content-fnref-7" data-footnote-backref="" aria-label="Back to reference 7" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-8">
+<p><a href="https://arxiv.org/abs/2611.37726">Same Edit, Different Decision: When LLM Judges Approve Stronger Claims</a> Aliaksei Kaliutau、2026年11月27日 v1・2026年12月30日 v2、arXiv:2611.37726v2（プレプリント）。書き換え文を固定した LLM 判定者の判定指示へのチェックリスト追加で誤承認が Qwen で 34.2 pt・Gemma で 54.5 pt 減少した点は Abstract。 <a href="#user-content-fnref-8" data-footnote-backref="" aria-label="Back to reference 8" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section> </div> <div class="post-ad" data-astro-cid-jo55ryrt> <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3923446804785015" data-ad-slot="8524721763" data-ad-format="auto" data-full-width-responsive="true" data-astro-cid-jo55ryrt></ins> <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script> </div> <div class="post-topics" data-astro-cid-jo55ryrt> <nav class="topic-nav topic-nav-start" aria-label="この記事の話題" data-astro-cid-r7wze3db> <span class="topic-nav-label" aria-hidden="true" data-astro-cid-r7wze3db>この記事の話題</span> <ul class="topic-list" data-astro-cid-r7wze3db>  <li data-astro-cid-r7wze3db> <a href="/blog/topics/verification" class="topic-chip" data-astro-cid-r7wze3db> 検証・品質ゲート  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/prompt-context" class="topic-chip" data-astro-cid-r7wze3db> プロンプト・コンテキスト設計  </a> </li><li data-astro-cid-r7wze3db> <a href="/blog/topics/ai-workflow" class="topic-chip" data-astro-cid-r7wze3db> AIとの分担・運用設計  </a> </li> </ul> </nav><script type="module">for(let e of document.querySelectorAll(`.topic-list`)){let t=e.querySelector(`.topic-chip.active`);t&&e.scrollWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft-(e.clientWidth-t.offsetWidth)/2)}</script> </div> <aside class="related-posts" aria-labelledby="related-posts-heading" data-astro-cid-vrecybdq> <h2 id="related-posts-heading" class="related-heading" data-astro-cid-vrecybdq>関連記事</h2> <ul class="related-list" data-astro-cid-vrecybdq> <li data-astro-cid-vrecybdq> <a href="/blog/completion-report-handoff-file-transfer" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/completion-report-handoff-file-transfer-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>完了報告で伝えた「テスト出力を逐語で載せる」指定は執筆工程に届かない：ファイル渡しに切り替えた後も修正が6コミット続いた</span> <time datetime="2026-12-01T09:00:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.12.01 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/ai-series-structure-over-specification" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-series-structure-over-specification-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>構造案にセリフを書くと、3割が公開本文にそのまま残る ── AI 連載で構想段階に決めるものを絞った</span> <time datetime="2026-10-22T09:13:55.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.10.22 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/duplicate-gate-policy-procedure-drift" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/duplicate-gate-policy-procedure-drift-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AIエージェントの品質ゲートが厳しすぎるか判断する方法：方針と手順のずれを解除率の実績で見つける</span> <time datetime="2026-11-27T17:57:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.11.28 </time> </span> </a> </li><li data-astro-cid-vrecybdq> <a href="/blog/ai-series-code-regression" class="related-item" data-astro-cid-vrecybdq> <img src="/blog/ai-series-code-regression-hero.webp" alt="" class="related-thumb" loading="lazy" decoding="async" data-astro-cid-vrecybdq> <span class="related-body" data-astro-cid-vrecybdq> <span class="related-title" data-astro-cid-vrecybdq>AIで書いた連載を読み直したら、第3回のコードが第2回の検証を黙って落としていた ── 回をまたぐ後退は各回のレビューでは捕まらない</span> <time datetime="2026-10-18T02:25:00.000Z" class="related-date" data-astro-cid-vrecybdq> 2026.10.18 </time> </span> </a> </li> </ul> </aside> <footer class="post-footer" data-astro-cid-jo55ryrt> <nav class="adjacent-posts" aria-label="前後の記事" data-astro-cid-itca4zql> <a href="/blog/ai-rationale-revert-governance" class="adjacent-link adjacent-older" data-astro-cid-itca4zql> <span class="adjacent-label" data-astro-cid-itca4zql> <span class="arrow" aria-hidden="true" data-astro-cid-itca4zql>&larr;</span> 前の記事  </span> <span class="adjacent-title" data-astro-cid-itca4zql>AIで作ることより「やめる・変える」が重くなりやすい時代：意図の負債を防ぐ判断理由（Why）と戻す条件の設計</span> <time datetime="2026-12-31T15:12:00.000Z" class="adjacent-date" data-astro-cid-itca4zql> 2027.01.01 </time> </a> </nav> <a href="/blog" class="back-to-blog" data-astro-cid-jo55ryrt> <span class="arrow" data-astro-cid-jo55ryrt>&larr;</span> Back to Tech Blog
+</a> </footer> </article>  </main> <footer data-astro-cid-ju4pidww> <div class="footer-container" data-astro-cid-ju4pidww> <div class="footer-brand" data-astro-cid-ju4pidww> <a href="/" class="logo" data-astro-cid-ju4pidww> <span class="logo-accent" data-astro-cid-ju4pidww>&lt;</span>Meetsource<span class="logo-accent" data-astro-cid-ju4pidww> /&gt;</span> </a> <p class="footer-desc" data-astro-cid-ju4pidww>事業を止めずに、技術的負債を資産に変える設計・開発。</p> </div> <div class="footer-links-group" data-astro-cid-ju4pidww> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>サイト内</h4> <a href="/#top" data-astro-cid-ju4pidww>トップ</a> <a href="/#services" data-astro-cid-ju4pidww>事業内容</a> <a href="/#projects" data-astro-cid-ju4pidww>開発実績</a> </div> <div class="footer-links" data-astro-cid-ju4pidww> <h4 data-astro-cid-ju4pidww>会社情報</h4> <a href="/#about" data-astro-cid-ju4pidww>私たちについて</a> <a href="/blog" data-astro-cid-ju4pidww>ブログ</a> <a href="/#contact" data-astro-cid-ju4pidww>お問い合わせ</a> <a href="/privacy" data-astro-cid-ju4pidww>プライバシーポリシー</a> </div> </div> <div class="footer-bottom" data-astro-cid-ju4pidww> <p data-astro-cid-ju4pidww>&copy; 2027 Meetsource. All rights reserved.</p> </div> </div> </footer> </body> </html><script type="module">var e=document.querySelector(`.site-header`),t=e?.querySelector(`.menu-button`),n=e?.querySelector(`.nav-links`);if(e&&t&&n){let r=()=>e.classList.contains(`menu-open`),i=n=>{e.classList.toggle(`menu-open`,n),t.setAttribute(`aria-expanded`,String(n))};t.addEventListener(`click`,()=>i(!r())),n.addEventListener(`click`,e=>{e.target.closest(`a`)&&i(!1)}),document.addEventListener(`click`,t=>{r()&&!e.contains(t.target)&&i(!1)}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&r()&&(i(!1),t.focus())}),matchMedia(`(min-width: 769px)`).addEventListener(`change`,e=>{e.matches&&i(!1)})}</script>
